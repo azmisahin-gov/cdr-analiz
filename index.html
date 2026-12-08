@@ -21,6 +21,7 @@
       <h1>CDR Analiz — Arama Kaydı Raporu</h1>
       <p>En çok konuşulan numaralar, gece aramaları ve süre analizi. Tamamen tarayıcınızda çalışır.</p>
       <button id="btnInstall" class="btn-ghost hidden" style="margin-top:12px">📲 Uygulamayı yükle</button>
+      <button id="btnTheme" class="btn-ghost" style="margin-top:12px;margin-left:8px">🌙 Koyu</button>
     </div>
   </header>
 
@@ -62,6 +63,26 @@
           <label for="onlyHighlighted" style="margin:0">Sadece gece/uzun (işaretli) satırları listele</label>
         </div>
       </div>
+
+      <h3>Filtreler ve inceleme</h3>
+      <div class="grid">
+        <div><label for="dateFrom">Başlangıç tarihi</label><input type="date" id="dateFrom"></div>
+        <div><label for="dateTo">Bitiş tarihi</label><input type="date" id="dateTo"></div>
+        <div><label for="filterNumber">Numara filtresi (içerir)</label><input type="text" id="filterNumber" placeholder="05xx..."></div>
+        <div><label for="numberA">İki numara - 1</label><input type="text" id="numberA" placeholder="05xx..."></div>
+        <div><label for="numberB">İki numara - 2</label><input type="text" id="numberB" placeholder="05xx..."></div>
+      </div>
+      <div class="actions"><button id="btnApplyFilter" class="btn-ghost">🔄 Filtreleri / incelemeyi uygula</button></div>
+
+      <h3>Rapor bilgileri (PDF/Excel kapağı)</h3>
+      <div class="grid">
+        <div><label for="repDosyaNo">Dosya No</label><input type="text" id="repDosyaNo"></div>
+        <div><label for="repMahkeme">Mahkeme / Kurum</label><input type="text" id="repMahkeme"></div>
+        <div><label for="repTalepEden">Talep Eden</label><input type="text" id="repTalepEden"></div>
+        <div><label for="repHazirlayan">Hazırlayan</label><input type="text" id="repHazirlayan"></div>
+        <div><label for="repTarih">Rapor Tarihi</label><input type="date" id="repTarih"></div>
+        <div><label for="repNot">Not</label><input type="text" id="repNot"></div>
+      </div>
     </section>
 
     <section class="card">
@@ -72,9 +93,10 @@
         <p class="hint">Desteklenen: <b>.xlsx, .xls, .csv</b> ve <b>dijital .pdf</b> · Sütun adları operatöre göre değişebilir, otomatik eşlenir</p>
         <p class="hint">Turkcell / Vodafone / Türk Telekom · Tarih+saat ayrı veya birleşik · MOC/MTC/SMS/GPRS kodları</p>
       </div>
-      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.pdf" class="hidden">
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.pdf" class="hidden" multiple>
       <div class="actions">
         <button id="btnDemo" class="btn-ghost">▶ Örnek veriyle dene</button>
+        <button id="btnTemplate" class="btn-ghost">📥 Örnek şablon (.xlsx)</button>
       </div>
       <div id="message"></div>
 
@@ -127,12 +149,18 @@
           <button class="tab-btn active" data-tab="summary">Özet</button>
           <button class="tab-btn" data-tab="tops">En Çok Konuşulan</button>
           <button class="tab-btn" data-tab="other">Gece-Diğer Numaralar</button>
+          <button class="tab-btn" data-tab="base">Baz &amp; Cihaz</button>
+          <button class="tab-btn" data-tab="density">Yoğunluk</button>
+          <button class="tab-btn" data-tab="pair">İki Numara</button>
           <button class="tab-btn" data-tab="all">Tüm Kayıtlar</button>
           <button class="tab-btn" data-tab="report">Döküm Raporu</button>
         </div>
         <div id="panel-summary" class="panel"></div>
         <div id="panel-tops" class="panel hidden"></div>
         <div id="panel-other" class="panel hidden"></div>
+        <div id="panel-base" class="panel hidden"></div>
+        <div id="panel-density" class="panel hidden"></div>
+        <div id="panel-pair" class="panel hidden"></div>
         <div id="panel-all" class="panel hidden"></div>
         <div id="panel-report" class="panel hidden"></div>
       </div>
@@ -192,6 +220,32 @@
         <summary>Masaüstü/telefon uygulaması gibi kurulur mu?</summary>
         <p>Evet. <b>📲 Uygulamayı yükle</b> düğmesi (veya tarayıcı menüsü → Yükle / Ana ekrana ekle) ile kurulur; çevrimdışı
         çalışır ve yeni sürüm çıkınca <b>"Yeni sürüm hazır — Yenile"</b> bildirimi gelir.</p>
+      </details>
+
+      <details>
+        <summary>Tarih aralığı / numara filtresi / iki numara</summary>
+        <p><b>1) Ayarlar</b> bölümünde başlangıç-bitiş tarihi, numara filtresi ve "İki numara - 1/2" alanlarını doldurup
+        <b>Filtreleri / incelemeyi uygula</b>'ya basın. Sonuçlar ve döküm bu filtreye göre yenilenir; <b>İki Numara</b>
+        sekmesinde seçilen iki hat arasındaki tüm görüşmeler listelenir.</p>
+      </details>
+
+      <details>
+        <summary>Baz istasyonu, IMEI ve yoğunluk</summary>
+        <p>Dosyada baz/hücre ve IMEI sütunları varsa <b>Baz &amp; Cihaz</b> sekmesinde en sık bağlanılan noktalar ve cihazlar;
+        <b>Yoğunluk</b> sekmesinde saatlik/günlük kayıt dağılımı görünür. Bu sütunlar yoksa ilgili sekme "bulunamadı" der.</p>
+      </details>
+
+      <details>
+        <summary>Rapor kapağı ve bütünlük (SHA-256)</summary>
+        <p><b>Rapor bilgileri</b> alanları (dosya no, mahkeme, talep eden, hazırlayan, tarih, not) PDF ve Excel'in kapak
+        sayfasına yazılır. Ayrıca yüklediğiniz dosyanın <b>SHA-256</b> özeti rapora eklenir (delil bütünlüğü için).</p>
+      </details>
+
+      <details>
+        <summary>Çoklu dosya ve eşleme hatırlama</summary>
+        <p>Aynı formattaki birden fazla dosyayı birlikte seçerseniz <b>tek analizde birleştirilir</b>. Farklı formatlarda
+        otomatik eşlenebilenler birleşir, eşlenemeyenler için uyarı çıkar. Bir kez elle eşlediğiniz sütun düzeni
+        <b>tarayıcıda hatırlanır</b>; aynı formattaki sonraki dosyalarda tekrar uğraşmazsınız.</p>
       </details>
     </section>
   </main>

@@ -381,7 +381,66 @@
       night: records.filter((r) => r.night).length,
       long: records.filter((r) => r.long).length,
     };
-    return { records, tops, topKeys, other, stats, opts };
+
+    // Baz istasyonu özeti
+    const baseMap = new Map();
+    records.forEach((r) => {
+      const b = r.base == null ? "" : String(r.base).trim();
+      const c = r.cell == null ? "" : String(r.cell).trim();
+      if (!b && !c) return;
+      const key = [b, c].filter(Boolean).join(" / ");
+      if (!baseMap.has(key)) baseMap.set(key, { key, base: b, cell: c, count: 0, night: 0, first: r.dt, last: r.dt });
+      const g = baseMap.get(key);
+      g.count += 1;
+      if (r.night) g.night += 1;
+      if (r.dt < g.first) g.first = r.dt;
+      if (r.dt > g.last) g.last = r.dt;
+    });
+    const baseSummary = Array.from(baseMap.values()).sort((a, b) => b.count - a.count);
+
+    // IMEI özeti
+    const imeiMap = new Map();
+    records.forEach((r) => {
+      const im = r.imei == null ? "" : String(r.imei).trim();
+      if (!im) return;
+      if (!imeiMap.has(im)) imeiMap.set(im, { key: im, count: 0, first: r.dt, last: r.dt });
+      const g = imeiMap.get(im);
+      g.count += 1;
+      if (r.dt < g.first) g.first = r.dt;
+      if (r.dt > g.last) g.last = r.dt;
+    });
+    const imeiSummary = Array.from(imeiMap.values()).sort((a, b) => b.count - a.count);
+
+    // Saatlik / günlük yoğunluk
+    const hours = new Array(24).fill(0);
+    const dayMap = new Map();
+    records.forEach((r) => {
+      hours[r.dt.getHours()] += 1;
+      const d = fmtDate(r.dt);
+      dayMap.set(d, (dayMap.get(d) || 0) + 1);
+    });
+    const density = { hours, days: Array.from(dayMap.entries()).map(([date, count]) => ({ date, count })) };
+
+    // İki numara arası irtibat
+    let pair = null;
+    if (opts.numberA && opts.numberB) {
+      const a = normNumber(opts.numberA), b = normNumber(opts.numberB);
+      if (a && b) {
+        const prs = records.filter((r) => {
+          const vals = [r.arayan, r.aranan, r.contact].map(normNumber);
+          return vals.indexOf(a) >= 0 && vals.indexOf(b) >= 0;
+        });
+        pair = {
+          a, b, records: prs, count: prs.length,
+          totalSec: prs.reduce((n, r) => n + r.sure, 0),
+          night: prs.filter((r) => r.night).length,
+          first: prs.length ? prs[0].dt : null,
+          last: prs.length ? prs[prs.length - 1].dt : null,
+        };
+      }
+    }
+
+    return { records, tops, topKeys, other, stats, baseSummary, imeiSummary, density, pair, opts };
   }
 
   function visibleRecords(recs, onlyHighlighted) {
@@ -402,6 +461,24 @@
       if (r.dt > g.last) g.last = r.dt;
     });
     return Array.from(m.values()).sort((a, b) => (b.count - a.count) || (b.totalSec - a.totalSec));
+  }
+
+  // Tarih aralığı + numara filtresi
+  function applyFilters(records, opts) {
+    let out = records;
+    if (opts.dateFrom) {
+      const from = new Date(opts.dateFrom + "T00:00:00");
+      if (!isNaN(from.getTime())) out = out.filter((r) => r.dt >= from);
+    }
+    if (opts.dateTo) {
+      const to = new Date(opts.dateTo + "T23:59:59");
+      if (!isNaN(to.getTime())) out = out.filter((r) => r.dt <= to);
+    }
+    if (opts.filterNumber) {
+      const q = String(opts.filterNumber).replace(/\D/g, "");
+      if (q) out = out.filter((r) => [r.contact, r.arayan, r.aranan].some((v) => String(v == null ? "" : v).replace(/\D/g, "").indexOf(q) >= 0));
+    }
+    return out;
   }
 
   // ---- biçimlendirme ----
@@ -436,6 +513,14 @@
     L.push("=".repeat(60));
     L.push("Kural: Gece = " + opts.nightStart + "-" + opts.nightEnd + " (saat KIRMIZI). Uzun = süre > " + opts.longSeconds + " sn (SARI).");
     L.push("Toplam kayıt: " + stats.total + " | Arama: " + stats.calls + " | SMS: " + stats.sms + " | Veri: " + stats.data);
+    L.push("Filtre: " + (opts.dateFrom || "-") + " → " + (opts.dateTo || "-") + (opts.filterNumber ? " · Numara: " + opts.filterNumber : ""));
+    if (analysis.baseSummary && analysis.baseSummary.length) L.push("Baz/hücre: " + analysis.baseSummary.length + " farklı nokta");
+    if (analysis.imeiSummary && analysis.imeiSummary.length) L.push("IMEI: " + analysis.imeiSummary.length + " farklı cihaz");
+    if (analysis.density) {
+      let peak = 0;
+      for (let h = 1; h < 24; h++) if (analysis.density.hours[h] > analysis.density.hours[peak]) peak = h;
+      if (analysis.density.hours[peak] > 0) L.push("En yoğun saat: " + p2(peak) + ":00 (" + analysis.density.hours[peak] + " kayıt)");
+    }
     L.push("");
     L.push("1) EN ÇOK KONUŞULAN " + tops.length + " NUMARA (karşı taraf)");
     tops.forEach((t, i) => {
@@ -466,6 +551,14 @@
       });
     } else {
       L.push("      Kayıt yok.");
+    }
+    if (analysis.pair) {
+      L.push("");
+      L.push("5) İKİ NUMARA ARASI: " + analysis.pair.a + " ↔ " + analysis.pair.b);
+      L.push("   " + analysis.pair.count + " kayıt, toplam " + analysis.pair.totalSec + " sn, gece " + analysis.pair.night);
+      analysis.pair.records.forEach((r) => {
+        L.push("      " + fmtDate(r.dt) + "  " + rangeNote(r) + "  " + r.sure + " sn  " + dirLabel(r.dir));
+      });
     }
     L.push("");
     L.push("4) NOT: Gece başlayıp " + opts.nightEnd + "'yi veya gece yarısını aşan aramalarda");
@@ -507,6 +600,39 @@
     wb.creator = "CDR Analiz";
     meta = meta || {};
 
+    // Rapor Bilgileri (kapak)
+    const wr = wb.addWorksheet("Rapor Bilgileri");
+    const rep = meta.report || {};
+    const info = [
+      ["CDR / HTS ANALİZ RAPORU"],
+      [],
+      ["Dosya No", rep.dosyaNo || ""],
+      ["Mahkeme / Kurum", rep.mahkeme || ""],
+      ["Talep Eden", rep.talepEden || ""],
+      ["Hazırlayan", rep.hazirlayan || ""],
+      ["Rapor Tarihi", rep.raporTarihi || ""],
+      ["Not", rep.not || ""],
+      [],
+      ["KAYNAK DOSYALAR"],
+    ];
+    (meta.sources || []).forEach((s) => info.push([s.name, s.hash ? "SHA-256: " + s.hash : ""]));
+    info.push([], ["FİLTRE"]);
+    info.push(["Tarih aralığı", (opts.dateFrom || "-") + " → " + (opts.dateTo || "-")]);
+    info.push(["Numara filtresi", opts.filterNumber || "-"]);
+    info.push([], ["YÖNTEM"]);
+    info.push(["Gece", opts.nightStart + "-" + opts.nightEnd + " arası; saat kırmızı"]);
+    info.push(["Uzun", "> " + opts.longSeconds + " sn; satır sarı"]);
+    info.push(["Sıralama", "Karşı taraf, kayıt adedine göre" + (opts.includeSms ? " (SMS dahil)" : " (SMS hariç)")]);
+    info.push([], ["KISALTMALAR"]);
+    info.push(["MOC / MTC", "Giden / Gelen arama"]);
+    info.push(["SMS-MO / SMS-MT", "Giden / Gelen SMS"]);
+    info.push(["GPRS / DATA", "Veri / internet bağlantısı"]);
+    info.push(["HTS", "Historical Traffic Search (arama trafiği dökümü)"]);
+    info.push(["CID / LAC", "Hücre kimliği / konum alan kodu"]);
+    info.forEach((r) => wr.addRow(r));
+    wr.getColumn(1).width = 26; wr.getColumn(2).width = 72;
+    wr.getRow(1).getCell(1).font = { bold: true, size: 14 };
+
     const ws = wb.addWorksheet("Özet");
     ws.getRow(1).getCell(1).value = "CDR / HTS ANALİZ ÖZETİ";
     ws.getRow(1).getCell(1).font = { bold: true, size: 14 };
@@ -514,6 +640,7 @@
     ws.getRow(3).getCell(1).value = "Toplam kayıt: " + analysis.stats.total + " | Arama: " + analysis.stats.calls + " | SMS: " + analysis.stats.sms + " | Veri: " + analysis.stats.data;
     ws.getRow(4).getCell(1).value = "Renk: KIRMIZI saat = gece (" + opts.nightStart + "-" + opts.nightEnd + ") | SARI satır = süre > " + opts.longSeconds + " sn";
     ws.getRow(5).getCell(1).value = opts.onlyHighlighted ? "Liste: yalnızca gece (kırmızı) veya uzun (sarı) satırlar gösterilir." : "Liste: tüm satırlar gösterilir.";
+    ws.getRow(6).getCell(1).value = "Filtre: " + (opts.dateFrom || "-") + " → " + (opts.dateTo || "-") + (opts.filterNumber ? " · Numara: " + opts.filterNumber : "");
     styleHeader(ws.addRow(["#", "Numara (karşı taraf)", "Kayıt", "Toplam Sn", "Gece", "Uzun(>" + opts.longSeconds + "s)", "İlk", "Son"]));
     tops.forEach((t, i) => {
       const row = ws.addRow([i + 1, t.key, t.count, t.totalSec, t.night, t.long, fmtDate(t.first) + " " + fmtTime(t.first).slice(0, 5), fmtDate(t.last) + " " + fmtTime(t.last).slice(0, 5)]);
@@ -547,6 +674,61 @@
       appendRows(ws3, g.records);
     });
     REC_WIDTHS.forEach((w, i) => { ws3.getColumn(i + 1).width = w; });
+
+    // Baz istasyonu özeti
+    const wsb = wb.addWorksheet("Baz İstasyonları");
+    const tb = wsb.addRow(["Baz istasyonu / hücre özeti — " + (analysis.baseSummary ? analysis.baseSummary.length : 0) + " kayıt"]);
+    tb.getCell(1).font = { bold: true, size: 12 };
+    if (analysis.baseSummary && analysis.baseSummary.length) {
+      styleHeader(wsb.addRow(["#", "Baz / Hücre", "Kayıt", "Gece", "İlk", "Son"]));
+      analysis.baseSummary.forEach((g, i) => {
+        const row = wsb.addRow([i + 1, g.key, g.count, g.night, fmtDate(g.first) + " " + fmtTime(g.first).slice(0, 5), fmtDate(g.last) + " " + fmtTime(g.last).slice(0, 5)]);
+        row.eachCell((c) => { c.border = BORDER; });
+      });
+      [4, 30, 8, 7, 17, 17].forEach((w, i) => { wsb.getColumn(i + 1).width = w; });
+    } else {
+      wsb.addRow(["Baz istasyonu/hücre sütunu bulunamadı."]);
+    }
+
+    // IMEI özeti
+    const wsi = wb.addWorksheet("IMEI");
+    const ti = wsi.addRow(["IMEI / cihaz özeti — " + (analysis.imeiSummary ? analysis.imeiSummary.length : 0) + " cihaz"]);
+    ti.getCell(1).font = { bold: true, size: 12 };
+    if (analysis.imeiSummary && analysis.imeiSummary.length) {
+      styleHeader(wsi.addRow(["#", "IMEI", "Kayıt", "İlk", "Son"]));
+      analysis.imeiSummary.forEach((g, i) => {
+        const row = wsi.addRow([i + 1, g.key, g.count, fmtDate(g.first) + " " + fmtTime(g.first).slice(0, 5), fmtDate(g.last) + " " + fmtTime(g.last).slice(0, 5)]);
+        row.eachCell((c) => { c.border = BORDER; });
+      });
+      [4, 22, 8, 17, 17].forEach((w, i) => { wsi.getColumn(i + 1).width = w; });
+    } else {
+      wsi.addRow(["IMEI sütunu bulunamadı."]);
+    }
+
+    // Yoğunluk
+    const wsd = wb.addWorksheet("Yoğunluk");
+    const td = wsd.addRow(["Saatlik ve günlük kayıt yoğunluğu"]);
+    td.getCell(1).font = { bold: true, size: 12 };
+    styleHeader(wsd.addRow(["Saat", "Kayıt"]));
+    analysis.density.hours.forEach((c, h) => wsd.addRow([p2(h) + ":00", c]));
+    wsd.addRow([]);
+    styleHeader(wsd.addRow(["Gün", "Kayıt"]));
+    analysis.density.days.forEach((d) => wsd.addRow([d.date, d.count]));
+    [10, 10].forEach((w, i) => { wsd.getColumn(i + 1).width = w; });
+
+    // İki numara arası
+    if (analysis.pair) {
+      const wsp = wb.addWorksheet("İki Numara");
+      const tp = wsp.addRow(["İki numara arası: " + analysis.pair.a + " ↔ " + analysis.pair.b + " — " + analysis.pair.count + " kayıt, toplam " + analysis.pair.totalSec + " sn, gece " + analysis.pair.night]);
+      tp.getCell(1).font = { bold: true, size: 12 };
+      if (analysis.pair.records.length) {
+        styleHeader(wsp.addRow(DISPLAY_COLS));
+        appendRows(wsp, analysis.pair.records);
+        REC_WIDTHS.forEach((w, i) => { wsp.getColumn(i + 1).width = w; });
+      } else {
+        wsp.addRow(["Bu iki numara arasında kayıt yok."]);
+      }
+    }
 
     // Tüm kayıtlar (ham)
     const ws4 = wb.addWorksheet("Tüm Kayıtlar");
@@ -595,7 +777,7 @@
   return {
     DEFAULTS, DISPLAY_COLS, COLS: DISPLAY_COLS, FIELD_ORDER, FIELD_LABELS, ALIASES,
     normalizeText, normNumber, autoMap, isMappingComplete, readGrids, readGridFromRows, detectProfile, buildRecords,
-    parseDateTimeSmart, parseDuration, classifyType, analyze, visibleRecords, groupByNumber,
+    parseDateTimeSmart, parseDuration, classifyType, analyze, applyFilters, visibleRecords, groupByNumber,
     fmtDate, fmtTime, kindLabel, dirLabel, rangeNote, rowValues, reportText, buildWorkbook,
     toCSV, looksEncrypted,
   };

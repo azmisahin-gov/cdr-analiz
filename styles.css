@@ -64,7 +64,7 @@ h3 { font-size: 1rem; margin: 18px 0 8px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
 
 label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-input[type="number"], input[type="time"], input[type="password"], select {
+input[type="number"], input[type="time"], input[type="password"], input[type="date"], input[type="text"], select {
   width: 100%;
   padding: 9px 10px;
   border: 1px solid var(--line);
@@ -145,6 +145,30 @@ footer { text-align: center; color: var(--muted); font-size: .82rem; padding: 20
 footer a { color: var(--brand-2); }
 
 .hidden { display: none !important; }
+
+.bar { height: 10px; background: var(--brand-2); border-radius: 4px; min-width: 2px; }
+
+body.dark {
+  --bg: #0f1720;
+  --card: #16202b;
+  --ink: #e6edf7;
+  --muted: #9fb0c3;
+  --brand: #6fa8dc;
+  --brand-2: #8cc0ee;
+  --line: #243244;
+  --shadow: 0 6px 24px rgba(0, 0, 0, .4);
+}
+body.dark header { background: linear-gradient(135deg, #16324a, #1e4a6e); }
+body.dark .privacy { background: #12261a; border-color: #1f4d2c; color: #b9e6c2; }
+body.dark .dropzone { background: #121a24; }
+body.dark .dropzone:hover, body.dark .dropzone.drag { background: #16283a; }
+body.dark th { background: #1b2a3a; }
+body.dark .stat { background: #121a24; }
+body.dark details { background: #121a24; }
+body.dark .msg.info { background: #10233a; border-color: #1e3d60; color: #bcd6f5; }
+body.dark .msg.error { background: #3a1616; border-color: #6b2a2a; color: #f5c2c0; }
+body.dark pre.report { background: #0a1017; }
+body.dark input, body.dark select { background: #0f1720; color: var(--ink); }
 
 details {
   border: 1px solid var(--line);

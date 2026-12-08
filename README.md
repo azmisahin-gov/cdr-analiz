@@ -32,6 +32,13 @@ ve yazılı döküm raporu otomatik oluşsun.
 - **Gelen/giden ayrımı**: `MOC/MTC`, `SMS-MO/MT`, `GPRS/veri`, `01/02/31/32` yorumlanır; analiz **karşı taraf** üzerinden yapılır
 - **Baz istasyonu / Hücre / IMEI** sütunları ham kayıtta gösterilir
 - Tüm ayarlar arayüzden değiştirilebilir (N, gece aralığı, eşik, SMS dahil)
+- **Tarih aralığı + numara filtresi**: hedef dönem/numaraya odaklanma
+- **İki numara arası analiz**: seçilen iki hat arasındaki tüm görüşmeler
+- **Baz istasyonu & IMEI özeti**: en sık bağlanılan baz/hücre ve cihaz değişimi
+- **Yoğunluk**: saatlik/günlük kayıt dağılımı
+- **Resmî rapor kapağı**: dosya no, mahkeme, talep eden, hazırlayan, tarih, imza alanı; **SHA-256** bütünlük özeti
+- **Çoklu dosya birleştirme** ve **eşleme hatırlama** (aynı format tekrar eşlenmez)
+- **Koyu tema** ve **örnek şablon (.xlsx)** indirme
 
 ## Operatör formatları ve sütun eşleme
 
