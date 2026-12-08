@@ -172,6 +172,33 @@
     return { name: name || "PDF", sheetName: "PDF", headers, rows: data, headerIndex: hi };
   }
 
+  // Operatör/format "benzeri" tespiti (bilgilendirme; seçim gerekmez).
+  function detectProfile(grid) {
+    const h = (grid.headers || []).map(normalizeText).join(" | ");
+    const sample = (grid.rows || []).slice(0, 60);
+    const parts = [];
+    let dateFmt = null;
+    for (const r of sample) {
+      for (const c of r) {
+        if (c instanceof Date) { dateFmt = "Excel tarih"; break; }
+        if (typeof c === "string") {
+          if (/^\d{4}[-./]\d{1,2}[-./]\d{1,2}/.test(c)) { dateFmt = "YYYY-AA-GG"; break; }
+          if (/^\d{1,2}\.\d{1,2}\.\d{2,4}/.test(c)) { dateFmt = "GG.AA.YYYY"; break; }
+          if (/^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(c)) { dateFmt = "GG/AA/YYYY"; break; }
+        }
+      }
+      if (dateFmt) break;
+    }
+    if (dateFmt) parts.push(dateFmt);
+    const joined = sample.map((r) => r.map((x) => String(x)).join(" ")).join(" ").toUpperCase();
+    if (/\bMOC\b|\bMTC\b/.test(joined)) parts.push("MOC/MTC");
+    else if (/\b01\b/.test(joined) && /\b31\b/.test(joined)) parts.push("01/31");
+    if (/SMS-?MO|SMS-?MT/.test(joined)) parts.push("SMS kodları");
+    if (/\bGPRS\b|\bDATA\b/.test(joined)) parts.push("GPRS/veri");
+    if (h.indexOf("msisdn") >= 0 && h.indexOf("karsi hat") >= 0) parts.push("MSISDN + Karşı Hat");
+    return parts.join(" · ");
+  }
+
   // ---- tarih / saat / süre ----
   function excelSerialToDate(n) {
     const days = Math.floor(n);
@@ -248,7 +275,8 @@
     if (s.indexOf("moc") >= 0 || tok("mo") || tok("out") || s.indexOf("giden") >= 0 || s.indexOf("cikis") >= 0) dir = "out";
     else if (s.indexOf("mtc") >= 0 || tok("mt") || tok("in") || s.indexOf("gelen") >= 0 || s.indexOf("giris") >= 0) dir = "in";
 
-    const digits = s.replace(/[^0-9]/g, "");
+    let digits = s.replace(/[^0-9]/g, "");
+    if (digits.length === 1) digits = "0" + digits;
     if (digits === "01") { kind = "call"; dir = "out"; }
     else if (digits === "02") { kind = "call"; dir = "in"; }
     else if (digits === "31") { kind = "sms"; dir = "out"; }
@@ -566,7 +594,7 @@
 
   return {
     DEFAULTS, DISPLAY_COLS, COLS: DISPLAY_COLS, FIELD_ORDER, FIELD_LABELS, ALIASES,
-    normalizeText, normNumber, autoMap, isMappingComplete, readGrids, readGridFromRows, buildRecords,
+    normalizeText, normNumber, autoMap, isMappingComplete, readGrids, readGridFromRows, detectProfile, buildRecords,
     parseDateTimeSmart, parseDuration, classifyType, analyze, visibleRecords, groupByNumber,
     fmtDate, fmtTime, kindLabel, dirLabel, rangeNote, rowValues, reportText, buildWorkbook,
     toCSV, looksEncrypted,

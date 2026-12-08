@@ -53,8 +53,10 @@
     $("btnRemap").classList.add("hidden");
 
     const det = describeMapping(grids[0].headers, mapping);
+    const prof = CDRCore.detectProfile ? CDRCore.detectProfile(grids[0]) : "";
+    const profTxt = prof ? " · Format: " + prof : "";
     if (CDRCore.isMappingComplete(mapping)) {
-      showMsg("info", "<strong>" + esc(name) + "</strong> okundu — " + grids[0].rows.length + " satır. Tespit edilen sütunlar: " + esc(det));
+      showMsg("info", "<strong>" + esc(name) + "</strong> okundu — " + grids[0].rows.length + " satır. Sütunlar: " + esc(det) + esc(profTxt));
       runAnalysis(false);
     } else {
       showMsg("info", "<strong>" + esc(name) + "</strong> okundu. Sütunlar tam tanınamadı; lütfen aşağıdan eşleyip <strong>Analiz et</strong>'e basın.");
