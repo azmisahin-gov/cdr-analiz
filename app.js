@@ -234,6 +234,133 @@
     download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "CDR_Analiz_Kayitlar.csv");
   }
 
+  function pdfRows(recs) {
+    return recs.map((r) => [
+      String(r.sira), CDRCore.tipLabel(r.tip), String(r.arayan), String(r.aranan),
+      CDRCore.fmtDate(r.dt), CDRCore.fmtTime(r.dt), String(r.sure), CDRCore.rangeNote(r),
+      r.night ? "Evet" : "", r.long ? "Evet" : "",
+    ]);
+  }
+
+  function buildPdfDoc(a) {
+    const jsPDF = window.jspdf.jsPDF;
+    const doc = new jsPDF({ unit: "pt", format: "a4" });
+    const F = window.PDF_FONTS;
+    doc.addFileToVFS("DejaVuSans.ttf", F.regular);
+    doc.addFont("DejaVuSans.ttf", "DejaVu", "normal");
+    doc.addFileToVFS("DejaVuSans-Bold.ttf", F.bold);
+    doc.addFont("DejaVuSans-Bold.ttf", "DejaVu", "bold");
+
+    const margin = 40;
+    const pageH = doc.internal.pageSize.getHeight();
+    let y = 46;
+
+    doc.setFont("DejaVu", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(31, 78, 120);
+    doc.text("CDR ANALİZ RAPORU", margin, y);
+    y += 18;
+
+    doc.setFont("DejaVu", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(90);
+    doc.text("Kaynak: " + (current && current.source ? current.source : "yerel dosya"), margin, y); y += 12;
+    doc.text("Toplam kayıt: " + a.stats.total + " | Arama: " + a.stats.calls + " | SMS: " + a.stats.sms +
+      " | Gece: " + a.stats.night + " | Uzun (>" + a.opts.longSeconds + " sn): " + a.stats.long, margin, y); y += 12;
+    doc.setTextColor(120);
+    doc.text("Kural: Gece = " + a.opts.nightStart + "-" + a.opts.nightEnd + " (saat kırmızı) | Uzun = süre > " + a.opts.longSeconds + " sn (sarı)", margin, y); y += 16;
+
+    const tableStyle = { font: "DejaVu", fontSize: 8, cellPadding: 3, overflow: "linebreak" };
+    const headStyle = { font: "DejaVu", fontStyle: "bold", fillColor: [31, 78, 120], textColor: 255 };
+    const recStyle = { font: "DejaVu", fontSize: 7.5, cellPadding: 2.5, overflow: "linebreak" };
+    const recHead = { font: "DejaVu", fontStyle: "bold", fillColor: [31, 78, 120], textColor: 255, fontSize: 7.5 };
+    const recCols = ["Sıra", "Tip", "Arayan", "Aranan", "Tarih", "Saat", "Süre", "Aralık", "Gece?", "Uzun?"];
+
+    doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
+    doc.text("1) EN ÇOK KONUŞULAN " + a.tops.length + " NUMARA", margin, y); y += 8;
+    const sumBody = a.tops.map((t, i) => [String(i + 1), t.key, String(t.count), String(t.totalSec), String(t.night), String(t.long),
+      CDRCore.fmtDate(t.first) + " " + CDRCore.fmtTime(t.first).slice(0, 5),
+      CDRCore.fmtDate(t.last) + " " + CDRCore.fmtTime(t.last).slice(0, 5)]);
+    doc.autoTable({
+      startY: y,
+      head: [["#", "Numara", "Arama", "Toplam Sn", "Gece", "Uzun", "İlk", "Son"]],
+      body: sumBody, theme: "grid", styles: tableStyle, headStyles: headStyle,
+      alternateRowStyles: { fillColor: [245, 248, 252] }, margin: { left: margin, right: margin },
+    });
+    y = doc.lastAutoTable.finalY + 18;
+
+    doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
+    doc.text("2) NUMARA BAZINDA GÖRÜŞME DÖKÜMÜ", margin, y); y += 8;
+
+    a.tops.forEach((t, i) => {
+      const sub = a.records.filter((r) => r.numKey === t.key);
+      const nCall = sub.filter((r) => r.tip === "01").length;
+      if (y > pageH - 130) { doc.addPage(); y = 46; }
+      doc.setFont("DejaVu", "bold"); doc.setFontSize(9.5); doc.setTextColor(40);
+      doc.text((i + 1) + ") Numara: " + t.key + "  —  " + nCall + " arama, " + sub.length + " kayıt", margin, y); y += 4;
+      doc.autoTable({
+        startY: y, head: [recCols], body: pdfRows(sub), theme: "grid", styles: recStyle, headStyles: recHead,
+        margin: { left: margin, right: margin },
+        didParseCell: function (data) {
+          if (data.section !== "body") return;
+          const rec = sub[data.row.index];
+          if (!rec) return;
+          if (rec.long) data.cell.styles.fillColor = [255, 245, 157];
+          if (data.column.index === 5 && rec.night) { data.cell.styles.textColor = [213, 0, 0]; data.cell.styles.fontStyle = "bold"; }
+        },
+      });
+      y = doc.lastAutoTable.finalY + 16;
+    });
+
+    if (y > pageH - 120) { doc.addPage(); y = 46; }
+    doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
+    doc.text("3) İLK " + a.tops.length + " DIŞINDAKİ NUMARALARLA GECE GÖRÜŞMELERİ", margin, y); y += 8;
+    if (a.other.length) {
+      doc.autoTable({
+        startY: y, head: [recCols], body: pdfRows(a.other), theme: "grid", styles: recStyle, headStyles: recHead,
+        margin: { left: margin, right: margin },
+        didParseCell: function (data) {
+          if (data.section !== "body") return;
+          const rec = a.other[data.row.index];
+          if (!rec) return;
+          if (rec.long) data.cell.styles.fillColor = [255, 245, 157];
+          if (data.column.index === 5) { data.cell.styles.textColor = [213, 0, 0]; data.cell.styles.fontStyle = "bold"; }
+        },
+      });
+      y = doc.lastAutoTable.finalY + 16;
+    } else {
+      doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
+      doc.text("Kayıt yok.", margin, y + 6); y += 20;
+    }
+
+    if (y > pageH - 70) { doc.addPage(); y = 46; }
+    doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120);
+    doc.text("Not: Gece başlayıp " + a.opts.nightEnd + "'yi veya gece yarısını aşan aramalarda Aralık sütununda bitiş saati", margin, y); y += 11;
+    doc.text("ve '+1 gün' / \"...'a kadar\" notu yazılmıştır.", margin, y);
+
+    const pages = doc.getNumberOfPages();
+    for (let p = 1; p <= pages; p++) {
+      doc.setPage(p);
+      doc.setFont("DejaVu", "normal"); doc.setFontSize(7.5); doc.setTextColor(150);
+      doc.text("CDR Analiz · " + new Date().toLocaleDateString("tr-TR") + " · Sayfa " + p + "/" + pages, margin, pageH - 18);
+    }
+    return doc;
+  }
+
+  function downloadPdf() {
+    if (!current) return;
+    const btn = $("btnPdf");
+    btn.disabled = true;
+    try {
+      buildPdfDoc(current.analysis).save("CDR_Analiz_Raporu.pdf");
+      btn.disabled = false;
+    } catch (e) {
+      console.error(e);
+      alert("PDF oluşturulamadı: " + e.message);
+      btn.disabled = false;
+    }
+  }
+
   // --- olay bağlama
   document.addEventListener("DOMContentLoaded", function () {
     const dz = $("dropzone");
@@ -248,6 +375,7 @@
     document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
     $("btnDemo").addEventListener("click", runDemo);
     $("btnExcel").addEventListener("click", downloadExcel);
+    $("btnPdf").addEventListener("click", downloadPdf);
     $("btnCsv").addEventListener("click", downloadCsv);
     $("btnUnlock").addEventListener("click", unlock);
     $("pwInput").addEventListener("keydown", (e) => { if (e.key === "Enter") unlock(); });
@@ -274,6 +402,12 @@
     window.addEventListener("appinstalled", () => { const b = $("btnInstall"); if (b) b.classList.add("hidden"); });
 
     // Test/entegrasyon için küçük köprü (veri dışarı çıkmaz)
-    window.CDRApp = { processBuffer, runDemo };
+    window.CDRApp = {
+      processBuffer, runDemo, buildPdfDoc,
+      pdfBytes: function () {
+        if (!current) throw new Error("analiz yok");
+        return new Uint8Array(buildPdfDoc(current.analysis).output("arraybuffer"));
+      },
+    };
   });
 })();

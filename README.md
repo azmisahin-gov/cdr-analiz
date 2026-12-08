@@ -21,7 +21,8 @@ ve yazılı döküm raporu otomatik oluşsun.
 - **Sınır aşan aramalar** doğru yazılır:
   - `05:00'te başlayıp 08:00'de biten` → `05:00:00-08:00:00 (08:00'a kadar)`
   - Gece yarısını aşan → `23:50:00-00:05:00 (+1 gün)`
-- **Renkli, sekmeli Excel** (`.xlsx`) ve **CSV** indirme
+- **Renkli, sekmeli Excel** (`.xlsx`), **PDF** ve **CSV** indirme
+- **PDF raporu**: Türkçe karakter destekli, renkli tablolar (gece kırmızı, uzun sarı)
 - **Şifreli Excel desteği**: parolayı tarayıcıda girin; dosya cihazdan çıkmadan çözülür
 - **PWA / kurulabilir**: masaüstü veya telefona "uygulama" olarak kurulur, çevrimdışı çalışır
 - Tüm ayarlar arayüzden değiştirilebilir (N, gece aralığı, eşik, SMS dahil)
@@ -45,7 +46,7 @@ sütunları aranır. Excel tarih hücreleri de desteklenir.
 1. Sayfayı açın (canlı demo veya `index.html`).
 2. Ayarları girin (N, gece başlangıç/bitiş, uzun eşiği).
 3. `.xlsx`, `.xls` veya `.csv` dosyanızı sürükleyip bırakın — ya da **"Örnek veriyle dene"**.
-4. Sonuçları sekmelerde inceleyin, **Excel Raporu** veya **CSV** indirin.
+4. Sonuçları sekmelerde inceleyin; **Excel Raporu**, **PDF** veya **CSV** indirin.
 
 ### Parola korumalı (şifreli) dosyalar
 
@@ -100,6 +101,7 @@ Aynı analizi ve renkli Excel çıktısını üretir.
 - [SheetJS](https://sheetjs.com/) — Excel/CSV okuma
 - [ExcelJS](https://github.com/exceljs/exceljs) — renkli Excel yazma
 - [officecrypto-tool](https://github.com/zurmokeeper/officecrypto-tool) — şifreli Office dosyalarını parola ile çözme (tarayıcı paketi)
+- [jsPDF](https://github.com/parallax/jsPDF) + [jspdf-autotable](https://github.com/simonbengtsson/jsPDF-AutoTable) — PDF raporu (Türkçe için DejaVu fontu gömülü)
 - Saf HTML/CSS/JS; sunucu ve veritabanı yok; service worker ile çevrimdışı
 
 ## Lisans
