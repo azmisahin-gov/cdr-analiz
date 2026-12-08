@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>CDR Analiz — Arama Kaydı Raporu</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>CDR Analiz — Arama Kaydı Raporu</h1>
+      <p>En çok konuşulan numaralar, gece aramaları ve süre analizi. Tamamen tarayıcınızda çalışır.</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="privacy">
+      <span aria-hidden="true" style="font-size:1.4rem">🔒</span>
+      <div>
+        <strong>Verileriniz cihazınızdan çıkmaz.</strong>
+        Dosyanız hiçbir sunucuya yüklenmez, internet üzerinden gönderilmez. Tüm işlem tarayıcınızın içinde yapılır
+        (ağ erişimi teknik olarak da kapalıdır). Gizli kayıtlar için güvenlidir.
+      </div>
+    </div>
+
+    <section class="card">
+      <h2>1) Ayarlar</h2>
+      <div class="grid">
+        <div>
+          <label for="topN">En çok konuşulan numara sayısı</label>
+          <input type="number" id="topN" value="5" min="1" max="50">
+        </div>
+        <div>
+          <label for="nightStart">Gece başlangıcı</label>
+          <input type="time" id="nightStart" value="22:00">
+        </div>
+        <div>
+          <label for="nightEnd">Gece bitişi</label>
+          <input type="time" id="nightEnd" value="07:00">
+        </div>
+        <div>
+          <label for="longSeconds">Uzun görüşme eşiği (sn)</label>
+          <input type="number" id="longSeconds" value="100" min="0">
+        </div>
+        <div class="check">
+          <input type="checkbox" id="includeSms">
+          <label for="includeSms" style="margin:0">SMS'leri de sıralamaya dahil et</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2) Dosya yükle</h2>
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Dosya seç">
+        <div class="big">📄</div>
+        <p><strong>Dosyayı buraya sürükleyin</strong> veya tıklayıp seçin</p>
+        <p class="hint">Desteklenen: .xlsx, .xls, .csv — Sütunlar: Sıra, Tip, Arayan, Aranan, Tarih-zaman, Süre</p>
+        <p class="hint">Tip 01 = Vodafone çıkışlı arama, Tip 31 = Vodafone çıkışlı SMS</p>
+      </div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden">
+      <div class="actions">
+        <button id="btnDemo" class="btn-ghost">▶ Örnek veriyle dene</button>
+      </div>
+      <div id="message"></div>
+    </section>
+
+    <section id="results" class="hidden">
+      <div class="card">
+        <h2>3) Sonuçlar</h2>
+        <div class="stat-row" id="stats"></div>
+        <div class="legend">
+          <span><span class="sw sw-red"></span>Gece görüşmesi (saat kırmızı)</span>
+          <span><span class="sw sw-yellow"></span>Uzun görüşme (sarı satır)</span>
+        </div>
+        <div class="actions">
+          <button id="btnExcel" class="btn-primary">⬇️ Excel Raporu indir (.xlsx)</button>
+          <button id="btnCsv" class="btn-ghost">⬇️ CSV indir</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tabs" id="tabs">
+          <button class="tab-btn active" data-tab="summary">Özet</button>
+          <button class="tab-btn" data-tab="tops">En Çok Konuşulan</button>
+          <button class="tab-btn" data-tab="other">Gece-Diğer Numaralar</button>
+          <button class="tab-btn" data-tab="all">Tüm Kayıtlar</button>
+          <button class="tab-btn" data-tab="report">Döküm Raporu</button>
+        </div>
+        <div id="panel-summary" class="panel"></div>
+        <div id="panel-tops" class="panel hidden"></div>
+        <div id="panel-other" class="panel hidden"></div>
+        <div id="panel-all" class="panel hidden"></div>
+        <div id="panel-report" class="panel hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    CDR Analiz · Tarayıcı-içi, sunucusuz · <a href="https://github.com/azmisahin/cdr-analiz">GitHub</a>
+  </footer>
+
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="vendor/exceljs.min.js"></script>
+  <script src="cdr-core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
