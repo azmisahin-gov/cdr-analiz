@@ -8,8 +8,7 @@
   let activeGrid = 0;
   let mapping = null;
   let lastProfile = "";
-  let fileHashes = [];
-  let lastGridsInfo = "";
+  let logoData = null;
 
   const $ = (id) => document.getElementById(id);
   const PREVIEW_LIMIT = 1000;
@@ -31,25 +30,6 @@
       numberA: $("numberA") ? $("numberA").value : "",
       numberB: $("numberB") ? $("numberB").value : "",
     };
-  }
-
-  function reportMeta() {
-    const v = (id) => { const el = $(id); return el ? el.value : ""; };
-    return {
-      source: current ? current.source : "",
-      sources: fileHashes.slice(),
-      report: {
-        dosyaNo: v("repDosyaNo"), mahkeme: v("repMahkeme"), talepEden: v("repTalepEden"),
-        hazirlayan: v("repHazirlayan"), raporTarihi: v("repTarih"), not: v("repNot"),
-      },
-    };
-  }
-
-  function sha256Hex(buf) {
-    if (!(window.crypto && window.crypto.subtle)) return Promise.resolve("");
-    return window.crypto.subtle.digest("SHA-256", buf).then((d) =>
-      Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, "0")).join("")
-    ).catch(() => "");
   }
 
   function readFileItem(file) {
@@ -220,10 +200,7 @@
     Promise.all(files.map(readFileItem)).then((items) => {
       const valid = items.filter((it) => it.buf);
       if (!valid.length) { showMsg("error", "Dosyalar okunamadı."); return; }
-      Promise.all(valid.map((it) => sha256Hex(it.buf))).then((hashes) => {
-        fileHashes = valid.map((it, i) => ({ name: it.name, hash: hashes[i] }));
-        mergeMultiple(valid);
-      });
+      mergeMultiple(valid);
     });
   }
 
@@ -231,11 +208,8 @@
     showMsg("info", "Dosya okunuyor…");
     readFileItem(file).then((it) => {
       if (!it.buf) { showMsg("error", "Dosya okunamadı."); return; }
-      sha256Hex(it.buf).then((h) => {
-        fileHashes = h ? [{ name: it.name, hash: h }] : [];
-        try { processBuffer(it.buf, it.name); }
-        catch (e) { console.error(e); showMsg("error", "Dosya okunamadı: " + esc(e.message)); }
-      });
+      try { processBuffer(it.buf, it.name); }
+      catch (e) { console.error(e); showMsg("error", "Dosya okunamadı: " + esc(e.message)); }
     });
   }
 
@@ -277,7 +251,7 @@
     const filtered = CDRCore.applyFilters(recs, opts);
     if (!filtered.length) { showMsg("error", "Filtreye uyan kayıt yok."); return; }
     const a = CDRCore.analyze(filtered, opts);
-    current = { analysis: a, source: valid.length + " dosya" };
+    current = { analysis: a, source: valid.length + " dosya", debug: { headers: valid[0].grids[0].headers.slice(), rows: recs.length, builtCount: recs.length, skipped: 0, mapping: {}, filtered: filtered.length, profile: "" } };
     lastProfile = "";
     render(a);
     $("mappingCard").classList.add("hidden");
@@ -379,7 +353,10 @@
     }
     const a = CDRCore.analyze(filtered, opts);
     saveMapping(g.headers, mapping);
-    current = { analysis: a, source: g.name };
+    current = {
+      analysis: a, source: g.name,
+      debug: { headers: g.headers.slice(), rows: g.rows.length, rawRows: g.rows.slice(0, 10), builtCount: built.records.length, skipped: built.skipped || 0, mapping: Object.assign({}, mapping), filtered: filtered.length, profile: lastProfile },
+    };
     render(a);
     $("mappingCard").classList.add("hidden");
     $("btnRemap").classList.remove("hidden");
@@ -457,6 +434,7 @@
     renderBase(a);
     renderDensity(a);
     renderPair(a);
+    renderVerify(a);
   }
 
   function renderBase(a) {
@@ -502,6 +480,19 @@
     h += '</tbody></table></div><h3>Günlük kayıt</h3><div class="table-wrap"><table><thead><tr><th>Gün</th><th>Kayıt</th></tr></thead><tbody>';
     a.density.days.forEach((d) => { h += "<tr><td>" + esc(d.date) + "</td><td>" + d.count + "</td></tr>"; });
     h += "</tbody></table></div>";
+
+    if (a.density.weekdayHours) {
+      const days = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+      let mx = 1;
+      a.density.weekdayHours.forEach((row) => row.forEach((c) => { if (c > mx) mx = c; }));
+      h += '<h3>Gün × Saat yoğunluğu</h3><div class="table-wrap"><table><thead><tr><th></th>' +
+        Array.from({ length: 24 }, (_, i) => "<th>" + String(i).padStart(2, "0") + "</th>").join("") + "</tr></thead><tbody>";
+      a.density.weekdayHours.forEach((row, di) => {
+        h += "<tr><td><b>" + days[di] + "</b></td>" + row.map((c) => '<td style="text-align:center;background:rgba(46,108,164,' + (c ? (0.15 + 0.75 * c / mx) : 0) + ')">' + (c || "") + "</td>").join("") + "</tr>";
+      });
+      h += "</tbody></table></div>";
+    }
+    h += "<h3>En uzun 10 görüşme</h3>" + tableHtml(a.longest || []);
     el.innerHTML = h;
   }
 
@@ -514,6 +505,48 @@
     if (!a.pair) { el.innerHTML = '<div class="msg info">Numaralar geçersiz.</div>'; return; }
     let h = '<p class="num-title">' + esc(a.pair.a) + " ↔ " + esc(a.pair.b) + " — " + a.pair.count + " kayıt, toplam " + a.pair.totalSec + " sn, gece " + a.pair.night + "</p>";
     h += a.pair.count ? tableHtml(a.pair.records) : '<div class="msg info">Bu iki numara arasında kayıt yok.</div>';
+    el.innerHTML = h;
+  }
+
+  function renderVerify(a) {
+    const el = $("panel-verify");
+    const dbg = current && current.debug;
+    if (!dbg) { el.innerHTML = '<div class="msg info">Doğrulama bilgisi yok. Bir dosya analiz edin.</div>'; return; }
+    const denom = dbg.builtCount + dbg.skipped;
+    const rate = denom ? Math.round((100 * dbg.builtCount) / denom) : 100;
+    let h = '<div class="stat-row">' +
+      '<div class="stat"><div class="n">' + dbg.rows + '</div><div class="l">Ham satır</div></div>' +
+      '<div class="stat"><div class="n">' + dbg.builtCount + '</div><div class="l">Geçerli kayıt</div></div>' +
+      '<div class="stat"><div class="n">' + dbg.skipped + '</div><div class="l">Atlanan</div></div>' +
+      '<div class="stat"><div class="n">' + dbg.filtered + '</div><div class="l">Filtre sonrası</div></div>' +
+      '<div class="stat"><div class="n">' + rate + '%</div><div class="l">Tarih okuma</div></div>' +
+      '</div>';
+    if (dbg.profile) h += '<p class="hint">Tespit edilen format: <b>' + esc(dbg.profile) + '</b></p>';
+    const warns = [];
+    if (dbg.skipped > 0) warns.push(dbg.skipped + " satır tarih/saat okunamadığı için atlandı.");
+    if (dbg.builtCount === 0) warns.push("Hiç geçerli kayıt yok; sütun eşlemesini kontrol edin.");
+    if (dbg.mapping && dbg.mapping.duration == null) warns.push("Süre sütunu eşlenmedi.");
+    if (dbg.mapping && dbg.mapping.datetime == null && dbg.mapping.date == null) warns.push("Tarih/saat sütunu eşlenmedi.");
+    if (warns.length) h += '<div class="msg error">' + warns.map(esc).join("<br>") + "</div>";
+    else h += '<div class="msg info">Temel alanlar sorunsuz okundu.</div>';
+
+    h += '<h3>Sütun eşlemesi</h3><div class="table-wrap"><table><thead><tr><th>Alan</th><th>Eşlenen sütun</th></tr></thead><tbody>';
+    const fields = ["seq", "datetime", "date", "time", "duration", "contact", "caller", "called", "type", "base", "cell", "imei"];
+    let anyMap = false;
+    fields.forEach((f) => {
+      if (!dbg.mapping || dbg.mapping[f] == null) return;
+      anyMap = true;
+      h += "<tr><td>" + esc(CDRCore.FIELD_LABELS[f]) + "</td><td>" + esc(dbg.headers[dbg.mapping[f]] || ("Sütun " + (dbg.mapping[f] + 1))) + "</td></tr>";
+    });
+    h += "</tbody></table></div>";
+    if (!anyMap) h += '<div class="msg info">Eşleme bilgisi yok (çoklu dosya birleşimi veya otomatik).</div>';
+
+    if (dbg.headers && dbg.headers.length) {
+      h += '<h3>Ham veri (ilk 10 satır)</h3><div class="table-wrap"><table><thead><tr>' + dbg.headers.map((x) => "<th>" + esc(x) + "</th>").join("") + "</tr></thead><tbody>";
+      (dbg.rawRows || []).forEach((r) => { h += "<tr>" + dbg.headers.map((_, i) => "<td>" + esc(r[i]) + "</td>").join("") + "</tr>"; });
+      h += "</tbody></table></div>";
+    }
+    h += "<h3>İşlenmiş kayıt (ilk 10)</h3>" + tableHtml(a.records.slice(0, 10));
     el.innerHTML = h;
   }
 
@@ -537,7 +570,7 @@
     if (!current) return;
     const btn = $("btnExcel"); btn.disabled = true;
     try {
-      const wb = CDRCore.buildWorkbook(current.analysis, ExcelJS, reportMeta());
+      const wb = CDRCore.buildWorkbook(current.analysis, ExcelJS, { source: current.source });
       wb.xlsx.writeBuffer().then((buf) => {
         download(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "CDR_Analiz_Raporu.xlsx");
         btn.disabled = false;
@@ -556,7 +589,7 @@
       rec.night ? "Evet" : "", rec.long ? "Evet" : ""];
   }
 
-  function buildPdfDoc(a, meta) {
+  function buildPdfDoc(a) {
     const jsPDF = window.jspdf.jsPDF;
     const doc = new jsPDF({ unit: "pt", format: "a4" });
     const F = window.PDF_FONTS;
@@ -564,57 +597,19 @@
     doc.addFileToVFS("DejaVuSans-Bold.ttf", F.bold); doc.addFont("DejaVuSans-Bold.ttf", "DejaVu", "bold");
 
     const margin = 40, pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight();
-    meta = meta || {};
-    const rep = meta.report || {};
-    let y = 60;
-
-    // ---- KAPAK ----
-    doc.setFont("DejaVu", "bold"); doc.setFontSize(20); doc.setTextColor(31, 78, 120);
-    doc.text("CDR / HTS ANALİZ RAPORU", margin, y); y += 28;
-    doc.setFontSize(10);
-    const info = [["Dosya No", rep.dosyaNo], ["Mahkeme / Kurum", rep.mahkeme], ["Talep Eden", rep.talepEden], ["Hazırlayan", rep.hazirlayan], ["Rapor Tarihi", rep.raporTarihi], ["Not", rep.not]];
-    info.forEach(([k, v]) => {
-      if (!v) return;
-      doc.setFont("DejaVu", "bold"); doc.setTextColor(40); doc.text(k + ":", margin, y);
-      doc.setFont("DejaVu", "normal"); doc.text(String(v), margin + 120, y); y += 15;
-    });
-    y += 8;
-    doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-    doc.text("Kaynak dosyalar ve bütünlük (SHA-256)", margin, y); y += 14;
-    doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(70);
-    const sources = (meta.sources && meta.sources.length) ? meta.sources : [{ name: (meta.source || "yerel dosya") }];
-    sources.forEach((s) => {
-      const lines = doc.splitTextToSize(s.name + (s.hash ? "  —  SHA-256: " + s.hash : ""), pageW - margin * 2);
-      lines.forEach((ln) => { if (y > pageH - 60) { doc.addPage(); y = 46; doc.setFontSize(8); } doc.text(ln, margin, y); y += 11; });
-    });
-    y += 6;
-    doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-    doc.text("Yöntem", margin, y); y += 14;
-    doc.setFont("DejaVu", "normal"); doc.setFontSize(8.5); doc.setTextColor(70);
-    const method = [
-      "Gece: " + a.opts.nightStart + "-" + a.opts.nightEnd + " arası; saat kırmızı.",
-      "Uzun: süre > " + a.opts.longSeconds + " sn; satır sarı.",
-      "Sıralama: karşı taraf (görüşülen numara), kayıt adedine göre" + (a.opts.includeSms ? " (SMS dahil)." : " (SMS hariç)."),
-      "Filtre: " + (a.opts.dateFrom || "-") + " → " + (a.opts.dateTo || "-") + (a.opts.filterNumber ? " · Numara: " + a.opts.filterNumber : ""),
-    ];
-    method.forEach((m) => { doc.splitTextToSize(m, pageW - margin * 2).forEach((ln) => { if (y > pageH - 60) { doc.addPage(); y = 46; } doc.text(ln, margin, y); y += 11; }); });
-    y += 6;
-    doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-    doc.text("Kısaltmalar", margin, y); y += 13;
-    doc.setFont("DejaVu", "normal"); doc.setFontSize(8.5); doc.setTextColor(70);
-    [["MOC/MTC", "Giden/Gelen arama"], ["SMS-MO/MT", "Giden/Gelen SMS"], ["GPRS/DATA", "Veri/internet"], ["HTS", "Historical Traffic Search"], ["CID/LAC", "Hücre kimliği / konum alan kodu"]].forEach(([k, v]) => { doc.text(k + " : " + v, margin, y); y += 11; });
-    const sigY = pageH - 80;
-    doc.setDrawColor(120); doc.line(margin, sigY, margin + 160, sigY); doc.line(pageW - margin - 160, sigY, pageW - margin, sigY);
-    doc.setFontSize(8); doc.setTextColor(90);
-    doc.text("Hazırlayan / İmza", margin, sigY + 12);
-    doc.text("Onay / Tarih", pageW - margin - 160, sigY + 12);
-
-    // ---- ANALİZ ----
-    doc.addPage();
-    y = 46;
-    doc.setFont("DejaVu", "bold"); doc.setFontSize(14); doc.setTextColor(31, 78, 120);
-    doc.text("ANALİZ", margin, y); y += 16;
+    let y = 46;
+    if (logoData) {
+      try {
+        const props = doc.getImageProperties(logoData);
+        const h = 32, w = Math.min(140, props.width * (h / props.height));
+        doc.addImage(logoData, "PNG", margin, 16, w, h);
+        y = 64;
+      } catch (e) {}
+    }
+    doc.setFont("DejaVu", "bold"); doc.setFontSize(16); doc.setTextColor(31, 78, 120);
+    doc.text("CDR / HTS ANALİZ RAPORU", margin, y); y += 18;
     doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
+    doc.text("Kaynak: " + (current && current.source ? current.source : "yerel dosya"), margin, y); y += 12;
     doc.text("Toplam kayıt: " + a.stats.total + " | Arama: " + a.stats.calls + " | SMS: " + a.stats.sms + " | Veri: " + a.stats.data +
       " | Gece: " + a.stats.night + " | Uzun (>" + a.opts.longSeconds + " sn): " + a.stats.long, margin, y); y += 12;
     doc.setTextColor(120);
@@ -754,7 +749,7 @@
   function downloadPdf() {
     if (!current) return;
     const btn = $("btnPdf"); btn.disabled = true;
-    try { buildPdfDoc(current.analysis, reportMeta()).save("CDR_Analiz_Raporu.pdf"); btn.disabled = false; }
+    try { buildPdfDoc(current.analysis).save("CDR_Analiz_Raporu.pdf"); btn.disabled = false; }
     catch (e) { console.error(e); alert("PDF oluşturulamadı: " + e.message); btn.disabled = false; }
   }
 
@@ -790,7 +785,6 @@
       const ws = XLSX.utils.aoa_to_sheet([header].concat(rows));
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Kayitlar");
-      fileHashes = [];
       processBuffer(XLSX.write(wb, { type: "array", bookType: "xlsx" }), "ornek_veri.xlsx");
     } catch (e) { console.error(e); showMsg("error", "Örnek veri oluşturulamadı: " + esc(e.message)); }
   }
@@ -834,6 +828,13 @@
       runAnalysis(false);
     });
     if ($("btnTemplate")) $("btnTemplate").addEventListener("click", downloadTemplate);
+    if ($("logoInput")) $("logoInput").addEventListener("change", function () {
+      const f = this.files && this.files[0];
+      if (!f) { logoData = null; return; }
+      const r = new FileReader();
+      r.onload = () => { logoData = r.result; };
+      r.readAsDataURL(f);
+    });
     if ($("btnTheme")) $("btnTheme").addEventListener("click", () => applyTheme(!document.body.classList.contains("dark")));
     try { if (localStorage.getItem("cdr_theme") === "dark") applyTheme(true); } catch (e) {}
     $("sheetSelect").addEventListener("change", function () {

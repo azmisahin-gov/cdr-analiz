@@ -74,15 +74,6 @@
       </div>
       <div class="actions"><button id="btnApplyFilter" class="btn-ghost">🔄 Filtreleri / incelemeyi uygula</button></div>
 
-      <h3>Rapor bilgileri (PDF/Excel kapağı)</h3>
-      <div class="grid">
-        <div><label for="repDosyaNo">Dosya No</label><input type="text" id="repDosyaNo"></div>
-        <div><label for="repMahkeme">Mahkeme / Kurum</label><input type="text" id="repMahkeme"></div>
-        <div><label for="repTalepEden">Talep Eden</label><input type="text" id="repTalepEden"></div>
-        <div><label for="repHazirlayan">Hazırlayan</label><input type="text" id="repHazirlayan"></div>
-        <div><label for="repTarih">Rapor Tarihi</label><input type="date" id="repTarih"></div>
-        <div><label for="repNot">Not</label><input type="text" id="repNot"></div>
-      </div>
     </section>
 
     <section class="card">
@@ -97,6 +88,10 @@
       <div class="actions">
         <button id="btnDemo" class="btn-ghost">▶ Örnek veriyle dene</button>
         <button id="btnTemplate" class="btn-ghost">📥 Örnek şablon (.xlsx)</button>
+      </div>
+      <div style="margin-top:12px">
+        <label for="logoInput">Logo (PDF başlığında görünür, isteğe bağlı)</label>
+        <input type="file" id="logoInput" accept="image/png,image/jpeg">
       </div>
       <div id="message"></div>
 
@@ -153,6 +148,7 @@
           <button class="tab-btn" data-tab="density">Yoğunluk</button>
           <button class="tab-btn" data-tab="pair">İki Numara</button>
           <button class="tab-btn" data-tab="all">Tüm Kayıtlar</button>
+          <button class="tab-btn" data-tab="verify">Doğrulama</button>
           <button class="tab-btn" data-tab="report">Döküm Raporu</button>
         </div>
         <div id="panel-summary" class="panel"></div>
@@ -162,6 +158,7 @@
         <div id="panel-density" class="panel hidden"></div>
         <div id="panel-pair" class="panel hidden"></div>
         <div id="panel-all" class="panel hidden"></div>
+        <div id="panel-verify" class="panel hidden"></div>
         <div id="panel-report" class="panel hidden"></div>
       </div>
     </section>
@@ -236,9 +233,10 @@
       </details>
 
       <details>
-        <summary>Rapor kapağı ve bütünlük (SHA-256)</summary>
-        <p><b>Rapor bilgileri</b> alanları (dosya no, mahkeme, talep eden, hazırlayan, tarih, not) PDF ve Excel'in kapak
-        sayfasına yazılır. Ayrıca yüklediğiniz dosyanın <b>SHA-256</b> özeti rapora eklenir (delil bütünlüğü için).</p>
+        <summary>Doğrulama paneli (sistemin doğru okuduğunu kontrol)</summary>
+        <p><b>Doğrulama</b> sekmesinde ham satır sayısı, geçerli kayıt, atlanan satır, tarih okuma oranı, sütun eşlemesi,
+        ham veriden ilk 10 satır ve işlenmiş ilk 10 kayıt gösterilir. Böylece sistemin veriyi doğru okuduğunu hızlıca
+        doğrulayabilirsiniz.</p>
       </details>
 
       <details>

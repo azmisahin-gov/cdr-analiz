@@ -35,10 +35,10 @@ ve yazılı döküm raporu otomatik oluşsun.
 - **Tarih aralığı + numara filtresi**: hedef dönem/numaraya odaklanma
 - **İki numara arası analiz**: seçilen iki hat arasındaki tüm görüşmeler
 - **Baz istasyonu & IMEI özeti**: en sık bağlanılan baz/hücre ve cihaz değişimi
-- **Yoğunluk**: saatlik/günlük kayıt dağılımı
-- **Resmî rapor kapağı**: dosya no, mahkeme, talep eden, hazırlayan, tarih, imza alanı; **SHA-256** bütünlük özeti
+- **Yoğunluk**: saatlik/günlük dağılım, gün×saat ısı haritası ve en uzun 10 görüşme
+- **Doğrulama paneli**: ham satır, geçerli/atlanan kayıt, tarih okuma oranı, sütun eşlemesi, ham ve işlenmiş örnek
 - **Çoklu dosya birleştirme** ve **eşleme hatırlama** (aynı format tekrar eşlenmez)
-- **Koyu tema** ve **örnek şablon (.xlsx)** indirme
+- **Koyu tema**, **örnek şablon (.xlsx)** ve **PDF için isteğe bağlı logo**
 
 ## Operatör formatları ve sütun eşleme
 

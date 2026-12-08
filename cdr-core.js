@@ -419,7 +419,10 @@
       const d = fmtDate(r.dt);
       dayMap.set(d, (dayMap.get(d) || 0) + 1);
     });
-    const density = { hours, days: Array.from(dayMap.entries()).map(([date, count]) => ({ date, count })) };
+    const weekdayHours = Array.from({ length: 7 }, () => new Array(24).fill(0));
+    records.forEach((r) => { weekdayHours[(r.dt.getDay() + 6) % 7][r.dt.getHours()] += 1; });
+    const density = { hours, days: Array.from(dayMap.entries()).map(([date, count]) => ({ date, count })), weekdayHours };
+    const longest = records.filter(isCall).slice().sort((a, b) => b.sure - a.sure).slice(0, 10);
 
     // İki numara arası irtibat
     let pair = null;
@@ -440,7 +443,7 @@
       }
     }
 
-    return { records, tops, topKeys, other, stats, baseSummary, imeiSummary, density, pair, opts };
+    return { records, tops, topKeys, other, stats, baseSummary, imeiSummary, density, longest, pair, opts };
   }
 
   function visibleRecords(recs, onlyHighlighted) {
@@ -599,39 +602,6 @@
     const wb = new ExcelJS.Workbook();
     wb.creator = "CDR Analiz";
     meta = meta || {};
-
-    // Rapor Bilgileri (kapak)
-    const wr = wb.addWorksheet("Rapor Bilgileri");
-    const rep = meta.report || {};
-    const info = [
-      ["CDR / HTS ANALİZ RAPORU"],
-      [],
-      ["Dosya No", rep.dosyaNo || ""],
-      ["Mahkeme / Kurum", rep.mahkeme || ""],
-      ["Talep Eden", rep.talepEden || ""],
-      ["Hazırlayan", rep.hazirlayan || ""],
-      ["Rapor Tarihi", rep.raporTarihi || ""],
-      ["Not", rep.not || ""],
-      [],
-      ["KAYNAK DOSYALAR"],
-    ];
-    (meta.sources || []).forEach((s) => info.push([s.name, s.hash ? "SHA-256: " + s.hash : ""]));
-    info.push([], ["FİLTRE"]);
-    info.push(["Tarih aralığı", (opts.dateFrom || "-") + " → " + (opts.dateTo || "-")]);
-    info.push(["Numara filtresi", opts.filterNumber || "-"]);
-    info.push([], ["YÖNTEM"]);
-    info.push(["Gece", opts.nightStart + "-" + opts.nightEnd + " arası; saat kırmızı"]);
-    info.push(["Uzun", "> " + opts.longSeconds + " sn; satır sarı"]);
-    info.push(["Sıralama", "Karşı taraf, kayıt adedine göre" + (opts.includeSms ? " (SMS dahil)" : " (SMS hariç)")]);
-    info.push([], ["KISALTMALAR"]);
-    info.push(["MOC / MTC", "Giden / Gelen arama"]);
-    info.push(["SMS-MO / SMS-MT", "Giden / Gelen SMS"]);
-    info.push(["GPRS / DATA", "Veri / internet bağlantısı"]);
-    info.push(["HTS", "Historical Traffic Search (arama trafiği dökümü)"]);
-    info.push(["CID / LAC", "Hücre kimliği / konum alan kodu"]);
-    info.forEach((r) => wr.addRow(r));
-    wr.getColumn(1).width = 26; wr.getColumn(2).width = 72;
-    wr.getRow(1).getCell(1).font = { bold: true, size: 14 };
 
     const ws = wb.addWorksheet("Özet");
     ws.getRow(1).getCell(1).value = "CDR / HTS ANALİZ ÖZETİ";
