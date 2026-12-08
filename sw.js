@@ -1,6 +1,6 @@
 /* CDR Analiz service worker — uygulama kabuğunu önbelleğe alır, çevrimdışı çalışır.
    Not: Yalnızca aynı kaynak (self) varlıkları önbelleğe alır; veri ağı yoktur. */
-const CACHE = "cdr-analiz-v2";
+const CACHE = "cdr-analiz-v3";
 
 const ASSETS = [
   "./",
@@ -40,16 +40,16 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Network-first: çevrimiçiyken her zaman güncel sürüm; çevrimdışıyken önbellek.
   event.respondWith(
-    caches.match(req).then((hit) => {
-      if (hit) return hit;
-      return fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => (req.mode === "navigate" ? caches.match("./index.html") : undefined));
-    })
+    fetch(req, { cache: "no-cache" })
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        return res;
+      })
+      .catch(() =>
+        caches.match(req).then((hit) => hit || (req.mode === "navigate" ? caches.match("./index.html") : undefined))
+      )
   );
 });
