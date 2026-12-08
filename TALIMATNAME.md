@@ -1,6 +1,6 @@
 # CDR / HTS Analiz Aracı — Devir‑Teslim ve Bakım Talimatnamesi
 
-> **Sürüm:** 1.2 · **Tarih:** 2026‑12‑08 · **Durum:** P0 ve P1 maddeleri uygulandı (bkz. Bölüm 14)
+> **Sürüm:** 1.3 · **Tarih:** 2026‑12‑08 · **Durum:** P0 + P1 uygulandı; arayüz masaüstü kabuğuna taşındı (v1.3)
 > **Kapsam:** Bu belge, projeyi devralacak kişiye/ekibe **her şeyi kontrol etme, yeniden düzenleme,
 > sadeleştirme, silme ve ekleme** yetkisi ve yol haritası vermek için yazılmıştır.
 > Kod bilmeyen bir yönetici de, geliştirici de bu belgeden yararlanabilir.
@@ -108,9 +108,12 @@ yanlış sütun eşlemesi. Bunların hepsi **Doğrulama** ile yakalanabilir; bu 
 
 ## 5. UI/UX Değerlendirmesi ve Öneriler
 
-### 5.1 Mevcut durum
-Tek sayfa; yukarıdan aşağı: Ayarlar → Filtreler → Dosya yükle → (Sütun eşle) → Sonuçlar (9 sekme) → Yardım.
-İşlevsel ama **yoğun**. İlk kez gören biri "nereden başlayacağım?" diyebilir.
+### 5.1 Mevcut durum (v1.3 — masaüstü kabuğu)
+Sabit kabuk: **başlık** (marka, mod, tema, yardım, yükle) + **sol adım rayı** (1 Yükle · 2 Doğrula · 3 Raporla)
++ **tek çalışma alanı** + **durum çubuğu**. Sayfa kaymaz; yalnızca panel içerikleri kayar.
+Ekranlar tek tek gösterilir: `#screen-upload` → `#mappingCard` → `#results`. Uzun yardım metinleri
+`<dialog id="helpDialog">` içinde; ekranda yalnızca kısa yönlendirmeler var.
+Basit modda yalnızca 5 temel ayar ve 4 sekme görünür; "Uzman" düğmesi gerisini açar.
 
 ### 5.2 Öneri: "Basit Mod" (varsayılan) + "Uzman Modu" — ✅ uygulandı (v1.1)
 Uygulama: üst çubukta `🎛️ Uzman modu` / `🧭 Basit mod` düğmesi; `body.mode-basic` sınıfı ve
@@ -408,6 +411,10 @@ Yeni bir talep geldiğinde **kod yazmadan önce** şunları netleştirin:
 - [ ] `vendor/` kütüphaneleri ve sürümleri kayıtlı.
 - [ ] `sw.js` önbellek sürümü güncel.
 - [ ] `npm run check` ve `npm test` temiz (CI yeşil).
+- [ ] Masaüstü kabuğu: sayfa kaymıyor (yalnızca paneller kayıyor), adım rayı doğru ilerliyor.
+- [ ] "?" yardım penceresi açılıp kapanıyor (Esc ve arka plan tıklaması dahil).
+- [ ] "Yeni dosya" düğmesi ve 1. adım yükleme ekranına dönüyor.
+- [ ] Mobil (≤860 px): adım rayı yatay şeride dönüşüyor, sekmeler yatay kayıyor.
 - [ ] Bu talimatname ve README okundu.
 - [ ] Bölüm 11 kabul testleri geçti.
 - [ ] Gizli örnek veriler depoda **yok** (yalnızca kurgusal `sample/ornek_veri.csv`).
