@@ -3,6 +3,7 @@
   "use strict";
 
   let current = null; // { analysis, source }
+  let pendingEnc = null; // { buf, name } — parola bekleyen şifreli dosya
 
   const $ = (id) => document.getElementById(id);
 
@@ -27,12 +28,19 @@
       .replace(/"/g, "&quot;");
   }
 
-  function processBuffer(buf, name) {
-    if (CDRCore.looksEncrypted(buf)) {
-      showMsg("error",
-        "<strong>Dosya parola korumalı.</strong> Tarayıcı, şifreli Excel'i çözemez. " +
-        "Lütfen Excel'de açıp <em>Dosya → Bilgi → Çalışma Kitabını Koru → Parolayı Kaldır</em> ile parolayı kaldırın " +
-        "veya dosyayı <em>.csv</em> olarak kaydedip tekrar yükleyin. (Veriniz yine cihazınızdan çıkmaz.)");
+  function processBuffer(buf, name, decrypted) {
+    $("pwBox").classList.add("hidden");
+    if (!decrypted && CDRCore.looksEncrypted(buf)) {
+      if (typeof OfficeCrypto === "undefined") {
+        showMsg("error", "Dosya parola korumalı ama çözücü yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
+        return;
+      }
+      pendingEnc = { buf, name };
+      $("pwInput").value = "";
+      $("pwBox").classList.remove("hidden");
+      $("results").classList.add("hidden");
+      showMsg("info", "Dosya <strong>parola korumalı</strong>. Lütfen aşağıya parolayı girin.");
+      $("pwInput").focus();
       return;
     }
     const records = CDRCore.parseWorkbook(buf, XLSX, name);
@@ -67,6 +75,31 @@
     };
     reader.onerror = function () { showMsg("error", "Dosya okunamadı."); };
     reader.readAsArrayBuffer(file);
+  }
+
+  function unlock() {
+    if (!pendingEnc) return;
+    const pw = $("pwInput").value;
+    if (!pw) { showMsg("error", "Lütfen parolayı girin."); return; }
+    const btn = $("btnUnlock");
+    btn.disabled = true;
+    showMsg("info", "Parola ile çözülüyor… (yalnızca bu cihazda)");
+    Promise.resolve()
+      .then(() => OfficeCrypto.decrypt(new Uint8Array(pendingEnc.buf), { password: pw }))
+      .then((dec) => {
+        const u8 = new Uint8Array(dec);
+        const name = pendingEnc.name;
+        pendingEnc = null;
+        $("pwBox").classList.add("hidden");
+        btn.disabled = false;
+        showMsg("info", "Parola doğru; dosya açıldı.");
+        processBuffer(u8, name, true);
+      })
+      .catch((e) => {
+        console.error(e);
+        showMsg("error", "Dosya açılamadı: " + esc(e && e.message ? e.message : e) + ". Parolayı kontrol edin.");
+        btn.disabled = false;
+      });
   }
 
   const DEMO = [
@@ -216,5 +249,31 @@
     $("btnDemo").addEventListener("click", runDemo);
     $("btnExcel").addEventListener("click", downloadExcel);
     $("btnCsv").addEventListener("click", downloadCsv);
+    $("btnUnlock").addEventListener("click", unlock);
+    $("pwInput").addEventListener("keydown", (e) => { if (e.key === "Enter") unlock(); });
+
+    // PWA: service worker + kurulum
+    if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const b = $("btnInstall");
+      if (b) b.classList.remove("hidden");
+    });
+    const ib = $("btnInstall");
+    if (ib) ib.addEventListener("click", () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      Promise.resolve(deferredPrompt.userChoice).catch(() => {});
+      deferredPrompt = null;
+      ib.classList.add("hidden");
+    });
+    window.addEventListener("appinstalled", () => { const b = $("btnInstall"); if (b) b.classList.add("hidden"); });
+
+    // Test/entegrasyon için küçük köprü (veri dışarı çıkmaz)
+    window.CDRApp = { processBuffer, runDemo };
   });
 })();

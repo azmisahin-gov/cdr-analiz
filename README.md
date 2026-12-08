@@ -22,6 +22,8 @@ ve yazılı döküm raporu otomatik oluşsun.
   - `05:00'te başlayıp 08:00'de biten` → `05:00:00-08:00:00 (08:00'a kadar)`
   - Gece yarısını aşan → `23:50:00-00:05:00 (+1 gün)`
 - **Renkli, sekmeli Excel** (`.xlsx`) ve **CSV** indirme
+- **Şifreli Excel desteği**: parolayı tarayıcıda girin; dosya cihazdan çıkmadan çözülür
+- **PWA / kurulabilir**: masaüstü veya telefona "uygulama" olarak kurulur, çevrimdışı çalışır
 - Tüm ayarlar arayüzden değiştirilebilir (N, gece aralığı, eşik, SMS dahil)
 
 ## Beklenen sütunlar
@@ -45,11 +47,17 @@ sütunları aranır. Excel tarih hücreleri de desteklenir.
 3. `.xlsx`, `.xls` veya `.csv` dosyanızı sürükleyip bırakın — ya da **"Örnek veriyle dene"**.
 4. Sonuçları sekmelerde inceleyin, **Excel Raporu** veya **CSV** indirin.
 
-### Parola korumalı dosyalar
+### Parola korumalı (şifreli) dosyalar
 
-Tarayıcı, şifreli Excel'i (AES) çözemez. Dosyayı Excel'de açıp
-**Dosya → Bilgi → Çalışma Kitabını Koru → Parolayı Kaldır** ile parolayı kaldırın
-veya **CSV olarak kaydedin**. (Veriniz yine cihazınızdan çıkmaz.)
+**Evet, şifreli Excel/Office dosyaları desteklenir.** Dosyayı yüklediğinizde uygulama
+parola kutusu gösterir. Parolayı girdiğinizde dosya **yalnızca tarayıcınızın içinde**
+(crypto-js ile) çözülür; parola ve dosya **hiçbir yere gönderilmez**.
+
+- Desteklenen: modern Excel (agile/standard AES) ve eski `.xls` şifrelemesi
+- Yanlış parolada "The password is incorrect" uyarısı verir
+- Parolayı bilmiyorsanız dosya açılamaz (şifrelemenin amacı budur)
+
+> Parola, sayfa tarafından saklanmaz; yalnızca o oturumdaki çözme işlemi için kullanılır.
 
 ## Yerel çalıştırma
 
@@ -61,6 +69,20 @@ python3 -m http.server 8000
 ## GitHub Pages
 
 `Settings → Pages → Source: Deploy from a branch → Branch: main / (root)`.
+
+## Masaüstü / PWA (kurulabilir uygulama)
+
+Uygulama bir **PWA**'dır: tarayıcıda açıp **"📲 Uygulamayı yükle"** düğmesiyle
+(veya adres çubuğundaki yükle simgesiyle) masaüstüne/telefona kurulur.
+
+- Windows / macOS / Linux: Chrome/Edge → **Yükle** → masaüstü kısayolu, ayrı pencere
+- Android: Chrome → **Ana ekrana ekle**
+- iPhone/iPad: Safari → **Paylaş → Ana Ekrana Ekle**
+- Kurulduktan sonra **çevrimdışı** da açılır (service worker uygulama kabuğunu önbelleğe alır)
+- Yine de **hiçbir veri sunucuya gitmez**; çevrimdışıyken de aynı şekilde çalışır
+
+> Not: PWA, tarayıcı motorunu kullanır; ayrı kurulum/güncelleme gerektirmez ve
+> GitHub Pages'ten otomatik güncellenir.
 
 ## Python CLI (opsiyonel)
 
@@ -77,7 +99,8 @@ Aynı analizi ve renkli Excel çıktısını üretir.
 
 - [SheetJS](https://sheetjs.com/) — Excel/CSV okuma
 - [ExcelJS](https://github.com/exceljs/exceljs) — renkli Excel yazma
-- Saf HTML/CSS/JS; sunucu ve veritabanı yok
+- [officecrypto-tool](https://github.com/zurmokeeper/officecrypto-tool) — şifreli Office dosyalarını parola ile çözme (tarayıcı paketi)
+- Saf HTML/CSS/JS; sunucu ve veritabanı yok; service worker ile çevrimdışı
 
 ## Lisans
 

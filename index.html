@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self' file:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: file:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+        content="default-src 'self' file:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: file:; connect-src 'none'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <title>CDR Analiz — Arama Kaydı Raporu</title>
+  <meta name="theme-color" content="#1f4e78">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -13,6 +16,7 @@
     <div class="wrap">
       <h1>CDR Analiz — Arama Kaydı Raporu</h1>
       <p>En çok konuşulan numaralar, gece aramaları ve süre analizi. Tamamen tarayıcınızda çalışır.</p>
+      <button id="btnInstall" class="btn-ghost hidden" style="margin-top:12px">📲 Uygulamayı yükle</button>
     </div>
   </header>
 
@@ -65,6 +69,19 @@
         <button id="btnDemo" class="btn-ghost">▶ Örnek veriyle dene</button>
       </div>
       <div id="message"></div>
+
+      <div id="pwBox" class="pw-box hidden">
+        <div class="msg info">🔐 Bu dosya <strong>parola korumalı</strong>. Parolayı girin; dosya yalnızca bu cihazda çözülür, parola hiçbir yere gönderilmez.</div>
+        <div class="grid">
+          <div>
+            <label for="pwInput">Dosya parolası</label>
+            <input type="password" id="pwInput" autocomplete="off" placeholder="Excel parolası">
+          </div>
+          <div class="check" style="margin-top:0;align-items:flex-end">
+            <button id="btnUnlock" class="btn-primary">🔓 Dosyayı aç</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section id="results" class="hidden">
@@ -104,6 +121,7 @@
 
   <script src="vendor/xlsx.full.min.js"></script>
   <script src="vendor/exceljs.min.js"></script>
+  <script src="vendor/officecrypto.browser.js"></script>
   <script src="cdr-core.js"></script>
   <script src="app.js"></script>
 </body>
