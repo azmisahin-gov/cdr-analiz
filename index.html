@@ -69,10 +69,10 @@
       <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Dosya seç">
         <div class="big">📄</div>
         <p><strong>Dosyayı buraya sürükleyin</strong> veya tıklayıp seçin</p>
-        <p class="hint">Desteklenen: <b>.xlsx, .xls, .csv</b> · Sütun adları operatöre göre değişebilir, otomatik eşlenir</p>
+        <p class="hint">Desteklenen: <b>.xlsx, .xls, .csv</b> ve <b>dijital .pdf</b> · Sütun adları operatöre göre değişebilir, otomatik eşlenir</p>
         <p class="hint">Turkcell / Vodafone / Türk Telekom · Tarih+saat ayrı veya birleşik · MOC/MTC/SMS/GPRS kodları</p>
       </div>
-      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden">
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.pdf" class="hidden">
       <div class="actions">
         <button id="btnDemo" class="btn-ghost">▶ Örnek veriyle dene</button>
       </div>
@@ -143,8 +143,8 @@
 
       <details>
         <summary>Hangi dosyaları destekliyor?</summary>
-        <p>Excel (<b>.xls / .xlsx</b>) ve <b>CSV</b>. Şifreli Excel'de parola sorulur ve dosya yalnızca cihazınızda çözülür.
-        PDF şu an doğrudan okunmaz — aşağıdaki PDF maddesine bakın.</p>
+        <p>Excel (<b>.xls / .xlsx</b>), <b>CSV</b> ve <b>dijital (metin) PDF</b>. Şifreli Excel'de parola sorulur ve dosya yalnızca
+        cihazınızda çözülür. Taranmış (resim) PDF'te metin katmanı yoktur; aşağıdaki PDF maddesine bakın.</p>
       </details>
 
       <details>
@@ -176,10 +176,10 @@
 
       <details>
         <summary>PDF geldi, ne yapmalıyım?</summary>
-        <p>PDF bir "yazdırma" biçimidir; tabloyu makineyle okumak hataya açıktır. En iyisi operatörden <b>Excel/CSV</b> istemektir.
-        Dijital (metin) PDF ise Excel'de <b>Veri → Veri Al → Dosyadan → PDF'den</b> ile tabloyu alabilirsiniz. Taranmış (resim)
-        PDF'te OCR gerekir ve hata payı yüksektir.
-        <br><b>Gizlilik:</b> HTS verisini internetteki ücretsiz dönüştürücülere yüklemeyin; yerel/çevrimdışı araç kullanın.</p>
+        <p><b>Dijital (metin) PDF</b>'leri doğrudan yükleyebilirsiniz; uygulama tabloyu çıkarır, sütunları otomatik eşler ve
+        analiz eder. <b>Taranmış (resim) PDF</b>'te metin katmanı yoktur; OCR gerekir ve hata payı yüksektir. Her durumda
+        en sağlıklısı operatörden <b>Excel/CSV</b> istemektir.
+        <br><b>Gizlilik:</b> HTS verisini internetteki ücretsiz dönüştürücülere yüklemeyin; bu uygulama dosyayı cihazınızda işler.</p>
       </details>
 
       <details>
@@ -209,6 +209,7 @@
   <script src="vendor/xlsx.full.min.js"></script>
   <script src="vendor/exceljs.min.js"></script>
   <script src="vendor/officecrypto.browser.js"></script>
+  <script src="vendor/pdf.min.js"></script>
   <script src="vendor/jspdf.umd.min.js"></script>
   <script src="vendor/jspdf.plugin.autotable.min.js"></script>
   <script src="vendor/pdf-fonts.js"></script>

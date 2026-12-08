@@ -162,6 +162,16 @@
     return grids;
   }
 
+  // PDF'ten çıkarılan satırlardan (hücre dizileri) bir ızgara üretir.
+  function readGridFromRows(rows, name) {
+    if (!rows || !rows.length) return null;
+    const hi = findHeaderIndex(rows);
+    const headers = (rows[hi] || []).map((v) => (v == null ? "" : String(v)));
+    const data = rows.slice(hi + 1).filter((r) => r && r.some((c) => c != null && c !== ""));
+    if (!data.length) return null;
+    return { name: name || "PDF", sheetName: "PDF", headers, rows: data, headerIndex: hi };
+  }
+
   // ---- tarih / saat / süre ----
   function excelSerialToDate(n) {
     const days = Math.floor(n);
@@ -556,7 +566,7 @@
 
   return {
     DEFAULTS, DISPLAY_COLS, COLS: DISPLAY_COLS, FIELD_ORDER, FIELD_LABELS, ALIASES,
-    normalizeText, normNumber, autoMap, isMappingComplete, readGrids, buildRecords,
+    normalizeText, normNumber, autoMap, isMappingComplete, readGrids, readGridFromRows, buildRecords,
     parseDateTimeSmart, parseDuration, classifyType, analyze, visibleRecords, groupByNumber,
     fmtDate, fmtTime, kindLabel, dirLabel, rangeNote, rowValues, reportText, buildWorkbook,
     toCSV, looksEncrypted,

@@ -44,6 +44,94 @@
   }
 
   // ---------- dosya işleme ----------
+  function processGrids(gs, name) {
+    grids = gs;
+    activeGrid = 0;
+    mapping = CDRCore.autoMap(grids[0].headers);
+    current = null;
+    $("results").classList.add("hidden");
+    $("btnRemap").classList.add("hidden");
+
+    const det = describeMapping(grids[0].headers, mapping);
+    if (CDRCore.isMappingComplete(mapping)) {
+      showMsg("info", "<strong>" + esc(name) + "</strong> okundu — " + grids[0].rows.length + " satır. Tespit edilen sütunlar: " + esc(det));
+      runAnalysis(false);
+    } else {
+      showMsg("info", "<strong>" + esc(name) + "</strong> okundu. Sütunlar tam tanınamadı; lütfen aşağıdan eşleyip <strong>Analiz et</strong>'e basın.");
+      showMapping();
+    }
+  }
+
+  function isPdf(buf) {
+    const u8 = new Uint8Array(buf);
+    return u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46;
+  }
+
+  // Dijital PDF'ten satır/hücre çıkarımı (pdf.js). Taranmış PDF'te metin katmanı olmaz.
+  async function extractPdfRows(buf) {
+    const pdfjsLib = window.pdfjsLib;
+    if (!pdfjsLib) throw new Error("PDF okuyucu yüklenemedi");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.js";
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+    const allRows = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      const items = tc.items.filter((it) => it.str && it.str.trim() !== "");
+      const rowsMap = new Map();
+      items.forEach((it) => {
+        const y = Math.round(it.transform[5]);
+        let key = null;
+        for (const k of rowsMap.keys()) { if (Math.abs(k - y) <= 3) { key = k; break; } }
+        if (key === null) { key = y; rowsMap.set(key, []); }
+        rowsMap.get(key).push({ x: it.transform[4], w: it.width || 0, s: it.str });
+      });
+      const ys = Array.from(rowsMap.keys()).sort((a, b) => b - a);
+      ys.forEach((y) => {
+        const arr = rowsMap.get(y).sort((a, b) => a.x - b.x);
+        const cells = [];
+        let cur = "", prevEnd = null;
+        arr.forEach((it) => {
+          if (prevEnd != null) {
+            const gap = it.x - prevEnd;
+            if (gap > 8) { if (cur.trim()) cells.push(cur.trim()); cur = it.s; }
+            else cur += " " + it.s;
+          } else cur = it.s;
+          prevEnd = it.x + it.w;
+        });
+        if (cur.trim()) cells.push(cur.trim());
+        if (cells.length) allRows.push(cells);
+      });
+      allRows.push([]);
+    }
+    return allRows;
+  }
+
+  async function handlePdf(buf, name) {
+    showMsg("info", "PDF okunuyor… (yalnızca bu cihazda)");
+    try {
+      const rows = await extractPdfRows(buf);
+      const totalChars = rows.reduce((n, r) => n + r.join("").length, 0);
+      if (!rows.length || totalChars < 20) {
+        showMsg("error", "Bu PDF'te metin katmanı yok (taranmış/görüntü olabilir). Taranmış PDF'lerde OCR gerekir; en iyisi operatörden <strong>Excel/CSV</strong> istemek. Gizlilik: dosyayı online dönüştürücülere yüklemeyin.");
+        return;
+      }
+      const g = CDRCore.readGridFromRows(rows, name);
+      if (!g) {
+        showMsg("error", "PDF'ten tablo çıkarılamadı. Excel/CSV deneyin.");
+        return;
+      }
+      processGrids([g], name);
+    } catch (e) {
+      console.error(e);
+      if (e && e.name === "PasswordException") {
+        showMsg("error", "PDF parola korumalı. Lütfen PDF parolasını kaldırın veya operatörden Excel/CSV isteyin.");
+      } else {
+        showMsg("error", "PDF okunamadı: " + esc(e && e.message ? e.message : e));
+      }
+    }
+  }
+
   function processBuffer(buf, name, decrypted) {
     $("pwBox").classList.add("hidden");
     $("mappingCard").classList.add("hidden");
@@ -61,6 +149,8 @@
       return;
     }
 
+    if (isPdf(buf)) { handlePdf(buf, name); return; }
+
     let gs;
     try {
       gs = CDRCore.readGrids(buf, XLSX, name);
@@ -73,21 +163,7 @@
       showMsg("error", "Kayıt bulunamadı. Başlık satırında Tarih/Saat, Süre ve numara sütunları olduğundan emin olun. Gerekirse <strong>Sütunları düzenle</strong> ile eşleyin.");
       return;
     }
-    grids = gs;
-    activeGrid = 0;
-    mapping = CDRCore.autoMap(grids[0].headers);
-    current = null;
-    $("results").classList.add("hidden");
-    $("btnRemap").classList.add("hidden");
-
-    const det = describeMapping(grids[0].headers, mapping);
-    if (CDRCore.isMappingComplete(mapping)) {
-      showMsg("info", "<strong>" + esc(name) + "</strong> okundu — " + grids[0].rows.length + " satır. Tespit edilen sütunlar: " + esc(det));
-      runAnalysis(false);
-    } else {
-      showMsg("info", "<strong>" + esc(name) + "</strong> okundu. Sütunlar tam tanınamadı; lütfen aşağıdan eşleyip <strong>Analiz et</strong>'e basın.");
-      showMapping();
-    }
+    processGrids(gs, name);
   }
 
   function handleFile(file) {

@@ -25,6 +25,7 @@ ve yazılı döküm raporu otomatik oluşsun.
 - **Renkli, sekmeli Excel** (`.xlsx`), **PDF** ve **CSV** indirme
 - **PDF raporu**: Türkçe karakter destekli, renkli tablolar (gece kırmızı, uzun sarı)
 - **Şifreli Excel desteği**: parolayı tarayıcıda girin; dosya cihazdan çıkmadan çözülür
+- **Dijital PDF desteği**: metin tabanlı (sistemden üretilmiş) PDF'lerde tablo çıkarımı; taranmış PDF için OCR/Excel önerisi
 - **PWA / kurulabilir**: masaüstü veya telefona "uygulama" olarak kurulur, çevrimdışı çalışır
 - **Evrensel operatör formatı**: Turkcell / Vodafone / Türk Telekom / BTK sütun adları ve tarih biçimleri otomatik tanınır
 - **Otomatik + elle sütun eşleme**: tanınmayan sütunları "⚙️ Sütunları düzenle" ile elle eşleyin
@@ -53,8 +54,9 @@ Tarih+saat **ayrı veya birleşik**, tarih biçimi `GG.AA.YYYY` / `GG/AA/YYYY` /
 
 1. Sayfayı açın (canlı demo veya `index.html`).
 2. Ayarları girin (N, gece başlangıç/bitiş, uzun eşiği).
-3. `.xlsx`, `.xls` veya `.csv` dosyanızı sürükleyip bırakın — ya da **"Örnek veriyle dene"**.
+3. `.xlsx`, `.xls`, `.csv` veya **dijital `.pdf`** dosyanızı sürükleyip bırakın — ya da **"Örnek veriyle dene"**.
    Sütunlar otomatik eşlenir; tanınmazsa **Sütunları eşle** ekranından elle seçip **Analiz et**'e basın.
+   (Taranmış/resim PDF'te metin katmanı yoktur; OCR gerekir — en iyisi operatörden Excel/CSV istemek.)
 4. Sonuçları sekmelerde inceleyin; **Excel Raporu**, **PDF** veya **CSV** indirin.
    (Gerekirse **⚙️ Sütunları düzenle** ile eşlemeyi değiştirin.)
 
@@ -113,6 +115,7 @@ Aynı analizi ve renkli Excel çıktısını üretir.
 - [ExcelJS](https://github.com/exceljs/exceljs) — renkli Excel yazma
 - [officecrypto-tool](https://github.com/zurmokeeper/officecrypto-tool) — şifreli Office dosyalarını parola ile çözme (tarayıcı paketi)
 - [jsPDF](https://github.com/parallax/jsPDF) + [jspdf-autotable](https://github.com/simonbengtsson/jsPDF-AutoTable) — PDF raporu (Türkçe için DejaVu fontu gömülü)
+- [pdf.js](https://mozilla.github.io/pdf.js/) — dijital PDF'lerden metin/tablo çıkarma (tarayıcı-içi)
 - Saf HTML/CSS/JS; sunucu ve veritabanı yok; service worker ile çevrimdışı
 
 ## Lisans
