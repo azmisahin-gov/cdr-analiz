@@ -407,7 +407,7 @@
     const filtered = CDRCore.applyFilters(recs, opts);
     if (!filtered.length) { showMsg("error", "Filtreye uyan kayıt yok."); return; }
     const a = CDRCore.analyze(filtered, opts);
-    current = { analysis: a, source: valid.length + " dosya", debug: { headers: valid[0].grids[0].headers.slice(), rows: recs.length, builtCount: recs.length, skipped: 0, mapping: {}, filtered: filtered.length, profile: "" } };
+    current = { analysis: a, source: valid.length + " dosya", debug: { headers: valid[0].grids[0].headers.slice(), rows: recs.length, builtCount: recs.length, skipped: 0, mapping: {}, filtered: filtered.length, profile: "" }, fullRange: rangeOf(recs) };
     lastProfile = "";
     render(a);
     $("mappingCard").classList.add("hidden");
@@ -512,6 +512,7 @@
     current = {
       analysis: a, source: g.name,
       debug: { headers: g.headers.slice(), rows: g.rows.length, rawRows: g.rows.slice(0, 10), builtCount: built.records.length, skipped: built.skipped || 0, mapping: Object.assign({}, mapping), filtered: filtered.length, profile: lastProfile },
+      fullRange: rangeOf(built.records),
     };
     render(a);
     $("mappingCard").classList.add("hidden");
@@ -630,6 +631,8 @@
     renderVerify(a);
     updateVerifyBanner();
     mountVtables($("results"));
+    bindRangeBar();
+    setStep(2);
   }
 
   // ---------- özet görselleri (vitrin) ----------
@@ -676,7 +679,7 @@
     const days = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
     let max = 1;
     grid.forEach((row) => row.forEach((c) => { if (c > max) max = c; }));
-    let h = '<div class="heat-wrap"><table class="heat"><thead><tr><th class="day"></th>' +
+    let h = '<div class="heat-wrap"><table class="heat"><caption class="sr-only">Gün × saat kayıt yoğunluğu</caption><thead><tr><th class="day"></th>' +
       Array.from({ length: 24 }, (_, i) => "<th>" + two(i) + "</th>").join("") + "</tr></thead><tbody>";
     grid.forEach((row, di) => {
       h += '<tr><th class="day">' + days[di] + "</th>";
@@ -696,7 +699,7 @@
   function summaryVisualHtml(a) {
     const d = a.density;
     if (!d) return "";
-    let h = '<div class="insights">' + insightCards(a) + "</div>";
+    let h = rangeBarHtml(a) + '<div class="insights">' + insightCards(a) + "</div>";
     h += '<div class="viz-card"><div class="viz-head"><h3>Saatlik dağılım</h3>' +
       '<span class="hint">00–23 arası kayıt sayısı</span></div>' + hourChartSvg(d.hours) + "</div>";
     if (d.weekdayHours) {
@@ -704,6 +707,55 @@
         '<span class="hint">Hücrenin üzerine gelin: gün, saat ve kayıt sayısı</span></div>' + heatmapHtml(d.weekdayHours) + "</div>";
     }
     return h;
+  }
+
+  // ---------- hızlı dönem seçimi ----------
+  function isoDate(d) { return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); }
+  function humanDate(iso) { const p = String(iso).split("-"); return p.length === 3 ? p[2] + "." + p[1] + "." + p[0] : iso; }
+
+  function rangeOf(recs) {
+    if (!recs || !recs.length) return null;
+    let min = recs[0].dt, max = recs[0].dt;
+    recs.forEach((r) => { if (r.dt < min) min = r.dt; if (r.dt > max) max = r.dt; });
+    return { min: min, max: max };
+  }
+
+  function rangeBarHtml(a) {
+    const r = current && current.fullRange;
+    if (!r) return "";
+    const from = a.opts.dateFrom || "", to = a.opts.dateTo || "";
+    const maxIso = isoDate(r.max);
+    const last = (days) => isoDate(new Date(r.max.getTime() - (days - 1) * 864e5));
+    const chip = (label, f, t) => {
+      const active = f === from && t === to;
+      return '<button type="button" class="chip' + (active ? " active" : "") + '" data-from="' + f + '" data-to="' + t +
+        '" aria-pressed="' + active + '">' + label + "</button>";
+    };
+    let h = '<div class="range-bar" role="group" aria-label="Hızlı tarih aralığı"><span>Dönem:</span>';
+    h += chip("Tümü", "", "");
+    h += chip("Son 7 gün", last(7), maxIso);
+    h += chip("Son 30 gün", last(30), maxIso);
+    h += '<button type="button" class="chip" id="chipCustom">Özel…</button>';
+    h += '<span class="range-label">' + (from || to ? esc(humanDate(from) || "…") + " → " + esc(humanDate(to) || "…") : "Tüm kayıtlar") + "</span>";
+    return h + "</div>";
+  }
+
+  function bindRangeBar() {
+    const bar = document.querySelector("#panel-summary .range-bar");
+    if (!bar) return;
+    bar.querySelectorAll(".chip[data-from]").forEach((b) => b.addEventListener("click", () => {
+      $("dateFrom").value = b.dataset.from;
+      $("dateTo").value = b.dataset.to;
+      runAnalysis(false);
+      $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+    const custom = $("chipCustom");
+    if (custom) custom.addEventListener("click", () => {
+      applyMode("expert");
+      const f = $("dateFrom");
+      f.focus();
+      f.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
   }
 
   // ---------- doğrulama şeridi ----------
@@ -856,10 +908,26 @@
   }
 
   function switchTab(name) {
-    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      const on = b.dataset.tab === name;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    });
     document.querySelectorAll(".panel").forEach((p) => p.classList.add("hidden"));
     const panel = $("panel-" + name);
     if (panel) panel.classList.remove("hidden");
+  }
+
+  // Adım göstergesi: 1 dosya yükle → 2 doğrula → 3 raporla
+  function setStep(n) {
+    for (let i = 1; i <= 3; i++) {
+      const el = $("step" + i);
+      if (!el) continue;
+      el.classList.toggle("done", i < n);
+      el.classList.toggle("active", i === n);
+      if (i === n) el.setAttribute("aria-current", "step"); else el.removeAttribute("aria-current");
+    }
   }
 
   // ---------- indirme ----------
@@ -875,10 +943,11 @@
     if (!current) return;
     const btn = $("btnExcel"); btn.disabled = true;
     try {
-      const wb = CDRCore.buildWorkbook(current.analysis, ExcelJS, { source: current.source });
+      const wb = CDRCore.buildWorkbook(current.analysis, ExcelJS, { source: current.source, debug: current.debug });
       wb.xlsx.writeBuffer().then((buf) => {
         download(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "CDR_Analiz_Raporu.xlsx");
         btn.disabled = false;
+        setStep(3);
       }).catch((e) => { console.error(e); alert("Excel oluşturulamadı: " + e.message); btn.disabled = false; });
     } catch (e) { console.error(e); alert("Excel oluşturulamadı: " + e.message); btn.disabled = false; }
   }
@@ -886,6 +955,7 @@
   function downloadCsv() {
     if (!current) return;
     download(new Blob([CDRCore.toCSV(current.analysis)], { type: "text/csv;charset=utf-8" }), "CDR_Analiz_Kayitlar.csv");
+    setStep(3);
   }
 
   function pdfRow(rec) {
@@ -1037,7 +1107,38 @@
       }
     }
 
-    if (y > pageH - 70) { doc.addPage(); y = 46; }
+    // 8) Yöntem ve sınırlar
+    if (y > pageH - 110) { doc.addPage(); y = 46; }
+    doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
+    doc.text("8) YÖNTEM VE SINIRLAR", margin, y); y += 10;
+    doc.setFont("DejaVu", "normal"); doc.setFontSize(8.5); doc.setTextColor(70);
+    const dbg = current && current.debug;
+    let mappingText = "otomatik";
+    if (dbg && dbg.mapping && Object.keys(dbg.mapping).length) {
+      const parts = [];
+      ["datetime", "date", "time", "duration", "contact", "caller", "called", "type"].forEach((f) => {
+        if (dbg.mapping[f] == null) return;
+        parts.push(CDRCore.FIELD_LABELS[f].split(" ")[0] + " = " + (dbg.headers[dbg.mapping[f]] || "-"));
+      });
+      if (parts.length) mappingText = parts.join(" · ");
+    }
+    const methodLines = [
+      "Kaynak: " + (current && current.source ? current.source : "yerel dosya") + " · İşlem tamamen bu cihazda yapıldı; dosya hiçbir sunucuya gönderilmedi.",
+      "Sütun eşlemesi: " + mappingText,
+      "Kurallar: gece " + a.opts.nightStart + "-" + a.opts.nightEnd + " · uzun > " + a.opts.longSeconds + " sn · sıralama, karşı taraf (görüşülen numara) aramasının adedine göre.",
+      "Kapsam: Bu rapor bir ön çalışmadır; tek başına hukuki veya mali karar dayanağı değildir.",
+      "Baz istasyonu / hücre kimliği konum vermez; bölge hakkında fikir verir.",
+      "Doğrulama: Ham satır, okunan/atlanan kayıt ve örnek satırlar için uygulamadaki 'Doğrulama' sekmesine bakın."
+    ];
+    methodLines.forEach((line) => {
+      doc.splitTextToSize(line, pageW - margin * 2).forEach((ln) => {
+        if (y > pageH - 34) { doc.addPage(); y = 46; }
+        doc.text(ln, margin, y); y += 10;
+      });
+    });
+    y += 4;
+
+    if (y > pageH - 40) { doc.addPage(); y = 46; }
     doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120);
     doc.text("Not: Gece başlayıp " + a.opts.nightEnd + "'yi veya gece yarısını aşan aramalarda Aralık sütununda bitiş saati", margin, y); y += 11;
     doc.text("ve '+1 gün' / \"...'a kadar\" notu yazılmıştır.", margin, y);
@@ -1054,7 +1155,7 @@
   function downloadPdf() {
     if (!current) return;
     const btn = $("btnPdf"); btn.disabled = true;
-    try { buildPdfDoc(current.analysis).save("CDR_Analiz_Raporu.pdf"); btn.disabled = false; }
+    try { buildPdfDoc(current.analysis).save("CDR_Analiz_Raporu.pdf"); btn.disabled = false; setStep(3); }
     catch (e) { console.error(e); alert("PDF oluşturulamadı: " + e.message); btn.disabled = false; }
   }
 
@@ -1138,6 +1239,21 @@
     dz.addEventListener("drop", (e) => { if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
 
     document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    const tablist = $("tabs");
+    if (tablist) tablist.addEventListener("keydown", (e) => {
+      if (["ArrowRight", "ArrowLeft", "Home", "End"].indexOf(e.key) < 0) return;
+      const tabs = Array.from(tablist.querySelectorAll(".tab-btn")).filter((b) => b.offsetParent !== null);
+      if (!tabs.length) return;
+      const i = tabs.indexOf(document.activeElement);
+      let n = i < 0 ? 0 : i;
+      if (e.key === "ArrowRight") n = (n + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") n = (n - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") n = 0;
+      else n = tabs.length - 1;
+      e.preventDefault();
+      tabs[n].focus();
+      switchTab(tabs[n].dataset.tab);
+    });
     $("btnDemo").addEventListener("click", runDemo);
     $("btnExcel").addEventListener("click", downloadExcel);
     $("btnPdf").addEventListener("click", downloadPdf);
@@ -1161,6 +1277,7 @@
     if ($("btnTheme")) $("btnTheme").addEventListener("click", () => applyTheme(!document.body.classList.contains("dark")));
     try { if (localStorage.getItem("cdr_theme") === "dark") applyTheme(true); } catch (e) {}
     if ($("btnMode")) $("btnMode").addEventListener("click", () => applyMode(document.body.classList.contains("mode-basic") ? "expert" : "basic"));
+    setStep(1);
     let savedMode = "basic";
     try { savedMode = localStorage.getItem("cdr_mode") === "expert" ? "expert" : "basic"; } catch (e) {}
     applyMode(savedMode);

@@ -1,6 +1,6 @@
 # CDR / HTS Analiz Aracı — Devir‑Teslim ve Bakım Talimatnamesi
 
-> **Sürüm:** 1.1 · **Tarih:** 2026‑12‑08 · **Durum:** P0 maddeleri uygulandı (bkz. Bölüm 14)
+> **Sürüm:** 1.2 · **Tarih:** 2026‑12‑08 · **Durum:** P0 ve P1 maddeleri uygulandı (bkz. Bölüm 14)
 > **Kapsam:** Bu belge, projeyi devralacak kişiye/ekibe **her şeyi kontrol etme, yeniden düzenleme,
 > sadeleştirme, silme ve ekleme** yetkisi ve yol haritası vermek için yazılmıştır.
 > Kod bilmeyen bir yönetici de, geliştirici de bu belgeden yararlanabilir.
@@ -303,6 +303,10 @@ const DEFAULTS = { topN: 5, nightStart: "22:00", nightEnd: "07:00", longSeconds:
 - [ ] Özet vitrini: 4 içgörü kartı, saatlik grafik ve Gün×Saat ısı haritası dolu; hücre tooltip'i "Salı 23:00 — N kayıt" gösteriyor.
 - [ ] Büyük dosya: 5.000+ satırlık CSV'de arayüz donmuyor (worker), "Tüm Kayıtlar"da DOM'da ~30–50 satır var (sanal tablo), kaydırma doğru satırları gösteriyor.
 - [ ] BOM'suz Türkçe CSV: `Süre`, `Karşı Hat` başlıkları bozulmadan otomatik eşleniyor.
+- [ ] Adım göstergesi: yükleme öncesi 1, analiz sonrası 2, indirme sonrası 3 aktif.
+- [ ] Dönem çipleri: "Son 7 gün" kayıtları daraltıyor, "Tümü" geri alıyor, etiket `GG.AA.YYYY → GG.AA.YYYY`.
+- [ ] Sekmelerde ←/→ tuşları görünür sekmeler arasında geçiş yapıyor; `aria-selected` doğru.
+- [ ] PDF'te "8) Yöntem ve sınırlar" bölümü; Excel'de "Yöntem" sayfası var.
 - [ ] Excel açılıyor; renkler ve sekmeler yerinde; Türkçe karakterler doğru.
 - [ ] PDF açılıyor; gece kırmızı, uzun sarı; sayfa numarası var.
 - [ ] CSV Türkçe karakterlerle açılıyor (Excel'de).
@@ -357,10 +361,14 @@ const DEFAULTS = { topN: 5, nightStart: "22:00", nightEnd: "07:00", longSeconds:
 > **Sonraki adım:** P1 listesi (tarih filtresini Özet'e taşıma, PDF/Excel'e yöntem notu, erişilebilirlik).
 
 ### P1 — Değer katan
-5. Tarih aralığı filtresini Özet'e taşı (hızlı erişim).
-6. PDF/Excel'e **kısa "içindekiler" ve "yöntem"** notu.
-7. Erişilebilirlik + mobil iyileştirmeler.
-8. Hata/uyarı metinlerini sadeleştir.
+5. ~~Tarih aralığı filtresini Özet'e taşı (hızlı erişim).~~ **✅ Yapıldı (v1.2)**
+   Özet'in üstünde `Tümü · Son 7 gün · Son 30 gün · Özel…` çipleri; `Özel…` uzman moduna geçip tarih alanına odaklanır.
+6. ~~PDF/Excel'e kısa "içindekiler" ve "yöntem" notu.~~ **✅ Yapıldı (v1.2)**
+   PDF'te "8) Yöntem ve sınırlar"; Excel'de **"Yöntem"** sayfası (`CDRCore.methodLines`).
+7. ~~Erişilebilirlik + mobil iyileştirmeler.~~ **✅ Yapıldı (v1.2)**
+   "İçeriğe geç", `role=tablist/tab/tabpanel`, `aria-selected`, ←/→/Home/End ile sekme gezinme,
+   `:focus-visible` halkaları, `aria-live` mesaj alanı, mobilde yatay kaydırmalı sekmeler, adım göstergesi.
+8. ~~Hata/uyarı metinlerini sadeleştir.~~ **✅ Kısmen (v1.2)** — doğrulama şeridi ve kısa mesajlar; metin sadeleştirme süregelen iş.
 
 ### P2 — Opsiyonel
 9. İngilizce dil (i18n).

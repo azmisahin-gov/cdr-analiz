@@ -583,6 +583,30 @@
     return L.join("\n");
   }
 
+  // Raporun "yöntem ve sınırlar" notu (Excel/PDF için ortak metin)
+  function methodLines(analysis, meta) {
+    meta = meta || {};
+    const o = analysis.opts;
+    const dbg = meta.debug || {};
+    const map = [];
+    if (dbg.mapping && dbg.headers) {
+      FIELD_ORDER.forEach((f) => {
+        if (dbg.mapping[f] == null) return;
+        map.push((FIELD_LABELS[f] || f) + " = " + (dbg.headers[dbg.mapping[f]] || "-"));
+      });
+    }
+    return [
+      "Kaynak dosya: " + (meta.source || "yerel dosya"),
+      "İşlem yeri: yalnızca bu cihaz/tarayıcı; dosya hiçbir sunucuya gönderilmedi.",
+      "Okunan kayıt: " + analysis.stats.total + " (arama " + analysis.stats.calls + ", SMS " + analysis.stats.sms + ", veri " + analysis.stats.data + ")",
+      "Sütun eşlemesi: " + (map.length ? map.join(" · ") : "otomatik"),
+      "Kurallar: gece " + o.nightStart + "-" + o.nightEnd + "; uzun > " + o.longSeconds + " sn; sıralama karşı taraf aramasının adedine göre.",
+      "Kapsam: Bu rapor bir ön çalışmadır; tek başına hukuki veya mali karar dayanağı değildir.",
+      "Baz istasyonu / hücre kimliği konum vermez; bölge hakkında fikir verir.",
+      "Doğrulama: Ham satır, okunan/atlanan kayıt ve örnek satırlar için uygulamadaki 'Doğrulama' sekmesini kullanın.",
+    ];
+  }
+
   // ---- Excel ----
   const THIN = { style: "thin", color: { argb: "FFBFBFBF" } };
   const BORDER = { left: THIN, right: THIN, top: THIN, bottom: THIN };
@@ -722,6 +746,12 @@
     appendRows(ws4, records);
     REC_WIDTHS.forEach((w, i) => { ws4.getColumn(i + 1).width = w; });
 
+    const wsm = wb.addWorksheet("Yöntem");
+    const tm = wsm.addRow(["Yöntem, kapsam ve sınırlar"]);
+    tm.getCell(1).font = { bold: true, size: 13 };
+    methodLines(analysis, meta).forEach((line) => wsm.addRow([line]));
+    wsm.getColumn(1).width = 110;
+
     const ws5 = wb.addWorksheet("Döküm Raporu");
     reportText(analysis).split("\n").forEach((line, i) => {
       const c = ws5.getRow(i + 1).getCell(1);
@@ -762,7 +792,7 @@
     DEFAULTS, DISPLAY_COLS, COLS: DISPLAY_COLS, FIELD_ORDER, FIELD_LABELS, ALIASES,
     normalizeText, normNumber, autoMap, isMappingComplete, readGrids, readGridFromRows, detectProfile, buildRecords,
     parseDateTimeSmart, parseDuration, classifyType, analyze, applyFilters, visibleRecords, groupByNumber,
-    fmtDate, fmtTime, kindLabel, dirLabel, rangeNote, rowValues, reportText, buildWorkbook,
+    fmtDate, fmtTime, kindLabel, dirLabel, rangeNote, rowValues, reportText, methodLines, buildWorkbook,
     toCSV, looksEncrypted,
   };
 });
