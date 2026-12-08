@@ -12,6 +12,8 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 **https://azmisahin-gov.github.io/cdr-analiz/**
 
+> **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
+
 ## Özellikler
 
 - **En çok konuşulan N numara** (varsayılan 5) — arama adedine göre
