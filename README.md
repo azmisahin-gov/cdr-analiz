@@ -17,7 +17,8 @@ ve yazılı döküm raporu otomatik oluşsun.
 - **En çok konuşulan N numara** (varsayılan 5) — arama adedine göre
 - **Gece penceresi** (varsayılan 22:00–07:00) → saatler **kırmızı**
 - **Uzun görüşme eşiği** (varsayılan > 100 sn) → satırlar **sarı**
-- **İlk N dışındaki numaralarla gece görüşmeleri** ayrı sekme/döküm
+- **İlk N dışındaki numaralarla gece görüşmeleri** ayrı sekme/döküm — **numaraya göre gruplu**
+- **Sadece işaretli satırlar** (varsayılan açık): tamamen beyaz (ne gece ne uzun) satırlar listeye dahil edilmez; arayüzden kapatılabilir
 - **Sınır aşan aramalar** doğru yazılır:
   - `05:00'te başlayıp 08:00'de biten` → `05:00:00-08:00:00 (08:00'a kadar)`
   - Gece yarısını aşan → `23:50:00-00:05:00 (+1 gün)`

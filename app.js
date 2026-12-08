@@ -14,6 +14,7 @@
       nightEnd: $("nightEnd").value || "07:00",
       longSeconds: Math.max(0, parseInt($("longSeconds").value, 10) || 0),
       includeSms: $("includeSms").checked,
+      onlyHighlighted: $("onlyHighlighted").checked,
     };
   }
 
@@ -180,16 +181,30 @@
     sum += "</tbody></table></div>";
     $("panel-summary").innerHTML = sum;
 
-    // En çok konuşulan blokları
+    // En çok konuşulan blokları (beyaz satırlar isteğe göre gizlenir)
     let tops = "";
     a.tops.forEach((t, i) => {
       const sub = a.records.filter((r) => r.numKey === t.key);
+      const shown = CDRCore.visibleRecords(sub, a.opts.onlyHighlighted);
       const nCall = sub.filter((r) => r.tip === "01").length;
-      tops += '<div class="num-block"><p class="num-title">' + (i + 1) + ") " + esc(t.key) + " — " + nCall + " arama, " + sub.length + " kayıt</p>" + tableHtml(sub) + "</div>";
+      const extra = (a.opts.onlyHighlighted && shown.length !== sub.length) ? " (toplam " + sub.length + ")" : "";
+      const body = shown.length ? tableHtml(shown) : '<div class="msg info">İşaretli (gece/uzun) kayıt yok.</div>';
+      tops += '<div class="num-block"><p class="num-title">' + (i + 1) + ") " + esc(t.key) + " — " + nCall + " arama, " + shown.length + " işaretli kayıt" + extra + "</p>" + body + "</div>";
     });
     $("panel-tops").innerHTML = tops || '<div class="msg info">Numara yok.</div>';
 
-    $("panel-other").innerHTML = tableHtml(a.other);
+    // Gece-diğer: numaraya göre gruplu
+    const groups = CDRCore.groupByNumber(a.other);
+    let otherHtml = "";
+    if (!groups.length) {
+      otherHtml = '<div class="msg info">Kayıt yok.</div>';
+    } else {
+      groups.forEach((g, gi) => {
+        otherHtml += '<div class="num-block"><p class="num-title">' + (gi + 1) + ") " + esc(g.key) + " — " + g.count + " gece görüşmesi, toplam " + g.totalSec + " sn</p>" + tableHtml(g.records) + "</div>";
+      });
+    }
+    $("panel-other").innerHTML = otherHtml;
+
     $("panel-all").innerHTML = tableHtml(a.records);
 
     $("panel-report").innerHTML = '<pre class="report">' + esc(CDRCore.reportText(a)) + "</pre>";
@@ -268,7 +283,9 @@
     doc.text("Toplam kayıt: " + a.stats.total + " | Arama: " + a.stats.calls + " | SMS: " + a.stats.sms +
       " | Gece: " + a.stats.night + " | Uzun (>" + a.opts.longSeconds + " sn): " + a.stats.long, margin, y); y += 12;
     doc.setTextColor(120);
-    doc.text("Kural: Gece = " + a.opts.nightStart + "-" + a.opts.nightEnd + " (saat kırmızı) | Uzun = süre > " + a.opts.longSeconds + " sn (sarı)", margin, y); y += 16;
+    doc.text("Kural: Gece = " + a.opts.nightStart + "-" + a.opts.nightEnd + " (saat kırmızı) | Uzun = süre > " + a.opts.longSeconds + " sn (sarı)", margin, y); y += 12;
+    if (a.opts.onlyHighlighted) { doc.text("Liste: yalnızca gece (kırmızı) veya uzun (sarı) satırlar gösterilir.", margin, y); y += 12; }
+    y += 4;
 
     const tableStyle = { font: "DejaVu", fontSize: 8, cellPadding: 3, overflow: "linebreak" };
     const headStyle = { font: "DejaVu", fontStyle: "bold", fillColor: [31, 78, 120], textColor: 255 };
@@ -294,40 +311,53 @@
 
     a.tops.forEach((t, i) => {
       const sub = a.records.filter((r) => r.numKey === t.key);
+      const shown = CDRCore.visibleRecords(sub, a.opts.onlyHighlighted);
       const nCall = sub.filter((r) => r.tip === "01").length;
       if (y > pageH - 130) { doc.addPage(); y = 46; }
       doc.setFont("DejaVu", "bold"); doc.setFontSize(9.5); doc.setTextColor(40);
-      doc.text((i + 1) + ") Numara: " + t.key + "  —  " + nCall + " arama, " + sub.length + " kayıt", margin, y); y += 4;
-      doc.autoTable({
-        startY: y, head: [recCols], body: pdfRows(sub), theme: "grid", styles: recStyle, headStyles: recHead,
-        margin: { left: margin, right: margin },
-        didParseCell: function (data) {
-          if (data.section !== "body") return;
-          const rec = sub[data.row.index];
-          if (!rec) return;
-          if (rec.long) data.cell.styles.fillColor = [255, 245, 157];
-          if (data.column.index === 5 && rec.night) { data.cell.styles.textColor = [213, 0, 0]; data.cell.styles.fontStyle = "bold"; }
-        },
-      });
-      y = doc.lastAutoTable.finalY + 16;
+      const extra = (a.opts.onlyHighlighted && shown.length !== sub.length) ? " (toplam " + sub.length + ")" : "";
+      doc.text((i + 1) + ") Numara: " + t.key + "  —  " + nCall + " arama, " + shown.length + " işaretli kayıt" + extra, margin, y); y += 4;
+      if (!shown.length) {
+        doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120);
+        doc.text("İşaretli (gece/uzun) kayıt yok.", margin, y + 8); y += 20;
+      } else {
+        doc.autoTable({
+          startY: y, head: [recCols], body: pdfRows(shown), theme: "grid", styles: recStyle, headStyles: recHead,
+          margin: { left: margin, right: margin },
+          didParseCell: function (data) {
+            if (data.section !== "body") return;
+            const rec = shown[data.row.index];
+            if (!rec) return;
+            if (rec.long) data.cell.styles.fillColor = [255, 245, 157];
+            if (data.column.index === 5 && rec.night) { data.cell.styles.textColor = [213, 0, 0]; data.cell.styles.fontStyle = "bold"; }
+          },
+        });
+        y = doc.lastAutoTable.finalY + 16;
+      }
     });
 
     if (y > pageH - 120) { doc.addPage(); y = 46; }
     doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-    doc.text("3) İLK " + a.tops.length + " DIŞINDAKİ NUMARALARLA GECE GÖRÜŞMELERİ", margin, y); y += 8;
-    if (a.other.length) {
-      doc.autoTable({
-        startY: y, head: [recCols], body: pdfRows(a.other), theme: "grid", styles: recStyle, headStyles: recHead,
-        margin: { left: margin, right: margin },
-        didParseCell: function (data) {
-          if (data.section !== "body") return;
-          const rec = a.other[data.row.index];
-          if (!rec) return;
-          if (rec.long) data.cell.styles.fillColor = [255, 245, 157];
-          if (data.column.index === 5) { data.cell.styles.textColor = [213, 0, 0]; data.cell.styles.fontStyle = "bold"; }
-        },
+    doc.text("3) İLK " + a.tops.length + " DIŞINDAKİ NUMARALARLA GECE GÖRÜŞMELERİ (numaraya göre)", margin, y); y += 8;
+    const otherGroups = CDRCore.groupByNumber(a.other);
+    if (otherGroups.length) {
+      otherGroups.forEach((g, gi) => {
+        if (y > pageH - 130) { doc.addPage(); y = 46; }
+        doc.setFont("DejaVu", "bold"); doc.setFontSize(9.5); doc.setTextColor(40);
+        doc.text((gi + 1) + ") Numara: " + g.key + "  —  " + g.count + " gece görüşmesi, toplam " + g.totalSec + " sn", margin, y); y += 4;
+        doc.autoTable({
+          startY: y, head: [recCols], body: pdfRows(g.records), theme: "grid", styles: recStyle, headStyles: recHead,
+          margin: { left: margin, right: margin },
+          didParseCell: function (data) {
+            if (data.section !== "body") return;
+            const rec = g.records[data.row.index];
+            if (!rec) return;
+            if (rec.long) data.cell.styles.fillColor = [255, 245, 157];
+            if (data.column.index === 5) { data.cell.styles.textColor = [213, 0, 0]; data.cell.styles.fontStyle = "bold"; }
+          },
+        });
+        y = doc.lastAutoTable.finalY + 16;
       });
-      y = doc.lastAutoTable.finalY + 16;
     } else {
       doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
       doc.text("Kayıt yok.", margin, y + 6); y += 20;
