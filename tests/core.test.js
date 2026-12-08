@@ -1,0 +1,145 @@
+/* CDR Core testleri — bağımlılık yok, Node ile çalışır: `npm test` */
+const assert = require("node:assert/strict");
+const XLSX = require("../vendor/xlsx.full.min.js");
+const core = require("../cdr-core.js");
+
+let pass = 0, fail = 0;
+function test(name, fn) {
+  try { fn(); pass++; console.log("  ✓ " + name); }
+  catch (e) { fail++; console.error("  ✗ " + name + "\n    " + (e && e.message ? e.message : e)); }
+}
+function group(name) { console.log("\n" + name); }
+
+const CSV = [
+  "Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre",
+  "1,01,5551234,5321112233,2023-09-17 23:50:00,900",
+  "2,01,5551234,5321112233,2023-09-18 05:00:00,10800",
+  "3,31,5551234,8881234,2023-09-19 12:00:00,0",
+].join("\n");
+
+function grid(csv) {
+  const gs = core.readGrids(Buffer.from(csv, "utf8"), XLSX, "test.csv");
+  return gs[0];
+}
+
+function build(csv) {
+  const g = grid(csv || CSV);
+  const mapping = core.autoMap(g.headers);
+  return { g, mapping, built: core.buildRecords(g, mapping, core.DEFAULTS) };
+}
+
+group("Okuma ve kodlama");
+test("UTF-8 CSV başlıkları bozulmaz", () => {
+  const g = grid(CSV);
+  assert.deepEqual(g.headers, ["Sıra", "Tip", "Arayan", "Aranan", "Tarih-zaman", "Süre"]);
+  assert.equal(g.rows.length, 3);
+});
+test("UTF-16LE (BOM'lu) CSV okunur", () => {
+  const buf = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(CSV, "utf16le")]);
+  const gs = core.readGrids(buf, XLSX, "u16.csv");
+  assert.deepEqual(gs[0].headers, ["Sıra", "Tip", "Arayan", "Aranan", "Tarih-zaman", "Süre"]);
+});
+test("looksEncrypted metin dosyasında false", () => {
+  assert.equal(core.looksEncrypted(Buffer.from(CSV, "utf8")), false);
+});
+
+group("Sütun eşleme");
+test("autoMap tüm zorunlu alanları bulur", () => {
+  const g = grid(CSV);
+  const m = core.autoMap(g.headers);
+  assert.equal(core.isMappingComplete(m), true);
+  assert.equal(g.headers[m.duration], "Süre");
+  assert.equal(g.headers[m.contact] || g.headers[m.called], "Aranan");
+});
+test("Süre sütunu yoksa eşleme eksik kalır", () => {
+  const g = grid("Sıra,Arayan,Tarih-zaman\n1,5551234,2023-09-17 10:00:00");
+  assert.equal(core.isMappingComplete(core.autoMap(g.headers)), false);
+});
+
+group("Ayrıştırma");
+test("parseDuration biçimleri", () => {
+  assert.equal(core.parseDuration("1:30"), 90);
+  assert.equal(core.parseDuration("01:02:03"), 3723);
+  assert.equal(core.parseDuration(300), 300);
+  assert.equal(core.parseDuration(""), 0);
+});
+test("normalizeText Türkçe karakterleri sadeleştirir", () => {
+  assert.equal(core.normalizeText("İSTANBUL/Şişli Ğüöç"), "istanbul/sisli guoc");
+});
+test("gece/uzun/sınır aşan işaretleri", () => {
+  const { built } = build();
+  const [r1, r2, r3] = built.records;
+  assert.equal(r1.night, true);
+  assert.equal(r1.long, true);
+  assert.equal(r1.crossDay, true);
+  assert.match(core.rangeNote(r1), /\+1 gün/);
+  assert.equal(r2.long, true);
+  assert.match(core.rangeNote(r2), /'a kadar/);
+  assert.equal(r3.kind, "sms");
+  assert.equal(r3.night, false);
+  assert.equal(built.skipped, 0);
+});
+test("karşı taraf numarası normalize edilir", () => {
+  const { built } = build();
+  assert.equal(String(built.records[0].contact), "5321112233");
+  assert.equal(built.records[0].numKey, "5321112233");
+});
+
+group("Analiz");
+test("istatistikler ve sıralama", () => {
+  const { built } = build();
+  const a = core.analyze(built.records, core.DEFAULTS);
+  assert.deepEqual(a.stats, { total: 3, calls: 2, sms: 1, data: 0, night: 2, long: 2 });
+  assert.equal(a.tops[0].key, "5321112233");
+  assert.equal(a.tops[0].count, 2);
+  assert.equal(a.topKeys.length, 1);
+  assert.equal(a.density.hours[23], 1);
+  assert.equal(a.density.hours[5], 1);
+  assert.equal(a.density.hours[12], 1);
+  assert.equal(a.density.weekdayHours.length, 7);
+  assert.equal(a.longest[0].sure, 10800);
+});
+test("iki numara arası analiz", () => {
+  const { built } = build();
+  const a = core.analyze(built.records, Object.assign({}, core.DEFAULTS, { numberA: "5321112233", numberB: "5551234" }));
+  assert.ok(a.pair);
+  assert.equal(a.pair.count, 2);
+  assert.equal(a.pair.totalSec, 11700);
+});
+test("SMS varsayılan olarak sıralamaya katılmaz", () => {
+  const { built } = build();
+  const a = core.analyze(built.records, core.DEFAULTS);
+  assert.equal(a.tops.some((t) => t.key === "8881234"), false);
+  const a2 = core.analyze(built.records, Object.assign({}, core.DEFAULTS, { includeSms: true }));
+  assert.equal(a2.tops.some((t) => t.key === "8881234"), true);
+});
+
+group("Filtreler");
+test("tarih aralığı ve numara filtresi", () => {
+  const { built } = build();
+  const only18 = core.applyFilters(built.records, Object.assign({}, core.DEFAULTS, { dateFrom: "2023-09-18", dateTo: "2023-09-18" }));
+  assert.equal(only18.length, 1);
+  const byNumber = core.applyFilters(built.records, Object.assign({}, core.DEFAULTS, { filterNumber: "888" }));
+  assert.equal(byNumber.length, 1);
+  assert.equal(byNumber[0].numKey, "8881234");
+});
+
+group("Rapor");
+test("methodLines kaynak/eşleme/kapsam içerir", () => {
+  const { g, mapping, built } = build();
+  const a = core.analyze(built.records, core.DEFAULTS);
+  const lines = core.methodLines(a, { source: "test.csv", debug: { mapping: mapping, headers: g.headers } });
+  assert.ok(lines[0].includes("test.csv"));
+  assert.ok(lines.some((l) => l.indexOf("Sütun eşlemesi") === 0 && l.includes("Süre")));
+  assert.ok(lines.some((l) => l.indexOf("Kapsam:") === 0));
+});
+test("toCSV BOM ile başlar ve başlık satırı içerir", () => {
+  const { built } = build();
+  const a = core.analyze(built.records, core.DEFAULTS);
+  const csv = core.toCSV(a);
+  assert.equal(csv.charCodeAt(0), 0xfeff);
+  assert.ok(csv.split("\r\n")[0].includes("Sıra"));
+});
+
+console.log("\n" + pass + " geçti, " + fail + " başarısız");
+process.exit(fail ? 1 : 0);
