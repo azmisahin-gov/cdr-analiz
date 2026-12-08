@@ -20,8 +20,11 @@
     <div class="wrap">
       <h1>CDR Analiz — Arama Kaydı Raporu</h1>
       <p>En çok konuşulan numaralar, gece aramaları ve süre analizi. Tamamen tarayıcınızda çalışır.</p>
-      <button id="btnInstall" class="btn-ghost hidden" style="margin-top:12px">📲 Uygulamayı yükle</button>
-      <button id="btnTheme" class="btn-ghost" style="margin-top:12px;margin-left:8px">🌙 Koyu</button>
+      <div class="header-actions">
+        <button id="btnMode" class="btn-ghost btn-sm" aria-pressed="false" title="Gelişmiş sekmeleri göster / gizle">🎛️ Uzman modu</button>
+        <button id="btnTheme" class="btn-ghost btn-sm">🌙 Koyu</button>
+        <button id="btnInstall" class="btn-ghost btn-sm hidden">📲 Uygulamayı yükle</button>
+      </div>
     </div>
   </header>
 
@@ -64,15 +67,17 @@
         </div>
       </div>
 
-      <h3>Filtreler ve inceleme</h3>
-      <div class="grid">
-        <div><label for="dateFrom">Başlangıç tarihi</label><input type="date" id="dateFrom"></div>
-        <div><label for="dateTo">Bitiş tarihi</label><input type="date" id="dateTo"></div>
-        <div><label for="filterNumber">Numara filtresi (içerir)</label><input type="text" id="filterNumber" placeholder="05xx..."></div>
-        <div><label for="numberA">İki numara - 1</label><input type="text" id="numberA" placeholder="05xx..."></div>
-        <div><label for="numberB">İki numara - 2</label><input type="text" id="numberB" placeholder="05xx..."></div>
+      <div data-expert="1">
+        <h3>Filtreler ve inceleme</h3>
+        <div class="grid">
+          <div><label for="dateFrom">Başlangıç tarihi</label><input type="date" id="dateFrom"></div>
+          <div><label for="dateTo">Bitiş tarihi</label><input type="date" id="dateTo"></div>
+          <div><label for="filterNumber">Numara filtresi (içerir)</label><input type="text" id="filterNumber" placeholder="05xx..."></div>
+          <div><label for="numberA">İki numara - 1</label><input type="text" id="numberA" placeholder="05xx..."></div>
+          <div><label for="numberB">İki numara - 2</label><input type="text" id="numberB" placeholder="05xx..."></div>
+        </div>
+        <div class="actions"><button id="btnApplyFilter" class="btn-ghost">🔄 Filtreleri / incelemeyi uygula</button></div>
       </div>
-      <div class="actions"><button id="btnApplyFilter" class="btn-ghost">🔄 Filtreleri / incelemeyi uygula</button></div>
 
     </section>
 
@@ -83,13 +88,14 @@
         <p><strong>Dosyayı buraya sürükleyin</strong> veya tıklayıp seçin</p>
         <p class="hint">Desteklenen: <b>.xlsx, .xls, .csv</b> ve <b>dijital .pdf</b> · Sütun adları operatöre göre değişebilir, otomatik eşlenir</p>
         <p class="hint">Turkcell / Vodafone / Türk Telekom · Tarih+saat ayrı veya birleşik · MOC/MTC/SMS/GPRS kodları</p>
+        <p class="hint" data-expert="1">Birden fazla dosyayı birlikte seçebilirsiniz; aynı formattaysa tek analizde birleştirilir.</p>
       </div>
       <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.pdf" class="hidden" multiple>
       <div class="actions">
         <button id="btnDemo" class="btn-ghost">▶ Örnek veriyle dene</button>
         <button id="btnTemplate" class="btn-ghost">📥 Örnek şablon (.xlsx)</button>
       </div>
-      <div style="margin-top:12px">
+      <div style="margin-top:12px" data-expert="1">
         <label for="logoInput">Logo (PDF başlığında görünür, isteğe bağlı)</label>
         <input type="file" id="logoInput" accept="image/png,image/jpeg">
       </div>
@@ -126,6 +132,7 @@
     <section id="results" class="hidden">
       <div class="card">
         <h2>4) Sonuçlar</h2>
+        <div id="verifyBanner" class="verify-banner hidden" role="status" aria-live="polite"></div>
         <div class="stat-row" id="stats"></div>
         <div class="legend">
           <span><span class="sw sw-red"></span>Gece görüşmesi (saat kırmızı)</span>
@@ -134,7 +141,7 @@
         <div class="actions">
           <button id="btnExcel" class="btn-primary">⬇️ Excel Raporu indir (.xlsx)</button>
           <button id="btnPdf" class="btn-ghost">📄 PDF indir</button>
-          <button id="btnCsv" class="btn-ghost">⬇️ CSV indir</button>
+          <button id="btnCsv" class="btn-ghost" data-expert="1">⬇️ CSV indir</button>
           <button id="btnRemap" class="btn-ghost hidden">⚙️ Sütunları düzenle</button>
         </div>
       </div>
@@ -144,12 +151,12 @@
           <button class="tab-btn active" data-tab="summary">Özet</button>
           <button class="tab-btn" data-tab="tops">En Çok Konuşulan</button>
           <button class="tab-btn" data-tab="other">Gece-Diğer Numaralar</button>
-          <button class="tab-btn" data-tab="base">Baz &amp; Cihaz</button>
-          <button class="tab-btn" data-tab="density">Yoğunluk</button>
-          <button class="tab-btn" data-tab="pair">İki Numara</button>
-          <button class="tab-btn" data-tab="all">Tüm Kayıtlar</button>
+          <button class="tab-btn" data-tab="base" data-expert="1">Baz &amp; Cihaz</button>
+          <button class="tab-btn" data-tab="density" data-expert="1">Yoğunluk</button>
+          <button class="tab-btn" data-tab="pair" data-expert="1">İki Numara</button>
+          <button class="tab-btn" data-tab="all" data-expert="1">Tüm Kayıtlar</button>
           <button class="tab-btn" data-tab="verify">Doğrulama</button>
-          <button class="tab-btn" data-tab="report">Döküm Raporu</button>
+          <button class="tab-btn" data-tab="report" data-expert="1">Döküm Raporu</button>
         </div>
         <div id="panel-summary" class="panel"></div>
         <div id="panel-tops" class="panel hidden"></div>

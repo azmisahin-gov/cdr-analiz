@@ -12,10 +12,45 @@
   let pendingPdf = null;
 
   const $ = (id) => document.getElementById(id);
-  const PREVIEW_LIMIT = 1000;
+  const VIRTUAL_MIN = 300;  // bu satır sayısından sonra tablo sanallaştırılır
   const NIGHT_COL = 7;     // DISPLAY_COLS içinde "Saat" indeksi
   const PDF_COLS = ["Sıra", "Tip", "Yön", "Karşı", "Tarih", "Saat", "Süre(sn)", "Aralık", "Gece?", "Uzun?"];
   const PDF_NIGHT_COL = 5;
+
+  // ---------- ayrıştırma işçisi (ana iş parçacığını kilitlemez) ----------
+  let parserWorker = null, workerSeq = 0;
+
+  function getParser() {
+    if (parserWorker) return parserWorker;
+    if (typeof Worker === "undefined" || location.protocol === "file:") return null;
+    try { parserWorker = new Worker("cdr-worker.js"); } catch (e) { parserWorker = null; }
+    return parserWorker;
+  }
+
+  function readGridsAsync(buf, name) {
+    const w = getParser();
+    if (!w) return Promise.resolve().then(() => CDRCore.readGrids(buf, XLSX, name));
+    return new Promise((resolve, reject) => {
+      const id = ++workerSeq;
+      const done = (fn, val) => {
+        w.removeEventListener("message", onMsg);
+        w.removeEventListener("error", onErr);
+        fn(val);
+      };
+      const onMsg = (e) => {
+        if (!e.data || e.data.id !== id) return;
+        done(e.data.ok ? resolve : reject, e.data.ok ? e.data.grids : new Error(e.data.error));
+      };
+      const onErr = (ev) => {
+        parserWorker = null;
+        try { w.terminate(); } catch (e) {}
+        done(reject, new Error((ev && ev.message) || "İşçi iş parçacığı hatası"));
+      };
+      w.addEventListener("message", onMsg);
+      w.addEventListener("error", onErr);
+      w.postMessage({ id: id, type: "parse", buf: buf, name: name });
+    });
+  }
 
   function readSettings() {
     return {
@@ -297,19 +332,17 @@
 
     if (isPdf(buf)) { handlePdf(buf, name); return; }
 
-    let gs;
-    try {
-      gs = CDRCore.readGrids(buf, XLSX, name);
-    } catch (e) {
+    showMsg("info", "<strong>" + esc(name) + "</strong> okunuyor… (dosya bu cihazda işleniyor)");
+    readGridsAsync(buf, name).then((gs) => {
+      if (!gs || !gs.length) {
+        showMsg("error", "Kayıt bulunamadı. Başlık satırında Tarih/Saat, Süre ve numara sütunları olduğundan emin olun. Gerekirse <strong>Sütunları düzenle</strong> ile eşleyin.");
+        return;
+      }
+      processGrids(gs, name);
+    }).catch((e) => {
       console.error(e);
       showMsg("error", "Dosya okunamadı: " + esc(e && e.message ? e.message : e) + ". Parola korumalı olabilir; parolayı kaldırıp veya CSV olarak tekrar deneyin.");
-      return;
-    }
-    if (!gs || !gs.length) {
-      showMsg("error", "Kayıt bulunamadı. Başlık satırında Tarih/Saat, Süre ve numara sütunları olduğundan emin olun. Gerekirse <strong>Sütunları düzenle</strong> ile eşleyin.");
-      return;
-    }
-    processGrids(gs, name);
+    });
   }
 
   function handleFiles(fileList) {
@@ -335,10 +368,13 @@
 
   function mergeMultiple(items) {
     const opts = readSettings();
-    items.forEach((it) => {
-      try { it.grids = CDRCore.readGrids(it.buf, XLSX, it.name); }
-      catch (e) { it.grids = []; it.error = e.message; }
-    });
+    Promise.all(items.map((it) => readGridsAsync(it.buf, it.name).then(
+      (g) => { it.grids = g || []; },
+      (e) => { it.grids = []; it.error = (e && e.message) || String(e); }
+    ))).then(() => combineItems(items, opts));
+  }
+
+  function combineItems(items, opts) {
     const valid = items.filter((it) => it.grids && it.grids.length);
     if (!valid.length) { showMsg("error", "Dosyalardan veri okunamadı."); return; }
     const sig = (g) => (g.headers || []).map(CDRCore.normalizeText).join("|");
@@ -377,7 +413,7 @@
     $("mappingCard").classList.add("hidden");
     $("btnRemap").classList.add("hidden");
     $("results").classList.remove("hidden");
-    switchTab("summary");
+    openResultsTab();
     showMsg("info", valid.length + " dosya birleştirildi — " + filtered.length + " kayıt" + (skipped.length ? " · Atlanan (elle eşleme gerekli): " + esc(skipped.join(", ")) : "") + ".");
     $("results").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -481,7 +517,7 @@
     $("mappingCard").classList.add("hidden");
     $("btnRemap").classList.remove("hidden");
     $("results").classList.remove("hidden");
-    switchTab("summary");
+    openResultsTab();
     const skipped = built.skipped ? " (" + built.skipped + " satır atlandı)" : "";
     const profTxt = lastProfile ? " · Format: " + lastProfile : "";
     const filterTxt = (opts.dateFrom || opts.dateTo || opts.filterNumber)
@@ -493,28 +529,65 @@
   }
 
   // ---------- görünüm ----------
+  const vtRegistry = new Map();
+  let vtSeq = 0;
+
+  function two(n) { return String(n).padStart(2, "0"); }
+
+  function rowHtml(r) {
+    const vals = CDRCore.rowValues(r);
+    let h = '<tr class="' + (r.long ? "long" : "") + '">';
+    vals.forEach((v, i) => {
+      const cls = (i === NIGHT_COL && r.night) ? ' class="night"' : "";
+      h += "<td" + cls + ">" + esc(v) + "</td>";
+    });
+    return h + "</tr>";
+  }
+
   function tableHtml(records) {
     if (!records.length) return '<div class="msg info">Kayıt yok.</div>';
     const cols = CDRCore.DISPLAY_COLS;
-    const total = records.length;
-    const shown = total > PREVIEW_LIMIT ? records.slice(0, PREVIEW_LIMIT) : records;
-    let h = '<div class="table-wrap"><table><thead><tr>' + cols.map((c) => "<th>" + c + "</th>").join("") + "</tr></thead><tbody>";
-    shown.forEach((r) => {
-      const vals = CDRCore.rowValues(r);
-      h += '<tr class="' + (r.long ? "long" : "") + '">';
-      vals.forEach((v, i) => {
-        const cls = (i === NIGHT_COL && r.night) ? ' class="night"' : "";
-        h += "<td" + cls + ">" + esc(v) + "</td>";
-      });
-      h += "</tr>";
+    const head = "<thead><tr>" + cols.map((c) => "<th>" + c + "</th>").join("") + "</tr></thead>";
+    if (records.length <= VIRTUAL_MIN) {
+      return '<div class="table-wrap"><table>' + head + "<tbody>" + records.map(rowHtml).join("") + "</tbody></table></div>";
+    }
+    const id = "vt" + (++vtSeq);
+    vtRegistry.set(id, records);
+    return '<div class="table-wrap vtable-wrap" data-vt="' + id + '"><table>' + head + "<tbody></tbody></table></div>" +
+      '<div class="vtable-note">' + records.length + " kayıt · hızlı kaydırma için yalnızca görünen satırlar çizilir.</div>";
+  }
+
+  // Uzun listelerde yalnızca görünen satırları çizer (sanal tablo).
+  const VT_ROW_H = 30;  // styles.css ile aynı olmalı
+  function mountVtables(root) {
+    (root || document).querySelectorAll("[data-vt]").forEach((wrap) => {
+      if (wrap.dataset.vtMounted) return;
+      const recs = vtRegistry.get(wrap.dataset.vt);
+      const tbody = wrap.querySelector("tbody");
+      if (!recs || !tbody) return;
+      wrap.dataset.vtMounted = "1";
+      const total = recs.length, ncol = CDRCore.DISPLAY_COLS.length;
+      let start = -1, end = -1;
+      const pad = (n) => '<tr class="vt-pad"><td colspan="' + ncol + '" style="height:' + (n * VT_ROW_H) + 'px;padding:0;border:0"></td></tr>';
+      const render = () => {
+        const view = Math.max(30, Math.ceil(wrap.clientHeight / VT_ROW_H) + 20);
+        const s = Math.max(0, Math.floor(wrap.scrollTop / VT_ROW_H) - 10);
+        const e = Math.min(total, s + view);
+        if (s === start && e === end) return;
+        start = s; end = e;
+        tbody.innerHTML = (s ? pad(s) : "") + recs.slice(s, e).map(rowHtml).join("") + (e < total ? pad(total - e) : "");
+      };
+      wrap.addEventListener("scroll", () => {
+        if (wrap._raf) return;
+        wrap._raf = requestAnimationFrame(() => { wrap._raf = 0; render(); });
+      }, { passive: true });
+      render();
     });
-    h += "</tbody></table></div>";
-    if (total > PREVIEW_LIMIT) h += '<div class="msg info">İlk ' + PREVIEW_LIMIT + ' satır gösteriliyor (toplam ' + total + '). Tamamı indirilen Excel/CSV dosyasında.</div>';
-    return h;
   }
 
   function render(a) {
     const s = a.stats;
+    vtRegistry.clear(); vtSeq = 0;
     $("stats").innerHTML = [
       ["Toplam kayıt", s.total], ["Arama", s.calls], ["SMS", s.sms], ["Veri", s.data],
       ["Gece", s.night], ["Uzun (>" + a.opts.longSeconds + " sn)", s.long],
@@ -529,7 +602,7 @@
         "</td><td>" + CDRCore.fmtDate(t.last) + " " + CDRCore.fmtTime(t.last).slice(0, 5) + "</td></tr>";
     });
     sum += "</tbody></table></div>";
-    $("panel-summary").innerHTML = sum;
+    $("panel-summary").innerHTML = summaryVisualHtml(a) + sum;
 
     let tops = "";
     a.tops.forEach((t, i) => {
@@ -555,6 +628,118 @@
     renderDensity(a);
     renderPair(a);
     renderVerify(a);
+    updateVerifyBanner();
+    mountVtables($("results"));
+  }
+
+  // ---------- özet görselleri (vitrin) ----------
+  function insightCards(a) {
+    const s = a.stats;
+    const hours = (a.density && a.density.hours) || [];
+    let peak = 0, peakC = -1;
+    hours.forEach((c, i) => { if (c > peakC) { peakC = c; peak = i; } });
+    const nightPct = s.total ? Math.round((100 * s.night) / s.total) : 0;
+    const lg = (a.longest && a.longest[0]) || null;
+    const top = (a.tops && a.tops[0]) || null;
+    const card = (label, value, sub) =>
+      '<div class="insight"><div class="i-label">' + label + '</div><div class="i-value">' + value +
+      '</div><div class="i-sub">' + (sub || "&nbsp;") + "</div></div>";
+    return [
+      card("En yoğun saat", peakC > 0 ? two(peak) + ":00" : "—", peakC > 0 ? peakC + " kayıt" : "veri yok"),
+      card("Gece oranı", "%" + nightPct, s.night + " / " + s.total + " kayıt"),
+      card("En uzun görüşme", lg ? lg.sure + " sn" : "—", lg ? (lg.contact || lg.numKey || "") : "arama yok"),
+      card("En çok konuşulan", top ? top.key : "—", top ? top.count + " kayıt · " + top.totalSec + " sn" : "numara yok"),
+    ].join("");
+  }
+
+  function hourChartSvg(hours) {
+    const W = 240, H = 60, pad = 2, bw = (W - pad * 2) / 24, base = H - 3;
+    let max = 1;
+    hours.forEach((c) => { if (c > max) max = c; });
+    let bars = "";
+    hours.forEach((c, i) => {
+      const hgt = c ? Math.max(2, Math.round((c / max) * (base - 6))) : 0;
+      bars += '<rect class="hb" x="' + (pad + i * bw + 0.5).toFixed(2) + '" y="' + (base - hgt) +
+        '" width="' + Math.max(1, bw - 1).toFixed(2) + '" height="' + hgt + '" rx="0.6">' +
+        "<title>" + two(i) + ":00 — " + c + " kayıt</title></rect>";
+    });
+    let labels = "";
+    for (let i = 0; i < 24; i += 3) {
+      labels += '<span style="left:' + (((i + 0.5) / 24) * 100).toFixed(2) + '%">' + two(i) + "</span>";
+    }
+    return '<svg class="hour-chart" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="Saatlik kayıt dağılımı">' +
+      '<line class="grid-line" x1="0" y1="' + base + '" x2="' + W + '" y2="' + base + '"/>' + bars + "</svg>" +
+      '<div class="hour-axis">' + labels + "</div>";
+  }
+
+  function heatmapHtml(grid) {
+    const days = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+    let max = 1;
+    grid.forEach((row) => row.forEach((c) => { if (c > max) max = c; }));
+    let h = '<div class="heat-wrap"><table class="heat"><thead><tr><th class="day"></th>' +
+      Array.from({ length: 24 }, (_, i) => "<th>" + two(i) + "</th>").join("") + "</tr></thead><tbody>";
+    grid.forEach((row, di) => {
+      h += '<tr><th class="day">' + days[di] + "</th>";
+      row.forEach((c, hh) => {
+        const label = days[di] + " " + two(hh) + ":00 — " + c + " kayıt";
+        const a = c ? (0.12 + 0.78 * (c / max)).toFixed(3) : 0;
+        h += '<td class="hc' + (c ? "" : " zero") + '" style="--a:' + a + '" title="' + label +
+          '" aria-label="' + label + '">' + (c || "") + "</td>";
+      });
+      h += "</tr>";
+    });
+    h += '</tbody></table></div><div class="heat-legend"><span>Az</span><span class="ramp"></span><span>Çok</span>' +
+      '<span style="margin-left:auto">En yoğun hücre: ' + max + " kayıt</span></div>";
+    return h;
+  }
+
+  function summaryVisualHtml(a) {
+    const d = a.density;
+    if (!d) return "";
+    let h = '<div class="insights">' + insightCards(a) + "</div>";
+    h += '<div class="viz-card"><div class="viz-head"><h3>Saatlik dağılım</h3>' +
+      '<span class="hint">00–23 arası kayıt sayısı</span></div>' + hourChartSvg(d.hours) + "</div>";
+    if (d.weekdayHours) {
+      h += '<div class="viz-card"><div class="viz-head"><h3>Gün × Saat yoğunluğu</h3>' +
+        '<span class="hint">Hücrenin üzerine gelin: gün, saat ve kayıt sayısı</span></div>' + heatmapHtml(d.weekdayHours) + "</div>";
+    }
+    return h;
+  }
+
+  // ---------- doğrulama şeridi ----------
+  function verifyStatus() {
+    const dbg = current && current.debug;
+    if (!dbg) return null;
+    const denom = dbg.builtCount + dbg.skipped;
+    const rate = denom ? Math.round((100 * dbg.builtCount) / denom) : 100;
+    const hasMap = dbg.mapping && Object.keys(dbg.mapping).length > 0;
+    const warns = [];
+    if (dbg.skipped > 0) warns.push(dbg.skipped + " satır atlandı");
+    if (dbg.builtCount === 0) warns.push("geçerli kayıt yok");
+    if (hasMap && dbg.mapping.duration == null) warns.push("süre sütunu eşlenmedi");
+    if (hasMap && dbg.mapping.datetime == null && dbg.mapping.date == null) warns.push("tarih/saat sütunu eşlenmedi");
+    return { dbg, rate, warns, ok: rate >= 98 && !warns.length };
+  }
+
+  // Şüpheli okuma varsa önce Doğrulama sekmesi açılır.
+  function openResultsTab() {
+    const st = verifyStatus();
+    switchTab(st && !st.ok ? "verify" : "summary");
+  }
+
+  function updateVerifyBanner() {
+    const el = $("verifyBanner");
+    if (!el) return;
+    const st = verifyStatus();
+    if (!st) { el.classList.add("hidden"); return; }
+    el.classList.remove("hidden");
+    el.className = "verify-banner " + (st.ok ? "ok" : "warn");
+    el.innerHTML = "<span>" + (st.ok ? "✅" : "⚠️") + "</span>" +
+      '<span class="vb-text"><b>Doğrulama:</b> ' + st.dbg.builtCount + "/" + (st.dbg.builtCount + st.dbg.skipped) +
+      " satır okundu (%" + st.rate + ")" + (st.warns.length ? " · " + esc(st.warns.join(", ")) : " · sütun eşlemesi tam") + "</span>" +
+      '<button id="btnVerifyOpen" class="btn-ghost btn-sm">Doğrulamayı incele</button>';
+    const b = $("btnVerifyOpen");
+    if (b) b.addEventListener("click", () => { switchTab("verify"); $("panel-verify").scrollIntoView({ behavior: "smooth", block: "start" }); });
   }
 
   function renderBase(a) {
@@ -924,6 +1109,24 @@
     try { localStorage.setItem("cdr_theme", dark ? "dark" : "light"); } catch (e) {}
   }
 
+  // Basit mod (varsayılan) yalnızca temel sekmeleri gösterir; uzman modu hepsini açar.
+  function applyMode(mode) {
+    const basic = mode !== "expert";
+    document.body.classList.toggle("mode-basic", basic);
+    const b = $("btnMode");
+    if (b) {
+      b.textContent = basic ? "🎛️ Uzman modu" : "🧭 Basit mod";
+      b.setAttribute("aria-pressed", String(!basic));
+    }
+    const fi = $("fileInput");
+    if (fi) fi.multiple = !basic;
+    if (basic) {
+      const act = document.querySelector(".tab-btn.active");
+      if (act && act.dataset.expert) switchTab("summary");
+    }
+    try { localStorage.setItem("cdr_mode", basic ? "basic" : "expert"); } catch (e) {}
+  }
+
   // ---------- olaylar ----------
   document.addEventListener("DOMContentLoaded", function () {
     const dz = $("dropzone"), fi = $("fileInput");
@@ -957,6 +1160,10 @@
     });
     if ($("btnTheme")) $("btnTheme").addEventListener("click", () => applyTheme(!document.body.classList.contains("dark")));
     try { if (localStorage.getItem("cdr_theme") === "dark") applyTheme(true); } catch (e) {}
+    if ($("btnMode")) $("btnMode").addEventListener("click", () => applyMode(document.body.classList.contains("mode-basic") ? "expert" : "basic"));
+    let savedMode = "basic";
+    try { savedMode = localStorage.getItem("cdr_mode") === "expert" ? "expert" : "basic"; } catch (e) {}
+    applyMode(savedMode);
     $("sheetSelect").addEventListener("change", function () {
       activeGrid = parseInt(this.value, 10) || 0;
       const saved = loadMapping(grids[activeGrid].headers);

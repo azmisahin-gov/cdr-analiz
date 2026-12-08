@@ -16,6 +16,8 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 ## Özellikler
 
+- **Basit Mod (varsayılan) / Uzman Modu**: basit modda yalnızca Özet, En Çok Konuşulan, Gece‑Diğer ve Doğrulama sekmeleri görünür; filtreler, OCR, çoklu dosya, logo ve gelişmiş sekmeler uzman modunda açılır
+- **Özet vitrini**: içgörü kartları (en yoğun saat, gece oranı, en uzun görüşme, en çok konuşulan), saatlik dağılım grafiği ve **Gün × Saat ısı haritası** (lejant + hücre tooltip'i)
 - **En çok konuşulan N numara** (varsayılan 5) — arama adedine göre
 - **Gece penceresi** (varsayılan 22:00–07:00) → saatler **kırmızı**
 - **Uzun görüşme eşiği** (varsayılan > 100 sn) → satırlar **sarı**
@@ -40,6 +42,9 @@ ve yazılı döküm raporu otomatik oluşsun.
 - **Baz istasyonu & IMEI özeti**: en sık bağlanılan baz/hücre ve cihaz değişimi
 - **Yoğunluk**: saatlik/günlük dağılım, gün×saat ısı haritası ve en uzun 10 görüşme
 - **Doğrulama paneli**: ham satır, geçerli/atlanan kayıt, tarih okuma oranı, sütun eşlemesi, ham ve işlenmiş örnek
+- **Doğrulama‑önce akış**: sonuç ekranının üstünde ✅/⚠️ doğrulama şeridi; atlanan satır veya eksik eşleme varsa önce **Doğrulama** sekmesi açılır
+- **Büyük dosya desteği**: Excel/CSV ayrıştırma **Web Worker**'da yapılır (arayüz donmaz), uzun listeler **sanal tablo** ile yalnızca görünen satırları çizer (100.000+ satırda da akıcı)
+- **Türkçe CSV başlıkları**: UTF‑8/UTF‑16 kodlaması otomatik çözülür (BOM'suz dosyalarda da `Süre`, `Karşı Hat` gibi başlıklar bozulmaz)
 - **Çoklu dosya birleştirme** ve **eşleme hatırlama** (aynı format tekrar eşlenmez)
 - **Koyu tema**, **örnek şablon (.xlsx)** ve **PDF için isteğe bağlı logo**
 
@@ -69,6 +74,12 @@ Tarih+saat **ayrı veya birleşik**, tarih biçimi `GG.AA.YYYY` / `GG/AA/YYYY` /
    (Taranmış/resim PDF'te metin katmanı yoktur; OCR gerekir — en iyisi operatörden Excel/CSV istemek.)
 4. Sonuçları sekmelerde inceleyin; **Excel Raporu**, **PDF** veya **CSV** indirin.
    (Gerekirse **⚙️ Sütunları düzenle** ile eşlemeyi değiştirin.)
+
+### Basit Mod / Uzman Modu
+
+- Üstteki **🎛️ Uzman modu** düğmesi gelişmiş yetenekleri açar; tercih tarayıcıda hatırlanır.
+- **Basit mod (varsayılan)**: Özet (içgörü kartları + grafikler + ısı haritası), En Çok Konuşulan, Gece‑Diğer Numaralar, Doğrulama.
+- **Uzman modu**: tarih/numara filtreleri, iki numara analizi, Baz & Cihaz, Yoğunluk, Tüm Kayıtlar, Döküm Raporu, CSV indirme, logo, çoklu dosya seçimi.
 
 ### Parola korumalı (şifreli) dosyalar
 
@@ -127,6 +138,7 @@ Aynı analizi ve renkli Excel çıktısını üretir.
 - [jsPDF](https://github.com/parallax/jsPDF) + [jspdf-autotable](https://github.com/simonbengtsson/jsPDF-AutoTable) — PDF raporu (Türkçe için DejaVu fontu gömülü)
 - [pdf.js](https://mozilla.github.io/pdf.js/) — dijital PDF'lerden metin/tablo çıkarma (tarayıcı-içi)
 - [tesseract.js](https://tesseract.projectnaptha.com/) — taranmış PDF için OCR (Türkçe, tarayıcı-içi)
+- Web Worker (`cdr-worker.js`) — Excel/CSV ayrıştırmasını ana iş parçacığından ayırır; sanal tablo ile uzun listeler hızlı kaydırılır
 - Saf HTML/CSS/JS; sunucu ve veritabanı yok; service worker ile çevrimdışı
 
 ## Lisans

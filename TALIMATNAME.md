@@ -1,6 +1,6 @@
 # CDR / HTS Analiz Aracı — Devir‑Teslim ve Bakım Talimatnamesi
 
-> **Sürüm:** 1.0 · **Tarih:** 2026‑12‑08
+> **Sürüm:** 1.1 · **Tarih:** 2026‑12‑08 · **Durum:** P0 maddeleri uygulandı (bkz. Bölüm 14)
 > **Kapsam:** Bu belge, projeyi devralacak kişiye/ekibe **her şeyi kontrol etme, yeniden düzenleme,
 > sadeleştirme, silme ve ekleme** yetkisi ve yol haritası vermek için yazılmıştır.
 > Kod bilmeyen bir yönetici de, geliştirici de bu belgeden yararlanabilir.
@@ -112,7 +112,9 @@ yanlış sütun eşlemesi. Bunların hepsi **Doğrulama** ile yakalanabilir; bu 
 Tek sayfa; yukarıdan aşağı: Ayarlar → Filtreler → Dosya yükle → (Sütun eşle) → Sonuçlar (9 sekme) → Yardım.
 İşlevsel ama **yoğun**. İlk kez gören biri "nereden başlayacağım?" diyebilir.
 
-### 5.2 Öneri: "Basit Mod" (varsayılan) + "Uzman Modu"
+### 5.2 Öneri: "Basit Mod" (varsayılan) + "Uzman Modu" — ✅ uygulandı (v1.1)
+Uygulama: üst çubukta `🎛️ Uzman modu` / `🧭 Basit mod` düğmesi; `body.mode-basic` sınıfı ve
+`data-expert` işaretli öğeler CSS ile gizlenir. Tercih `localStorage` (`cdr_mode`) ile hatırlanır.
 - **Basit Mod sekmeleri (4):**
   1. **Özet** — büyük kartlar + **yoğunluk görseli** (aşağıda)
   2. **Kişiler** (En çok konuşulan)
@@ -148,9 +150,10 @@ Bu, ürünün **en anlaşılır ve etkileyici** çıktısı. Öneri:
 
 ```
 /index.html            Arayüz iskeleti (ayarlar, yükleme, sekmeler, yardım)
-/styles.css            Görünüm (renkler, karanlık tema, tablolar)
+/styles.css            Görünüm (renkler, karanlık tema, tablolar, ısı haritası, sanal tablo)
 /app.js                Arayüz mantığı: dosya okuma, eşleme, render, dışa aktarma, PWA
 /cdr-core.js           Saf analiz motoru (tarayıcı+Node): okuma, tarih/süre, eşleme, analiz, Excel
+/cdr-worker.js         Web Worker: Excel/CSV ayrıştırması (ana iş parçacığı donmasın)
 /sw.js                 Service worker (önbellek, güncelleme bildirimi)
 /manifest.webmanifest  PWA tanımı
 /icons/                PWA ikonları
@@ -171,6 +174,8 @@ Bu, ürünün **en anlaşılır ve etkileyici** çıktısı. Öneri:
 ### Dosya sorumlulukları
 - **`cdr-core.js`** iş kurallarını içerir; UI'dan bağımsızdır. Değiştirirken dikkat: Node testleri bunu kullanır.
 - **`app.js`** yalnızca sunum/etkileşim yapar; iş kuralı eklemeyin, `cdr-core.js`'e ekleyin.
+- **`cdr-worker.js`** yalnızca `CDRCore.readGrids` çağırır; iş kuralı eklemeyin. Worker kullanılamazsa
+  (ör. `file://`) `app.js` aynı işi ana iş parçacığında yapar (otomatik geri dönüş).
 - **`vendor/`** dışarıdan gelir; elle düzenlenmez.
 
 ---
@@ -293,6 +298,11 @@ const DEFAULTS = { topN: 5, nightStart: "22:00", nightEnd: "07:00", longSeconds:
 - [ ] İki numara: doğru kayıt sayısı/süre.
 - [ ] Baz & Cihaz ve Yoğunluk sekmeleri dolu (veri varsa).
 - [ ] Doğrulama: ham/geçerli/atlanan, tarih okuma %100 (temiz veride), eşleme tablosu doğru.
+- [ ] Doğrulama şeridi: temiz veride yeşil "✅ %100"; atlanan satır varsa sarı "⚠️" ve **Doğrulama** sekmesi açılıyor.
+- [ ] Basit mod (varsayılan): yalnızca 4 sekme + filtreler/logo/CSV gizli; "🎛️ Uzman modu" ile hepsi açılıyor, tercih yenilemede hatırlanıyor.
+- [ ] Özet vitrini: 4 içgörü kartı, saatlik grafik ve Gün×Saat ısı haritası dolu; hücre tooltip'i "Salı 23:00 — N kayıt" gösteriyor.
+- [ ] Büyük dosya: 5.000+ satırlık CSV'de arayüz donmuyor (worker), "Tüm Kayıtlar"da DOM'da ~30–50 satır var (sanal tablo), kaydırma doğru satırları gösteriyor.
+- [ ] BOM'suz Türkçe CSV: `Süre`, `Karşı Hat` başlıkları bozulmadan otomatik eşleniyor.
 - [ ] Excel açılıyor; renkler ve sekmeler yerinde; Türkçe karakterler doğru.
 - [ ] PDF açılıyor; gece kırmızı, uzun sarı; sayfa numarası var.
 - [ ] CSV Türkçe karakterlerle açılıyor (Excel'de).
@@ -330,10 +340,21 @@ const DEFAULTS = { topN: 5, nightStart: "22:00", nightEnd: "07:00", longSeconds:
 ## 14. Yol Haritası ve Öncelikler (devralan için öneri)
 
 ### P0 — Bir sonraki turda yapılması gerekenler
-1. **Basit/Uzman mod ayrımı** (arayüz sadeleştirme).
-2. **Yoğunluk görselini ana vitrin yap** (lejant, eksen, tooltip; istenirse Chart.js).
-3. **Büyük dosya performansı:** Web Worker'da parse + sanal tablo (100k+ satır).
-4. **Doğrulama panelini** ilk akışa bağla ("Analiz → önce doğrula").
+1. ~~**Basit/Uzman mod ayrımı** (arayüz sadeleştirme).~~ **✅ Yapıldı (v1.1)**
+   Üstte `🎛️ Uzman modu` / `🧭 Basit mod` düğmesi; tercih `localStorage`'ta. Basit modda 4 sekme
+   (Özet, En Çok Konuşulan, Gece‑Diğer, Doğrulama); filtreler, logo, CSV, çoklu dosya ve gelişmiş
+   sekmeler `data-expert` ile gizlenir.
+2. ~~**Yoğunluk görselini ana vitrin yap** (lejant, eksen, tooltip).~~ **✅ Yapıldı (v1.1)**
+   Özet'in en üstünde 4 içgörü kartı + saatlik SVG grafik + Gün×Saat ısı haritası (lejant, eksen,
+   hücre tooltip'i, mobilde yatay kaydırma). Ek bağımlılık yok (Chart.js gerekmedi).
+3. ~~**Büyük dosya performansı:** Web Worker'da parse + sanal tablo.~~ **✅ Yapıldı (v1.1)**
+   `cdr-worker.js` ayrıştırmayı ana iş parçacığından ayırır (worker yoksa otomatik geri dönüş);
+   300+ satırlık listelerde sanal tablo yalnızca görünen satırları çizer (5.000 satır testi: ~4,7 sn,
+   DOM'da ~40 satır). Ek olarak BOM'suz Türkçe CSV'lerde başlık bozulması giderildi.
+4. ~~**Doğrulama panelini** ilk akışa bağla ("Analiz → önce doğrula").~~ **✅ Yapıldı (v1.1)**
+   Sonuç üstünde ✅/⚠️ doğrulama şeridi; atlanan satır veya eksik eşleme varsa önce Doğrulama açılır.
+
+> **Sonraki adım:** P1 listesi (tarih filtresini Özet'e taşıma, PDF/Excel'e yöntem notu, erişilebilirlik).
 
 ### P1 — Değer katan
 5. Tarih aralığı filtresini Özet'e taşı (hızlı erişim).
@@ -410,6 +431,7 @@ Yeni bir talep geldiğinde **kod yazmadan önce** şunları netleştirin:
 ```bash
 node --check app.js
 node --check cdr-core.js
+node --check cdr-worker.js
 node --check sw.js
 ```
 
@@ -423,7 +445,9 @@ python3 -m http.server 8000
 git status
 git add -A
 git commit -m "Açıklayıcı mesaj"
-git push origin main
+git push origin main          # doğrudan main yalnızca yayın dalı ise
+# Önerilen: dal açıp PR ile birleştirin
+git checkout -b degisiklik-adi && git push -u origin degisiklik-adi
 ```
 
 ### Örnek Node testi (özet)

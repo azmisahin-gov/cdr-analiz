@@ -146,7 +146,17 @@
   }
 
   function readGrids(arrayBuffer, XLSX, sourceName) {
-    const wb = XLSX.read(arrayBuffer, { type: "array", cellDates: true });
+    const u8 = new Uint8Array(arrayBuffer);
+    const zip = u8[0] === 0x50 && u8[1] === 0x4b;      // .xlsx / .ods
+    const ole = u8[0] === 0xd0 && u8[1] === 0xcf;      // .xls (veya şifreli .xlsx)
+    let input = arrayBuffer, type = "array";
+    if (!zip && !ole) {
+      // CSV/metin: UTF-8 veya UTF-16 olarak çözülür. Ham bayt okunursa Türkçe başlıklar bozulur.
+      const enc = u8[0] === 0xff && u8[1] === 0xfe ? "utf-16le" : (u8[0] === 0xfe && u8[1] === 0xff ? "utf-16be" : "utf-8");
+      input = new TextDecoder(enc).decode(u8);
+      type = "string";
+    }
+    const wb = XLSX.read(input, { type: type, cellDates: true });
     const grids = [];
     wb.SheetNames.forEach((name) => {
       const sheet = wb.Sheets[name];
