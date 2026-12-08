@@ -1,6 +1,6 @@
 # CDR / HTS Analiz Aracı — Devir‑Teslim ve Bakım Talimatnamesi
 
-> **Sürüm:** 1.3 · **Tarih:** 2026‑12‑08 · **Durum:** P0 + P1 uygulandı; arayüz masaüstü kabuğuna taşındı (v1.3)
+> **Sürüm:** 1.4 · **Tarih:** 2026‑12‑08 · **Durum:** P0 + P1 uygulandı; UDF‑JS editör aktarımı eklendi (v1.4)
 > **Kapsam:** Bu belge, projeyi devralacak kişiye/ekibe **her şeyi kontrol etme, yeniden düzenleme,
 > sadeleştirme, silme ve ekleme** yetkisi ve yol haritası vermek için yazılmıştır.
 > Kod bilmeyen bir yönetici de, geliştirici de bu belgeden yararlanabilir.
@@ -314,6 +314,8 @@ const DEFAULTS = { topN: 5, nightStart: "22:00", nightEnd: "07:00", longSeconds:
 - [ ] Dönem çipleri: "Son 7 gün" kayıtları daraltıyor, "Tümü" geri alıyor, etiket `GG.AA.YYYY → GG.AA.YYYY`.
 - [ ] Sekmelerde ←/→ tuşları görünür sekmeler arasında geçiş yapıyor; `aria-selected` doğru.
 - [ ] PDF'te "8) Yöntem ve sınırlar" bölümü; Excel'de "Yöntem" sayfası var.
+- [ ] "Editörde düzenle": UDF‑JS editörü yeni sekmede açılıyor, rapor düzenlenebilir geliyor
+      (aynı kaynakta `?import`, farklı kaynakta `#udf`); bkz. `ENTEGRASYON.md`.
 - [ ] Excel açılıyor; renkler ve sekmeler yerinde; Türkçe karakterler doğru.
 - [ ] PDF açılıyor; gece kırmızı, uzun sarı; sayfa numarası var.
 - [ ] CSV Türkçe karakterlerle açılıyor (Excel'de).

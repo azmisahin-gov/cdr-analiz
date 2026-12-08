@@ -157,6 +157,19 @@ Aynı analizi ve renkli Excel çıktısını üretir.
 - Web Worker (`cdr-worker.js`) — Excel/CSV ayrıştırmasını ana iş parçacığından ayırır; sanal tablo ile uzun listeler hızlı kaydırılır
 - Saf HTML/CSS/JS; sunucu ve veritabanı yok; service worker ile çevrimdışı
 
+## UDF editöründe düzenleme
+
+Sonuç ekranındaki **Editörde düzenle** düğmesi raporu [UDF‑JS](https://azmisahin-gov.github.io/udf-js/editor/)
+editöründe açar: antet, tablolar ve yöntem notu düzenlenebilir belge olarak gelir; oradan **PDF**,
+**Word** veya **.udf** (UYAP) olarak kaydedilir.
+
+- Aynı alan adında (`azmisahin-gov.github.io`) belge `localStorage` ile taşınır (`?import=…`).
+- Farklı alan adlarında URL parçası kullanılır (`#udf=…`); `?editor=<url>` ile başka bir editör
+  dağıtımı gösterilebilir.
+- Ağ isteği yoktur; belge cihazdan çıkmaz.
+
+Ayrıntılı değerlendirme, alternatif entegrasyon yolları ve sınırlar: [ENTEGRASYON.md](ENTEGRASYON.md).
+
 ## Testler
 
 Bağımlılık gerekmez; Node 18+ yeterli:
