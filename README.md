@@ -145,6 +145,19 @@ Aynı analizi ve renkli Excel çıktısını üretir.
 - Web Worker (`cdr-worker.js`) — Excel/CSV ayrıştırmasını ana iş parçacığından ayırır; sanal tablo ile uzun listeler hızlı kaydırılır
 - Saf HTML/CSS/JS; sunucu ve veritabanı yok; service worker ile çevrimdışı
 
+## Testler
+
+Bağımlılık gerekmez; Node 18+ yeterli:
+
+```bash
+npm run check   # sözdizimi kontrolü (app.js, cdr-core.js, cdr-worker.js, sw.js)
+npm test        # cdr-core birim testleri (15 test)
+```
+
+Testler `cdr-core.js`'i doğrudan Node'da çalıştırır: CSV kodlaması, sütun eşleme, tarih/süre
+ayrıştırma, gece/uzun/sınır aşan işaretleri, istatistik/sıralama, iki numara, filtreler ve rapor
+metinleri. GitHub Actions her push/PR'da bu kontrolleri çalıştırır (`.github/workflows/ci.yml`).
+
 ## Lisans
 
 MIT — bkz. [LICENSE](LICENSE).

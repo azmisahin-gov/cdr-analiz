@@ -274,7 +274,11 @@ const DEFAULTS = { topN: 5, nightStart: "22:00", nightEnd: "07:00", longSeconds:
   OCR dalı; `vendor/tesseract*` klasörleri; CSP'deki `'wasm-unsafe-eval'` ve `blob:`.
 
 ### 10.7 Testler
-- **Node testi:** sentetik veri → `readGrids` → `autoMap` → `buildRecords` → `analyze` → `buildWorkbook`.
+- **Birim testleri (hazır):** `npm test` → `tests/core.test.js` (15 test, bağımlılık yok).
+  Kapsam: CSV kodlaması (UTF-8/UTF-16), sütun eşleme, tarih/süre ayrıştırma, gece/uzun/sınır aşan
+  işaretleri, istatistik/sıralama, iki numara, filtreler, `methodLines`, `toCSV`.
+- **Sözdizimi:** `npm run check` (`app.js`, `cdr-core.js`, `cdr-worker.js`, `sw.js`).
+- **CI:** `.github/workflows/ci.yml` her push/PR'da `npm run check` + `npm test` çalıştırır.
 - **Tarayıcı testi:** bir iframe içinde `index.html` yükleyip `iframe.contentWindow.CDRApp` üzerinden
   `processBuffer`/`runDemo`/`ocrPdf` çağırın (bu projede kullanılan yöntem).
 - **Kabul testi:** Bölüm 11 listesi.
@@ -334,7 +338,8 @@ const DEFAULTS = { topN: 5, nightStart: "22:00", nightEnd: "07:00", longSeconds:
 ## 13. Sürüm ve Bakım
 
 - **Sürüm izleme:** `sw.js` → `CACHE = "cdr-analiz-vNN"`.
-- **Yayın adımları:** değiştir → `node --check app.js cdr-core.js sw.js` → `git add -A` → commit → push.
+- **Yayın adımları:** değiştir → `npm run check` → `npm test` → `sw.js` önbelleğini artır → commit → push
+  (tercihen dal + PR; CI yeşilse birleştir).
 - **Geri alma:** GitHub'da önceki commit'e revert; Pages otomatik yeniden yayınlar.
 - **Bağımlılıklar:** `vendor/` içinde sabittir; güncelleme gerektiğinde resmi sürümle değiştirin ve test edin.
 - **Yedek:** Depo + `cdr-analiz.zip` (OCR varlıkları hariç) yeterlidir; OCR için `vendor/tesseract*` gerekir.
@@ -402,6 +407,7 @@ Yeni bir talep geldiğinde **kod yazmadan önce** şunları netleştirin:
 - [ ] Alan adı/CNAME kullanılacaksa DNS erişimi devredildi (opsiyonel).
 - [ ] `vendor/` kütüphaneleri ve sürümleri kayıtlı.
 - [ ] `sw.js` önbellek sürümü güncel.
+- [ ] `npm run check` ve `npm test` temiz (CI yeşil).
 - [ ] Bu talimatname ve README okundu.
 - [ ] Bölüm 11 kabul testleri geçti.
 - [ ] Gizli örnek veriler depoda **yok** (yalnızca kurgusal `sample/ornek_veri.csv`).
@@ -435,12 +441,10 @@ Yeni bir talep geldiğinde **kod yazmadan önce** şunları netleştirin:
 
 ## 18. Ek: Hızlı Komutlar ve Örnek Test
 
-### Sözdizimi kontrolü
+### Sözdizimi ve testler
 ```bash
-node --check app.js
-node --check cdr-core.js
-node --check cdr-worker.js
-node --check sw.js
+npm run check        # node --check (4 dosya)
+npm test             # tests/core.test.js
 ```
 
 ### Yerel yayın

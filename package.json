@@ -1,0 +1,11 @@
+{
+  "name": "cdr-analiz",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Tarayıcıda çalışan, veriyi cihazdan çıkarmayan CDR/HTS analiz aracı",
+  "scripts": {
+    "check": "node --check app.js && node --check cdr-core.js && node --check cdr-worker.js && node --check sw.js",
+    "test": "node tests/core.test.js"
+  },
+  "license": "MIT"
+}
