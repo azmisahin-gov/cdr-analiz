@@ -410,9 +410,31 @@
     $("btnUnlock").addEventListener("click", unlock);
     $("pwInput").addEventListener("keydown", (e) => { if (e.key === "Enter") unlock(); });
 
-    // PWA: service worker + kurulum
+    // PWA: service worker + "yeni sürüm hazır" bildirimi + kurulum
+    const toast = $("updateToast");
+    if (toast) {
+      $("btnReload").addEventListener("click", () => location.reload());
+      $("btnToastClose").addEventListener("click", () => toast.classList.add("hidden"));
+    }
     if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
-      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+      const isFirstInstall = !navigator.serviceWorker.controller;
+      let updateShown = false;
+      const showUpdate = () => {
+        if (isFirstInstall || updateShown || !toast) return;
+        updateShown = true;
+        toast.classList.remove("hidden");
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", showUpdate);
+      navigator.serviceWorker.addEventListener("message", (e) => {
+        if (e.data && e.data.type === "SW_UPDATED") showUpdate();
+      });
+      const register = () => navigator.serviceWorker.register("./sw.js").then((reg) => {
+        const check = () => reg.update().catch(() => {});
+        check();
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+        setInterval(check, 60 * 60 * 1000);
+      }).catch(() => {});
+      window.addEventListener("load", register);
     }
     let deferredPrompt = null;
     window.addEventListener("beforeinstallprompt", (e) => {

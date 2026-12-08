@@ -81,6 +81,7 @@ Uygulama bir **PWA**'dır: tarayıcıda açıp **"📲 Uygulamayı yükle"** dü
 - Android: Chrome → **Ana ekrana ekle**
 - iPhone/iPad: Safari → **Paylaş → Ana Ekrana Ekle**
 - Kurulduktan sonra **çevrimdışı** da açılır (service worker uygulama kabuğunu önbelleğe alır)
+- **Otomatik güncelleme**: yeni sürüm yayınlandığında uygulama içinde "🔄 Yeni sürüm hazır — Yenile" bildirimi çıkar; tek tıkla güncellenir
 - Yine de **hiçbir veri sunucuya gitmez**; çevrimdışıyken de aynı şekilde çalışır
 
 > Not: PWA, tarayıcı motorunu kullanır; ayrı kurulum/güncelleme gerektirmez ve

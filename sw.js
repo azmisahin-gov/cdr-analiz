@@ -1,6 +1,6 @@
 /* CDR Analiz service worker — uygulama kabuğunu önbelleğe alır, çevrimdışı çalışır.
    Not: Yalnızca aynı kaynak (self) varlıkları önbelleğe alır; veri ağı yoktur. */
-const CACHE = "cdr-analiz-v5";
+const CACHE = "cdr-analiz-v6";
 
 const ASSETS = [
   "./",
@@ -34,6 +34,8 @@ self.addEventListener("activate", (event) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ includeUncontrolled: true }))
+      .then((clients) => clients.forEach((c) => c.postMessage({ type: "SW_UPDATED", version: CACHE })))
   );
 });
 

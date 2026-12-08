@@ -7,6 +7,10 @@
         content="default-src 'self' file:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: file:; connect-src 'none'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <title>CDR Analiz — Arama Kaydı Raporu</title>
   <meta name="theme-color" content="#1f4e78">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="CDR Analiz">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="styles.css">
@@ -123,6 +127,12 @@
   <footer>
     CDR Analiz · Tarayıcı-içi, sunucusuz · <a href="https://github.com/azmisahin-gov/cdr-analiz">GitHub</a>
   </footer>
+
+  <div id="updateToast" class="update-toast hidden" role="status" aria-live="polite">
+    <span class="update-text">🔄 Yeni sürüm hazır.</span>
+    <button id="btnReload" class="btn-primary btn-sm">Yenile</button>
+    <button id="btnToastClose" class="toast-close" aria-label="Kapat">×</button>
+  </div>
 
   <script src="vendor/xlsx.full.min.js"></script>
   <script src="vendor/exceljs.min.js"></script>
