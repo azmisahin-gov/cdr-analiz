@@ -14,6 +14,18 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 > **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
 
+## Arayüz
+
+Uygulama bir **masaüstü uygulaması** gibi çalışır: sabit başlık, solda adım rayı, ortada tek çalışma alanı
+ve altta durum çubuğu. **Sayfa kaymaz**; yalnızca sonuç tabloları kendi içinde kayar.
+
+1. **Dosya yükle** — büyük bırakma alanı + kısa ayarlar
+2. **Sütunları eşle** — yalnızca otomatik tanıma başarısız olursa açılır
+3. **Sonuç** — doğrulama şeridi, özet kartları, grafikler ve sekmeler
+
+Uzun açıklamalar ekranda değil, sağ üstteki **?** düğmesindeki yardım penceresinde. Üst çubuktaki
+**Uzman** düğmesi gelişmiş alanları açar; **Basit** modda ekran yalnızca 5 temel ayarı gösterir.
+
 ## Özellikler
 
 - **Basit Mod (varsayılan) / Uzman Modu**: basit modda yalnızca Özet, En Çok Konuşulan, Gece‑Diğer ve Doğrulama sekmeleri görünür; filtreler, OCR, çoklu dosya, logo ve gelişmiş sekmeler uzman modunda açılır

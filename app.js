@@ -12,6 +12,17 @@
   let pendingPdf = null;
 
   const $ = (id) => document.getElementById(id);
+
+  // Küçük satır içi simgeler (emoji yazı tipi gerektirmez)
+  const SVG = (paths, size) => '<svg viewBox="0 0 24 24" width="' + (size || 15) + '" height="' + (size || 15) +
+    '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
+  const ICON = {
+    sliders: SVG('<path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
+    sun: SVG('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>'),
+    moon: SVG('<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8Z"/>'),
+    check: SVG('<path d="M4 12l5 5L20 6"/>', 15),
+    alert: SVG('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', 15),
+  };
   const VIRTUAL_MIN = 300;  // bu satır sayısından sonra tablo sanallaştırılır
   const NIGHT_COL = 7;     // DISPLAY_COLS içinde "Saat" indeksi
   const PDF_COLS = ["Sıra", "Tip", "Yön", "Karşı", "Tarih", "Saat", "Süre(sn)", "Aralık", "Gece?", "Uzun?"];
@@ -110,7 +121,7 @@
     const savedMap = loadMapping(grids[0].headers);
     mapping = (savedMap && CDRCore.isMappingComplete(savedMap)) ? savedMap : CDRCore.autoMap(grids[0].headers);
     current = null;
-    $("results").classList.add("hidden");
+    showScreen("upload");
     $("btnRemap").classList.add("hidden");
 
     const det = describeMapping(grids[0].headers, mapping);
@@ -314,7 +325,6 @@
 
   function processBuffer(buf, name, decrypted) {
     $("pwBox").classList.add("hidden");
-    $("mappingCard").classList.add("hidden");
     pendingPdf = null;
     if (!decrypted && CDRCore.looksEncrypted(buf)) {
       if (typeof OfficeCrypto === "undefined") {
@@ -324,7 +334,7 @@
       pendingEnc = { buf, name };
       $("pwInput").value = "";
       $("pwBox").classList.remove("hidden");
-      $("results").classList.add("hidden");
+      showScreen("upload");
       showMsg("info", "Dosya <strong>parola korumalı</strong>. Lütfen aşağıya parolayı girin.");
       $("pwInput").focus();
       return;
@@ -410,12 +420,11 @@
     current = { analysis: a, source: valid.length + " dosya", debug: { headers: valid[0].grids[0].headers.slice(), rows: recs.length, builtCount: recs.length, skipped: 0, mapping: {}, filtered: filtered.length, profile: "" }, fullRange: rangeOf(recs) };
     lastProfile = "";
     render(a);
-    $("mappingCard").classList.add("hidden");
     $("btnRemap").classList.add("hidden");
-    $("results").classList.remove("hidden");
+    showScreen("results");
     openResultsTab();
+    setStatus(filtered.length + " kayıt analiz edildi");
     showMsg("info", valid.length + " dosya birleştirildi — " + filtered.length + " kayıt" + (skipped.length ? " · Atlanan (elle eşleme gerekli): " + esc(skipped.join(", ")) : "") + ".");
-    $("results").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function unlock() {
@@ -472,8 +481,7 @@
       wrap.appendChild(lab); wrap.appendChild(sel); cont.appendChild(wrap);
     });
     $("mappingMsg").innerHTML = "";
-    $("mappingCard").classList.remove("hidden");
-    $("mappingCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    showScreen("map");
   }
 
   function collectMapping() {
@@ -491,20 +499,20 @@
     if (fromUI) mapping = collectMapping();
     if (!CDRCore.isMappingComplete(mapping)) {
       $("mappingMsg").innerHTML = '<div class="msg error">Tarih (veya Tarih-Saat), Süre ve en az bir numara sütunu seçilmeli.</div>';
-      $("mappingCard").classList.remove("hidden");
+      showScreen("map");
       return;
     }
     const opts = readSettings();
     const built = CDRCore.buildRecords(g, mapping, opts);
     if (!built.records.length) {
       $("mappingMsg").innerHTML = '<div class="msg error">Tarih okunamadı. Tarih/Saat sütunlarını ve biçimini kontrol edin.</div>';
-      $("mappingCard").classList.remove("hidden");
+      showScreen("map");
       return;
     }
     const filtered = CDRCore.applyFilters(built.records, opts);
     if (!filtered.length) {
       $("mappingMsg").innerHTML = '<div class="msg error">Filtreye uyan kayıt yok. Tarih aralığını/numarayı kontrol edin.</div>';
-      $("mappingCard").classList.remove("hidden");
+      showScreen("map");
       return;
     }
     const a = CDRCore.analyze(filtered, opts);
@@ -515,10 +523,10 @@
       fullRange: rangeOf(built.records),
     };
     render(a);
-    $("mappingCard").classList.add("hidden");
     $("btnRemap").classList.remove("hidden");
-    $("results").classList.remove("hidden");
+    showScreen("results");
     openResultsTab();
+    setStatus(filtered.length + " kayıt analiz edildi");
     const skipped = built.skipped ? " (" + built.skipped + " satır atlandı)" : "";
     const profTxt = lastProfile ? " · Format: " + lastProfile : "";
     const filterTxt = (opts.dateFrom || opts.dateTo || opts.filterNumber)
@@ -526,7 +534,6 @@
       : "";
     const reduce = filtered.length !== built.records.length ? " (" + built.records.length + " toplamdan)" : "";
     showMsg("info", "<strong>" + esc(g.name) + "</strong> — " + filtered.length + " kayıt analiz edildi" + esc(reduce) + skipped + esc(profTxt + filterTxt) + ".");
-    $("results").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   // ---------- görünüm ----------
@@ -735,7 +742,11 @@
     h += chip("Tümü", "", "");
     h += chip("Son 7 gün", last(7), maxIso);
     h += chip("Son 30 gün", last(30), maxIso);
-    h += '<button type="button" class="chip" id="chipCustom">Özel…</button>';
+    h += '<button type="button" class="chip' + ((from || to) ? " active" : "") + '" id="chipCustom" aria-expanded="false">Özel…</button>';
+    h += '<span class="range-custom hidden" id="rangeCustom">' +
+      '<input type="date" id="rangeFrom" value="' + esc(from) + '" aria-label="Başlangıç tarihi">' +
+      '<input type="date" id="rangeTo" value="' + esc(to) + '" aria-label="Bitiş tarihi">' +
+      '<button type="button" class="chip" id="rangeApply">Uygula</button></span>';
     h += '<span class="range-label">' + (from || to ? esc(humanDate(from) || "…") + " → " + esc(humanDate(to) || "…") : "Tüm kayıtlar") + "</span>";
     return h + "</div>";
   }
@@ -747,14 +758,19 @@
       $("dateFrom").value = b.dataset.from;
       $("dateTo").value = b.dataset.to;
       runAnalysis(false);
-      $("results").scrollIntoView({ behavior: "smooth", block: "start" });
-    }));
-    const custom = $("chipCustom");
-    if (custom) custom.addEventListener("click", () => {
-      applyMode("expert");
-      const f = $("dateFrom");
-      f.focus();
-      f.scrollIntoView({ behavior: "smooth", block: "center" });
+      }));
+    const custom = $("chipCustom"), box = $("rangeCustom");
+    if (custom && box) custom.addEventListener("click", () => {
+      const open = box.classList.contains("hidden");
+      box.classList.toggle("hidden", !open);
+      custom.setAttribute("aria-expanded", String(open));
+      if (open) { const f = $("rangeFrom"); if (f) f.focus(); }
+    });
+    const apply = $("rangeApply");
+    if (apply) apply.addEventListener("click", () => {
+      $("dateFrom").value = $("rangeFrom").value || "";
+      $("dateTo").value = $("rangeTo").value || "";
+      runAnalysis(false);
     });
   }
 
@@ -786,12 +802,16 @@
     if (!st) { el.classList.add("hidden"); return; }
     el.classList.remove("hidden");
     el.className = "verify-banner " + (st.ok ? "ok" : "warn");
-    el.innerHTML = "<span>" + (st.ok ? "✅" : "⚠️") + "</span>" +
+    el.innerHTML = '<span class="vb-icon">' + (st.ok ? ICON.check : ICON.alert) + "</span>" +
       '<span class="vb-text"><b>Doğrulama:</b> ' + st.dbg.builtCount + "/" + (st.dbg.builtCount + st.dbg.skipped) +
       " satır okundu (%" + st.rate + ")" + (st.warns.length ? " · " + esc(st.warns.join(", ")) : " · sütun eşlemesi tam") + "</span>" +
       '<button id="btnVerifyOpen" class="btn-ghost btn-sm">Doğrulamayı incele</button>';
     const b = $("btnVerifyOpen");
-    if (b) b.addEventListener("click", () => { switchTab("verify"); $("panel-verify").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    if (b) b.addEventListener("click", () => {
+      switchTab("verify");
+      const p = $("panel-verify").parentElement;
+      if (p) p.scrollTop = 0;
+    });
   }
 
   function renderBase(a) {
@@ -907,6 +927,24 @@
     el.innerHTML = h;
   }
 
+  // Ekranlar: yükle → eşle → sonuç (tek seferde biri görünür)
+  const SCREENS = { upload: "screen-upload", map: "mappingCard", results: "results" };
+
+  function setStatus(text) {
+    const el = $("statusText");
+    if (el) el.textContent = text;
+  }
+
+  function showScreen(name) {
+    Object.keys(SCREENS).forEach((k) => {
+      const el = $(SCREENS[k]);
+      if (el) el.classList.toggle("hidden", k !== name);
+    });
+    const el = $(SCREENS[name]);
+    if (el) el.scrollTop = 0;
+    setStatus(name === "results" ? "Sonuçlar hazır" : name === "map" ? "Sütun eşlemesi" : "Dosya bekleniyor");
+  }
+
   function switchTab(name) {
     document.querySelectorAll(".tab-btn").forEach((b) => {
       const on = b.dataset.tab === name;
@@ -948,6 +986,7 @@
         download(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "CDR_Analiz_Raporu.xlsx");
         btn.disabled = false;
         setStep(3);
+        setStatus("Excel raporu indirildi");
       }).catch((e) => { console.error(e); alert("Excel oluşturulamadı: " + e.message); btn.disabled = false; });
     } catch (e) { console.error(e); alert("Excel oluşturulamadı: " + e.message); btn.disabled = false; }
   }
@@ -1155,7 +1194,7 @@
   function downloadPdf() {
     if (!current) return;
     const btn = $("btnPdf"); btn.disabled = true;
-    try { buildPdfDoc(current.analysis).save("CDR_Analiz_Raporu.pdf"); btn.disabled = false; setStep(3); }
+    try { buildPdfDoc(current.analysis).save("CDR_Analiz_Raporu.pdf"); btn.disabled = false; setStep(3); setStatus("PDF raporu indirildi"); }
     catch (e) { console.error(e); alert("PDF oluşturulamadı: " + e.message); btn.disabled = false; }
   }
 
@@ -1206,7 +1245,7 @@
   function applyTheme(dark) {
     document.body.classList.toggle("dark", !!dark);
     const b = $("btnTheme");
-    if (b) b.textContent = dark ? "☀️ Açık" : "🌙 Koyu";
+    if (b) { b.innerHTML = dark ? ICON.sun : ICON.moon; b.title = dark ? "Açık temaya geç" : "Koyu temaya geç"; }
     try { localStorage.setItem("cdr_theme", dark ? "dark" : "light"); } catch (e) {}
   }
 
@@ -1216,8 +1255,9 @@
     document.body.classList.toggle("mode-basic", basic);
     const b = $("btnMode");
     if (b) {
-      b.textContent = basic ? "🎛️ Uzman modu" : "🧭 Basit mod";
+      b.innerHTML = ICON.sliders + ' <span class="btn-label">' + (basic ? "Uzman" : "Basit") + "</span>";
       b.setAttribute("aria-pressed", String(!basic));
+      b.title = basic ? "Gelişmiş seçenekleri aç" : "Basit görünüme dön";
     }
     const fi = $("fileInput");
     if (fi) fi.multiple = !basic;
@@ -1262,6 +1302,17 @@
     $("pwInput").addEventListener("keydown", (e) => { if (e.key === "Enter") unlock(); });
     $("btnAnalyze").addEventListener("click", () => runAnalysis(true));
     $("btnRemap").addEventListener("click", showMapping);
+    const startOver = () => {
+      $("message").innerHTML = "";
+      showScreen("upload");
+      setStep(1);
+      const dz = $("dropzone");
+      if (dz) dz.focus();
+    };
+    if ($("btnNew")) $("btnNew").addEventListener("click", startOver);
+    if ($("step1")) $("step1").addEventListener("click", () => {
+      if (!$("results").classList.contains("hidden")) startOver();
+    });
     if ($("btnApplyFilter")) $("btnApplyFilter").addEventListener("click", () => {
       if (!current) { showMsg("info", "Önce bir dosya yükleyip analiz edin."); return; }
       runAnalysis(false);
@@ -1277,6 +1328,18 @@
     if ($("btnTheme")) $("btnTheme").addEventListener("click", () => applyTheme(!document.body.classList.contains("dark")));
     try { if (localStorage.getItem("cdr_theme") === "dark") applyTheme(true); } catch (e) {}
     if ($("btnMode")) $("btnMode").addEventListener("click", () => applyMode(document.body.classList.contains("mode-basic") ? "expert" : "basic"));
+
+    // Yardım penceresi (uzun metinler sayfada değil, burada)
+    const help = $("helpDialog");
+    if (help) {
+      if ($("btnHelp")) $("btnHelp").addEventListener("click", () => {
+        if (typeof help.showModal === "function") help.showModal(); else help.setAttribute("open", "");
+      });
+      if ($("btnHelpClose")) $("btnHelpClose").addEventListener("click", () => {
+        if (typeof help.close === "function") help.close(); else help.removeAttribute("open");
+      });
+      help.addEventListener("click", (e) => { if (e.target === help && typeof help.close === "function") help.close(); });
+    }
     setStep(1);
     let savedMode = "basic";
     try { savedMode = localStorage.getItem("cdr_mode") === "expert" ? "expert" : "basic"; } catch (e) {}
