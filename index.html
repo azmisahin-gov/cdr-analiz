@@ -16,6 +16,8 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">İçeriğe geç</a>
+
   <header>
     <div class="wrap">
       <h1>CDR Analiz — Arama Kaydı Raporu</h1>
@@ -28,7 +30,15 @@
     </div>
   </header>
 
-  <main>
+  <main id="main">
+    <nav class="steps" aria-label="İlerleme">
+      <ol>
+        <li id="step1" class="step active" aria-current="step"><span class="n">1</span> Dosya yükle</li>
+        <li id="step2" class="step"><span class="n">2</span> Doğrula</li>
+        <li id="step3" class="step"><span class="n">3</span> Raporla</li>
+      </ol>
+    </nav>
+
     <div class="privacy">
       <span aria-hidden="true" style="font-size:1.4rem">🔒</span>
       <div>
@@ -99,7 +109,7 @@
         <label for="logoInput">Logo (PDF başlığında görünür, isteğe bağlı)</label>
         <input type="file" id="logoInput" accept="image/png,image/jpeg">
       </div>
-      <div id="message"></div>
+      <div id="message" role="status" aria-live="polite"></div>
 
       <div id="pwBox" class="pw-box hidden">
         <div class="msg info">🔐 Bu dosya <strong>parola korumalı</strong>. Parolayı girin; dosya yalnızca bu cihazda çözülür, parola hiçbir yere gönderilmez.</div>
@@ -147,26 +157,26 @@
       </div>
 
       <div class="card">
-        <div class="tabs" id="tabs">
-          <button class="tab-btn active" data-tab="summary">Özet</button>
-          <button class="tab-btn" data-tab="tops">En Çok Konuşulan</button>
-          <button class="tab-btn" data-tab="other">Gece-Diğer Numaralar</button>
-          <button class="tab-btn" data-tab="base" data-expert="1">Baz &amp; Cihaz</button>
-          <button class="tab-btn" data-tab="density" data-expert="1">Yoğunluk</button>
-          <button class="tab-btn" data-tab="pair" data-expert="1">İki Numara</button>
-          <button class="tab-btn" data-tab="all" data-expert="1">Tüm Kayıtlar</button>
-          <button class="tab-btn" data-tab="verify">Doğrulama</button>
-          <button class="tab-btn" data-tab="report" data-expert="1">Döküm Raporu</button>
+        <div class="tabs" id="tabs" role="tablist" aria-label="Sonuç sekmeleri">
+          <button class="tab-btn active" role="tab" id="tab-summary" aria-controls="panel-summary" aria-selected="true" data-tab="summary">Özet</button>
+          <button class="tab-btn" role="tab" id="tab-tops" aria-controls="panel-tops" aria-selected="false" data-tab="tops">En Çok Konuşulan</button>
+          <button class="tab-btn" role="tab" id="tab-other" aria-controls="panel-other" aria-selected="false" data-tab="other">Gece-Diğer Numaralar</button>
+          <button class="tab-btn" role="tab" id="tab-base" aria-controls="panel-base" aria-selected="false" data-tab="base" data-expert="1">Baz &amp; Cihaz</button>
+          <button class="tab-btn" role="tab" id="tab-density" aria-controls="panel-density" aria-selected="false" data-tab="density" data-expert="1">Yoğunluk</button>
+          <button class="tab-btn" role="tab" id="tab-pair" aria-controls="panel-pair" aria-selected="false" data-tab="pair" data-expert="1">İki Numara</button>
+          <button class="tab-btn" role="tab" id="tab-all" aria-controls="panel-all" aria-selected="false" data-tab="all" data-expert="1">Tüm Kayıtlar</button>
+          <button class="tab-btn" role="tab" id="tab-verify" aria-controls="panel-verify" aria-selected="false" data-tab="verify">Doğrulama</button>
+          <button class="tab-btn" role="tab" id="tab-report" aria-controls="panel-report" aria-selected="false" data-tab="report" data-expert="1">Döküm Raporu</button>
         </div>
-        <div id="panel-summary" class="panel"></div>
-        <div id="panel-tops" class="panel hidden"></div>
-        <div id="panel-other" class="panel hidden"></div>
-        <div id="panel-base" class="panel hidden"></div>
-        <div id="panel-density" class="panel hidden"></div>
-        <div id="panel-pair" class="panel hidden"></div>
-        <div id="panel-all" class="panel hidden"></div>
-        <div id="panel-verify" class="panel hidden"></div>
-        <div id="panel-report" class="panel hidden"></div>
+        <div id="panel-summary" class="panel" role="tabpanel" aria-labelledby="tab-summary" tabindex="0"></div>
+        <div id="panel-tops" class="panel hidden" role="tabpanel" aria-labelledby="tab-tops" tabindex="0"></div>
+        <div id="panel-other" class="panel hidden" role="tabpanel" aria-labelledby="tab-other" tabindex="0"></div>
+        <div id="panel-base" class="panel hidden" role="tabpanel" aria-labelledby="tab-base" tabindex="0"></div>
+        <div id="panel-density" class="panel hidden" role="tabpanel" aria-labelledby="tab-density" tabindex="0"></div>
+        <div id="panel-pair" class="panel hidden" role="tabpanel" aria-labelledby="tab-pair" tabindex="0"></div>
+        <div id="panel-all" class="panel hidden" role="tabpanel" aria-labelledby="tab-all" tabindex="0"></div>
+        <div id="panel-verify" class="panel hidden" role="tabpanel" aria-labelledby="tab-verify" tabindex="0"></div>
+        <div id="panel-report" class="panel hidden" role="tabpanel" aria-labelledby="tab-report" tabindex="0"></div>
       </div>
     </section>
 
@@ -228,10 +238,26 @@
       </details>
 
       <details>
-        <summary>Tarih aralığı / numara filtresi / iki numara</summary>
-        <p><b>1) Ayarlar</b> bölümünde başlangıç-bitiş tarihi, numara filtresi ve "İki numara - 1/2" alanlarını doldurup
-        <b>Filtreleri / incelemeyi uygula</b>'ya basın. Sonuçlar ve döküm bu filtreye göre yenilenir; <b>İki Numara</b>
-        sekmesinde seçilen iki hat arasındaki tüm görüşmeler listelenir.</p>
+        <summary>Dönem seçimi / numara filtresi / iki numara</summary>
+        <p><b>Özet</b> sekmesinin üstündeki <b>Tümü · Son 7 gün · Son 30 gün · Özel…</b> düğmeleriyle hızlıca dönem seçebilirsiniz.
+        Daha ayrıntılı filtre için <b>1) Ayarlar</b> bölümündeki başlangıç-bitiş tarihi, numara filtresi ve "İki numara - 1/2"
+        alanlarını doldurup <b>Filtreleri / incelemeyi uygula</b>'ya basın. Sonuçlar ve döküm bu filtreye göre yenilenir;
+        <b>İki Numara</b> sekmesinde seçilen iki hat arasındaki tüm görüşmeler listelenir.</p>
+      </details>
+
+      <details>
+        <summary>Basit mod / Uzman modu</summary>
+        <p>Üstteki <b>🎛️ Uzman modu</b> düğmesi gelişmiş yetenekleri açar; tercih tarayıcıda hatırlanır.
+        <b>Basit mod</b> (varsayılan) yalnızca Özet, En Çok Konuşulan, Gece-Diğer ve Doğrulama sekmelerini gösterir.
+        <b>Uzman modu</b> ek olarak tarih/numara filtrelerini, iki numara analizini, Baz &amp; Cihaz, Yoğunluk,
+        Tüm Kayıtlar ve Döküm Raporu sekmelerini, CSV indirmeyi, logoyu ve çoklu dosya seçimini açar.</p>
+      </details>
+
+      <details>
+        <summary>Büyük dosyalar (100.000+ satır)</summary>
+        <p>Excel/CSV okuma arka planda (Web Worker) yapılır; arayüz kilitlenmez. Uzun listeler yalnızca görünen satırları
+        çizerek (sanal tablo) hızlı kaydırılır. Yine de çok büyük dosyalarda ilk açılış birkaç saniye sürebilir;
+        sonuçların doğruluğunu <b>Doğrulama</b> sekmesinden kontrol edin.</p>
       </details>
 
       <details>

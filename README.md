@@ -18,6 +18,10 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 - **Basit Mod (varsayılan) / Uzman Modu**: basit modda yalnızca Özet, En Çok Konuşulan, Gece‑Diğer ve Doğrulama sekmeleri görünür; filtreler, OCR, çoklu dosya, logo ve gelişmiş sekmeler uzman modunda açılır
 - **Özet vitrini**: içgörü kartları (en yoğun saat, gece oranı, en uzun görüşme, en çok konuşulan), saatlik dağılım grafiği ve **Gün × Saat ısı haritası** (lejant + hücre tooltip'i)
+- **Hızlı dönem seçimi**: Özet'in üstünde **Tümü · Son 7 gün · Son 30 gün · Özel…** düğmeleri (basit modda da erişilebilir)
+- **Adım göstergesi**: Dosya yükle → Doğrula → Raporla
+- **Erişilebilirlik**: klavyeyle sekme gezinme (← →), "İçeriğe geç" bağlantısı, görünür odak halkaları, ekran okuyucu etiketleri
+- **Yöntem notu**: Excel'de ayrı **"Yöntem"** sayfası, PDF'te **"Yöntem ve sınırlar"** bölümü (kaynak, eşleme, kurallar, kapsam)
 - **En çok konuşulan N numara** (varsayılan 5) — arama adedine göre
 - **Gece penceresi** (varsayılan 22:00–07:00) → saatler **kırmızı**
 - **Uzun görüşme eşiği** (varsayılan > 100 sn) → satırlar **sarı**

@@ -239,11 +239,11 @@ body.dark .insight { background: linear-gradient(160deg, #121d2a, #16283a); }
 .hour-axis span { position: absolute; top: 0; transform: translateX(-50%); }
 
 .heat-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.heat { border-collapse: separate; border-spacing: 2px; font-size: .72rem; width: auto; }
-.heat th { background: transparent; color: var(--muted); font-weight: 600; text-align: center; padding: 2px; position: static; }
-.heat th.day { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; min-width: 34px; }
+.heat { border-collapse: separate; border-spacing: 2px; font-size: .72rem; table-layout: fixed; width: auto; }
+.heat th { background: transparent; color: var(--muted); font-weight: 600; text-align: center; padding: 2px; position: static; width: 24px; }
+.heat th.day { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; width: 38px; }
 .heat td { padding: 0; border: 0; }
-.heat td.hc { width: 22px; height: 22px; border-radius: 4px; text-align: center; vertical-align: middle; background: rgba(46, 108, 164, var(--a, 0)); }
+.heat td.hc { width: 24px; height: 24px; border-radius: 4px; text-align: center; vertical-align: middle; background: rgba(46, 108, 164, var(--a, 0)); }
 .heat td.hc.zero { background: #f1f5fb; }
 .heat td.hc:hover { outline: 2px solid var(--brand); }
 body.dark .heat td.hc.zero { background: #1b2a3a; }
@@ -265,3 +265,49 @@ body.dark .verify-banner.warn { background: #2e2410; border-color: #6b5320; colo
 .vtable-wrap tbody tr.vt-pad { height: auto; }
 .vtable-wrap td { height: 30px; padding: 4px 9px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
 .vtable-note { font-size: .78rem; color: var(--muted); margin-top: 6px; }
+
+/* ---- erişilebilirlik ---- */
+.skip-link {
+  position: absolute; left: -9999px; top: 0; z-index: 2000;
+  background: var(--brand); color: #fff; padding: 10px 16px; border-radius: 0 0 10px 0; font-weight: 700;
+}
+.skip-link:focus { left: 0; }
+:focus-visible { outline: 3px solid #7fb2e0; outline-offset: 2px; }
+.tab-btn:focus-visible { outline-offset: 1px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---- adım göstergesi ---- */
+.steps { margin: 0 0 14px; }
+.steps ol { list-style: none; display: flex; gap: 8px; flex-wrap: wrap; margin: 0; padding: 0; }
+.steps .step {
+  display: flex; align-items: center; gap: 8px; font-size: .86rem; color: var(--muted);
+  background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px 6px 8px;
+}
+.steps .step .n {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  border-radius: 50%; background: #e8eef7; color: var(--brand); font-weight: 700; font-size: .78rem;
+}
+.steps .step.active { color: var(--brand); border-color: var(--brand-2); font-weight: 700; }
+.steps .step.active .n { background: var(--brand); color: #fff; }
+.steps .step.done .n { background: var(--ok); color: #fff; font-size: 0; }
+.steps .step.done .n::after { content: "✓"; font-size: .8rem; }
+body.dark .steps .step { background: #121a24; }
+body.dark .steps .step .n { background: #1b2a3a; }
+
+/* ---- hızlı dönem seçimi ---- */
+.range-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; font-size: .84rem; color: var(--muted); }
+.range-bar .chip {
+  background: var(--card); border: 1px solid var(--line); color: var(--brand);
+  border-radius: 999px; padding: 6px 12px; font-size: .82rem; font-weight: 600;
+}
+.range-bar .chip:hover { border-color: var(--brand-2); }
+.range-bar .chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+.range-bar .range-label { margin-left: auto; }
+body.dark .range-bar .chip { background: #121a24; }
+
+@media (max-width: 560px) {
+  .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 8px; }
+  .tab-btn { white-space: nowrap; }
+  .steps .step { font-size: .78rem; padding: 5px 10px 5px 6px; }
+  .range-bar .range-label { margin-left: 0; width: 100%; }
+}
