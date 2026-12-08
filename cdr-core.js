@@ -281,6 +281,10 @@
     else if (digits === "02") { kind = "call"; dir = "in"; }
     else if (digits === "31") { kind = "sms"; dir = "out"; }
     else if (digits === "32") { kind = "sms"; dir = "in"; }
+    // Operatör TİP kodları: SMS/MMS (80/90 SMS, 50-55 MMS, 81 uygulama mesajı vb.)
+    else if (["50", "51", "52", "53", "54", "55", "80", "81", "86", "90", "95", "96", "120", "136", "138"].indexOf(digits) >= 0) {
+      kind = "sms";
+    }
     return { kind, dir };
   }
 

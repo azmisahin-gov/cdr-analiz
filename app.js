@@ -94,12 +94,14 @@
   }
 
   // Dijital PDF'ten satır/hücre çıkarımı (pdf.js). Taranmış PDF'te metin katmanı olmaz.
+  // Boş kolonlar (ör. YÖNLENDİRME) satırları kaydırmasın diye hücreler x-koordinatına
+  // göre başlık kolonlarına hizalanır.
   async function extractPdfRows(buf) {
     const pdfjsLib = window.pdfjsLib;
     if (!pdfjsLib) throw new Error("PDF okuyucu yüklenemedi");
     pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.js";
     const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
-    const allRows = [];
+    const pages = [];
     for (let p = 1; p <= pdf.numPages; p++) {
       const page = await pdf.getPage(p);
       const tc = await page.getTextContent();
@@ -110,27 +112,57 @@
         let key = null;
         for (const k of rowsMap.keys()) { if (Math.abs(k - y) <= 3) { key = k; break; } }
         if (key === null) { key = y; rowsMap.set(key, []); }
-        rowsMap.get(key).push({ x: it.transform[4], w: it.width || 0, s: it.str });
+        rowsMap.get(key).push({ x0: it.transform[4], x1: it.transform[4] + (it.width || 0), s: it.str });
       });
       const ys = Array.from(rowsMap.keys()).sort((a, b) => b - a);
-      ys.forEach((y) => {
-        const arr = rowsMap.get(y).sort((a, b) => a.x - b.x);
+      const lines = ys.map((y) => {
+        const arr = rowsMap.get(y).sort((a, b) => a.x0 - b.x0);
         const cells = [];
-        let cur = "", prevEnd = null;
+        let cur = null;
         arr.forEach((it) => {
-          if (prevEnd != null) {
-            const gap = it.x - prevEnd;
-            if (gap > 8) { if (cur.trim()) cells.push(cur.trim()); cur = it.s; }
-            else cur += " " + it.s;
-          } else cur = it.s;
-          prevEnd = it.x + it.w;
+          if (cur && it.x0 - cur.x1 <= 8) { cur.s += " " + it.s; cur.x1 = it.x1; }
+          else { if (cur) cells.push(cur); cur = { x0: it.x0, x1: it.x1, s: it.s }; }
         });
-        if (cur.trim()) cells.push(cur.trim());
-        if (cells.length) allRows.push(cells);
+        if (cur) cells.push(cur);
+        return { y, cells };
       });
-      allRows.push([]);
+      pages.push(lines);
     }
-    return allRows;
+
+    // En çok alan eşleşen satırı başlık kabul et
+    let header = null, bestCnt = 0;
+    pages.forEach((lines) => lines.forEach((line) => {
+      const m = CDRCore.autoMap(line.cells.map((c) => c.s));
+      const cnt = Object.keys(m).filter((k) => m[k] != null).length;
+      if (cnt > bestCnt) { bestCnt = cnt; header = line; }
+    }));
+
+    const alignRow = (line, bins) => {
+      const row = new Array(bins.length).fill("");
+      line.cells.forEach((c) => {
+        let bi = -1, bd = 1e9;
+        bins.forEach((b, i) => { const d = Math.abs(b - c.x0); if (d < bd) { bd = d; bi = i; } });
+        if (bi >= 0 && bd <= 30) row[bi] = row[bi] ? row[bi] + " " + c.s : c.s;
+      });
+      return row;
+    };
+
+    if (header && bestCnt >= 2) {
+      const bins = header.cells.map((c) => c.x0);
+      const out = [header.cells.map((c) => c.s)];
+      const dateRe = /(\d{1,2}[./]\d{1,2}[./]\d{2,4})|(\d{4}-\d{1,2}-\d{1,2})/;
+      pages.forEach((lines) => lines.forEach((line) => {
+        if (line === header) return;
+        const aligned = alignRow(line, bins);
+        if (dateRe.test(aligned.join(" "))) out.push(aligned);
+      }));
+      return out;
+    }
+
+    // Başlık bulunamazsa: sıralı hücreler
+    const out = [];
+    pages.forEach((lines) => lines.forEach((line) => { if (line.cells.length) out.push(line.cells.map((c) => c.s)); }));
+    return out;
   }
 
   async function handlePdf(buf, name) {
