@@ -1,6 +1,14 @@
 /*
- * CDR Core — saf analiz mantığı (tarayıcı + Node uyumlu).
- * Hiçbir ağ isteği yapmaz; tüm işlem yerelde.
+ * CDR / HTS Core v2 — evrensel operatör formatı okuyucu ve analiz motoru.
+ * Tarayıcı + Node uyumlu; ağ isteği yoktur.
+ *
+ * Tasarım: operatörler farklı sütun adları/tarih formatları/kodlar kullanır
+ * (Turkcell, Vodafone, Türk Telekom, BTK...). Bu modül:
+ *  - geniş sütun adı sözlüğüyle otomatik eşleme yapar,
+ *  - tarih+saat ayrı veya birleşik, farklı biçimleri okur,
+ *  - süreyi sn / mm:ss / hh:mm:ss olarak çözer,
+ *  - MOC/MTC/SMS-MO/SMS-MT/GPRS/01/02/31/32 gibi tür-yön kodlarını yorumlar,
+ *  - "karşı taraf"ı (görüşülen numara) yön ve sabit hat üzerinden türetir.
  */
 (function (root, factory) {
   const api = factory();
@@ -12,119 +20,230 @@
   const TRMAP = { "İ": "I", "ı": "i", "Ş": "S", "ş": "s", "Ğ": "G", "ğ": "g", "Ü": "U", "ü": "u", "Ö": "O", "ö": "o", "Ç": "C", "ç": "c" };
 
   function normalizeText(s) {
-    return String(s == null ? "" : s).replace(/[İıŞşĞğÜüÖöÇç]/g, (m) => TRMAP[m]).toLowerCase().trim();
+    return String(s == null ? "" : s)
+      .replace(/[İıŞşĞğÜüÖöÇç]/g, (m) => TRMAP[m])
+      .toLowerCase()
+      .replace(/[\r\n\t]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
-  const DEFAULTS = { topN: 5, nightStart: "22:00", nightEnd: "07:00", longSeconds: 100, includeSms: false, onlyHighlighted: true };
+  function normNumber(v) {
+    const d = String(v == null ? "" : v).replace(/\D/g, "");
+    if (!d) return "";
+    return d.length > 10 ? d.slice(-10) : d;
+  }
 
-  const COLS = ["Sıra", "Tip", "Arayan", "Aranan", "Tarih", "Saat", "Süre(sn)", "Aralık", "Gece?", "Uzun?"];
-
-  const WANT = {
-    sira: ["sira", "no", "#", "s.no", "sira no"],
-    tip: ["tip", "tur", "tür", "type"],
-    arayan: ["arayan", "calling", "caller", "arayan no"],
-    aranan: ["aranan", "called", "callee", "aranan no"],
-    tarih: ["tarih", "tarih-zaman", "tarih zaman", "zaman", "tarih/zaman", "tarihsaat", "tarih saat", "date", "datetime"],
-    sure: ["sure", "süre", "sure(sn)", "süre(sn)", "sure sn", "süre sn", "duration", "sn", "saniye"],
+  const DEFAULTS = {
+    topN: 5,
+    nightStart: "22:00",
+    nightEnd: "07:00",
+    longSeconds: 100,
+    includeSms: false,
+    onlyHighlighted: true,
   };
 
-  function matchField(cellNorm, aliases) {
+  // Görüntülenecek/aktarılacak sütunlar
+  const DISPLAY_COLS = ["Sıra", "Tip", "Yön", "Arayan", "Aranan", "Karşı", "Tarih", "Saat", "Süre(sn)", "Aralık", "Gece?", "Uzun?", "Baz", "Hücre", "IMEI"];
+
+  const FIELD_ORDER = ["seq", "datetime", "date", "time", "duration", "contact", "caller", "called", "type", "base", "cell", "lac", "imei", "imsi", "ip"];
+
+  const FIELD_LABELS = {
+    seq: "Sıra / No",
+    datetime: "Tarih-Saat (tek sütun)",
+    date: "Tarih",
+    time: "Saat",
+    duration: "Süre",
+    contact: "Karşı taraf (görüşülen)",
+    caller: "Arayan / Hat (MSISDN)",
+    called: "Aranan / Hedef",
+    type: "Tür / Yön (MOC, MTC, SMS...)",
+    base: "Baz istasyonu",
+    cell: "Hücre / Cell ID",
+    lac: "LAC",
+    imei: "IMEI",
+    imsi: "IMSI",
+    ip: "IP adresi",
+  };
+
+  const ALIASES = {
+    seq: ["sira", "sıra", "no", "#", "s no", "sira no", "sıra no", "row", "id", "kayit no", "kayıt no"],
+    datetime: ["tarih-zaman", "tarih zaman", "tarihsaat", "tarih saat", "tarih ve saat", "tarihve saat", "datetime", "date time", "islem zamani", "işlem zamanı", "zaman", "tarih/saat", "tarih-saat"],
+    date: ["tarih", "date", "gun", "gün", "islem tarihi", "işlem tarihi", "kayit tarihi", "kayıt tarihi"],
+    time: ["saat", "time", "saat bilgisi", "zaman saat"],
+    duration: ["sure", "süre", "sure(sn)", "süre(sn)", "sure sn", "süre sn", "sure (sn)", "süre (sn)", "duration", "saniye", "sec", "sn", "konusma suresi", "konuşma süresi", "cagri suresi", "çağrı süresi"],
+    contact: ["karsi hat", "karşı hat", "karsi taraf", "karşı taraf", "karsi numara", "karşı numara", "diger numara", "diğer numara", "other", "other party", "contact", "hedef numara", "hedef no", "karsi no", "karşı no", "b numara", "b-no"],
+    caller: ["arayan", "arayan no", "arayan numara", "calling", "caller", "caller number", "msisdn", "hat no", "hat numarasi", "hat numarası", "numara", "kaynak", "source", "a numara", "a-no", "abone no", "abone numarasi", "abone numarası"],
+    called: ["aranan", "aranan no", "aranan numara", "called", "callee", "destination", "hedef", "b numara", "b-no", "hedef no"],
+    type: ["tip", "tur", "tür", "type", "call type", "cagri tipi", "çağrı tipi", "islem tipi", "işlem tipi", "servis tipi", "yon", "yön", "yonu", "yönü", "direction", "baglanti tipi", "bağlantı tipi", "arama yonu", "arama yönü", "kayit tipi", "kayıt tipi"],
+    base: ["baz istasyonu", "baz istasyon", "baz", "base station", "base", "site", "lokasyon", "baz_id", "baz id"],
+    cell: ["hucre id", "hücre id", "hucre", "hücre", "cell id", "cellid", "cid", "ci", "cell"],
+    lac: ["lac", "lac id", "location area code"],
+    imei: ["imei", "imei no", "cihaz", "device"],
+    imsi: ["imsi", "imsi no"],
+    ip: ["ip", "ip adresi", "ip adres", "ip address"],
+  };
+
+  function aliasScore(cell, aliases) {
+    let score = 0;
     for (const a of aliases) {
-      if (cellNorm === a) return true;
+      if (cell === a) return 3;
+      if (a.length >= 3 && cell.startsWith(a)) score = Math.max(score, 2);
+      if (a.length >= 4 && cell.indexOf(a) >= 0) score = Math.max(score, 1);
     }
-    for (const a of aliases) {
-      if (a.length >= 3 && cellNorm.startsWith(a)) return true;
-    }
-    return false;
+    return score;
   }
 
-  function detectHeader(rows) {
-    const limit = Math.min(40, rows.length);
+  function autoMap(headers) {
+    const cells = (headers || []).map(normalizeText);
+    const used = new Set();
+    const mapping = {};
+    FIELD_ORDER.forEach((field) => {
+      let best = null, bestScore = 0;
+      for (let i = 0; i < cells.length; i++) {
+        if (used.has(i) || !cells[i]) continue;
+        const sc = aliasScore(cells[i], ALIASES[field]);
+        if (sc > bestScore) { bestScore = sc; best = i; }
+      }
+      if (best != null && bestScore > 0) { mapping[field] = best; used.add(best); }
+      else mapping[field] = null;
+    });
+    return mapping;
+  }
+
+  function isMappingComplete(mapping) {
+    if (!mapping) return false;
+    const hasDate = mapping.datetime != null || mapping.date != null;
+    return hasDate && mapping.duration != null &&
+      (mapping.contact != null || mapping.caller != null || mapping.called != null);
+  }
+
+  function headerScore(cells) {
+    let score = 0;
+    const norm = cells.map(normalizeText);
+    FIELD_ORDER.forEach((field) => {
+      for (const c of norm) {
+        if (c && aliasScore(c, ALIASES[field]) > 0) { score += 1; break; }
+      }
+    });
+    return score;
+  }
+
+  function findHeaderIndex(rows) {
+    const limit = Math.min(60, rows.length);
+    let best = -1, bestScore = 0;
     for (let i = 0; i < limit; i++) {
-      const cells = (rows[i] || []).map(normalizeText);
-      const cols = {};
-      for (const key of Object.keys(WANT)) {
-        for (let j = 0; j < cells.length; j++) {
-          if (cells[j] && matchField(cells[j], WANT[key])) { cols[key] = j; break; }
-        }
-      }
-      if (cols.aranan != null && cols.tarih != null && cols.sure != null) {
-        return { hi: i, cols };
-      }
+      const sc = headerScore(rows[i] || []);
+      if (sc > bestScore) { bestScore = sc; best = i; }
     }
-    return { hi: null, cols: null };
+    if (best >= 0 && bestScore >= 2) return best;
+    // Başlık bulunamadıysa: en az 3 dolu hücresi olan ilk satır
+    for (let i = 0; i < limit; i++) {
+      const filled = (rows[i] || []).filter((c) => c != null && c !== "").length;
+      if (filled >= 3) return i;
+    }
+    return 0;
   }
 
-  function parseWorkbook(arrayBuffer, XLSX, sourceName) {
+  function readGrids(arrayBuffer, XLSX, sourceName) {
     const wb = XLSX.read(arrayBuffer, { type: "array", cellDates: true });
-    const records = [];
+    const grids = [];
     wb.SheetNames.forEach((name) => {
       const sheet = wb.Sheets[name];
       if (!sheet) return;
       const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null, blankrows: false });
       if (!rows.length) return;
-      const { hi, cols } = detectHeader(rows);
-      if (hi == null) return;
-      for (let i = hi + 1; i < rows.length; i++) {
-        const row = rows[i];
-        if (!row) continue;
-        const tarihRaw = cols.tarih != null ? row[cols.tarih] : null;
-        if (tarihRaw == null || tarihRaw === "") continue;
-        records.push({
-          sira: cols.sira != null ? row[cols.sira] : records.length + 1,
-          tip: cols.tip != null ? row[cols.tip] : "",
-          arayan: cols.arayan != null ? row[cols.arayan] : "",
-          aranan: cols.aranan != null ? row[cols.aranan] : "",
-          tarihRaw,
-          sure: cols.sure != null ? row[cols.sure] : 0,
-          source: sourceName ? sourceName + ":" + name : name,
-        });
-      }
+      const hi = findHeaderIndex(rows);
+      const headers = (rows[hi] || []).map((v) => (v == null ? "" : String(v)));
+      const data = rows.slice(hi + 1).filter((r) => r && r.some((c) => c != null && c !== ""));
+      if (!data.length) return;
+      grids.push({ name: sourceName ? sourceName + ":" + name : name, sheetName: name, headers, rows: data, headerIndex: hi });
     });
-    return records;
+    return grids;
   }
 
-  function parseDateTime(v) {
-    if (v == null || v === "") return null;
-    if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
-    if (typeof v === "number") return excelSerialToDate(v);
-    const s = String(v).trim();
-    let m = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
-    if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
-    m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-    if (m) { let y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)); }
-    m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
-    if (m) { let y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1]); }
-    const d = new Date(s);
-    return isNaN(d.getTime()) ? null : d;
-  }
-
+  // ---- tarih / saat / süre ----
   function excelSerialToDate(n) {
     const days = Math.floor(n);
     const secs = Math.round((n - days) * 86400);
     const base = new Date(Date.UTC(1899, 11, 30));
     base.setUTCDate(base.getUTCDate() + days);
-    return new Date(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), 0, 0, 0);
+    return new Date(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), 0, 0, secs);
   }
 
-  function parseSeconds(v) {
+  function parseDateTimeString(s) {
+    let m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+    m = s.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{2,4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m) { let y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)); }
+    m = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (m) return null; // yalnızca saat -> tarih yok
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function parseTimeToHMS(t) {
+    if (t == null || t === "") return null;
+    if (t instanceof Date) return { h: t.getHours(), m: t.getMinutes(), s: t.getSeconds() };
+    if (typeof t === "number") {
+      if (t >= 0 && t < 1) { const secs = Math.round(t * 86400); return { h: Math.floor(secs / 3600) % 24, m: Math.floor(secs / 60) % 60, s: secs % 60 }; }
+      const secs = Math.round(t) % 86400;
+      return { h: Math.floor(secs / 3600), m: Math.floor(secs / 60) % 60, s: secs % 60 };
+    }
+    const s = String(t).trim();
+    let m = s.match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?/);
+    if (m) return { h: +m[1], m: +m[2], s: +(m[3] || 0) };
+    return null;
+  }
+
+  function parseDateTimeSmart(d, t) {
+    if (d == null || d === "") return null;
+    let base = null;
+    if (d instanceof Date) base = new Date(d.getTime());
+    else if (typeof d === "number") base = excelSerialToDate(d);
+    else {
+      const s = String(d).trim();
+      base = parseDateTimeString(s);
+    }
+    if (!base || isNaN(base.getTime())) return null;
+    if (t != null && t !== "") {
+      const tt = parseTimeToHMS(t);
+      if (tt) base = new Date(base.getFullYear(), base.getMonth(), base.getDate(), tt.h, tt.m, tt.s);
+    }
+    return base;
+  }
+
+  function parseDuration(v) {
     if (v == null || v === "") return 0;
     if (typeof v === "number") return Math.max(0, Math.round(v));
-    const n = parseFloat(String(v).replace(",", ".").trim());
+    const s = String(v).trim().replace(",", ".");
+    if (s.indexOf(":") >= 0) {
+      const parts = s.split(":").map((x) => parseFloat(x));
+      if (parts.length === 3) return Math.max(0, Math.round(parts[0] * 3600 + parts[1] * 60 + parts[2]));
+      if (parts.length === 2) return Math.max(0, Math.round(parts[0] * 60 + parts[1]));
+    }
+    const n = parseFloat(s);
     return isNaN(n) ? 0 : Math.max(0, Math.round(n));
   }
 
-  function normalizeTip(v) {
-    const s = String(v == null ? "" : v).trim();
-    if (s === "") return "";
-    if (/^\d+$/.test(s)) return s.padStart(2, "0");
-    return s;
-  }
+  function classifyType(raw) {
+    const s = normalizeText(raw).replace(/[_\-./]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!s) return { kind: "call", dir: "unknown" };
+    const tokens = s.split(" ");
+    const tok = (w) => tokens.indexOf(w) >= 0;
+    let kind = "call", dir = "unknown";
+    if (s.indexOf("sms") >= 0 || s.indexOf("mesaj") >= 0) kind = "sms";
+    else if (s.indexOf("gprs") >= 0 || s.indexOf("data") >= 0 || s.indexOf("veri") >= 0 || s.indexOf("internet") >= 0 || s.indexOf("wap") >= 0) kind = "data";
 
-  function normNumber(v) {
-    const d = String(v == null ? "" : v).replace(/\D/g, "");
-    if (!d) return String(v == null ? "" : v).trim();
-    return d.length > 10 ? d.slice(-10) : d;
+    if (s.indexOf("moc") >= 0 || tok("mo") || tok("out") || s.indexOf("giden") >= 0 || s.indexOf("cikis") >= 0) dir = "out";
+    else if (s.indexOf("mtc") >= 0 || tok("mt") || tok("in") || s.indexOf("gelen") >= 0 || s.indexOf("giris") >= 0) dir = "in";
+
+    const digits = s.replace(/[^0-9]/g, "");
+    if (digits === "01") { kind = "call"; dir = "out"; }
+    else if (digits === "02") { kind = "call"; dir = "in"; }
+    else if (digits === "31") { kind = "sms"; dir = "out"; }
+    else if (digits === "32") { kind = "sms"; dir = "in"; }
+    return { kind, dir };
   }
 
   function parseHM(s) {
@@ -137,16 +256,39 @@
     return ns > ne ? (minutes >= ns || minutes < ne) : (minutes >= ns && minutes < ne);
   }
 
-  function analyze(records, opts) {
+  function buildRecords(grid, mapping, opts) {
     opts = Object.assign({}, DEFAULTS, opts || {});
     const ns = parseHM(opts.nightStart);
     const ne = parseHM(opts.nightEnd);
-    const prepared = [];
-    records.forEach((r) => {
-      const dt = parseDateTime(r.tarihRaw);
-      if (!dt) return;
-      const sure = parseSeconds(r.sure);
-      const tip = normalizeTip(r.tip);
+    const rows = grid.rows || [];
+    const get = (r, k) => (mapping[k] != null ? r[mapping[k]] : null);
+
+    // Sabit hat (own) tespiti: her satırda tekrar eden numara
+    const freq = new Map();
+    const bump = (v) => { const n = normNumber(v); if (!n) return; freq.set(n, (freq.get(n) || 0) + 1); };
+    rows.forEach((r) => { bump(get(r, "caller")); bump(get(r, "called")); });
+    let own = null, best = 0;
+    freq.forEach((c, k) => { if (c > best) { best = c; own = k; } });
+    if (best < 2) own = null;
+
+    const records = [];
+    let skipped = 0;
+    rows.forEach((r, idx) => {
+      const dRaw = get(r, "datetime");
+      const dt = parseDateTimeSmart(dRaw != null ? dRaw : get(r, "date"), dRaw != null ? null : get(r, "time"));
+      if (!dt) { skipped++; return; }
+      const sure = parseDuration(get(r, "duration"));
+      const ct = classifyType(get(r, "type"));
+      const caller = get(r, "caller");
+      const called = get(r, "called");
+      let contact = get(r, "contact");
+      if (contact == null || contact === "") {
+        const cn = normNumber(caller), dn = normNumber(called);
+        if (own && cn === own && dn && dn !== own) contact = called;
+        else if (own && dn === own && cn && cn !== own) contact = caller;
+        else if (ct.dir === "in") contact = caller || called;
+        else contact = called || caller;
+      }
       const startMin = dt.getHours() * 60 + dt.getMinutes();
       const night = isNightMin(startMin, ns, ne);
       const long = sure > opts.longSeconds;
@@ -154,16 +296,26 @@
       const endMin = end.getHours() * 60 + end.getMinutes();
       const endNight = isNightMin(endMin, ns, ne);
       const crossDay = end.getFullYear() !== dt.getFullYear() || end.getMonth() !== dt.getMonth() || end.getDate() !== dt.getDate();
-      prepared.push({
-        sira: r.sira, tip, arayan: r.arayan, aranan: r.aranan,
+      records.push({
+        sira: mapping.seq != null ? get(r, "seq") : idx + 1,
+        kind: ct.kind, dir: ct.dir,
+        arayan: caller, aranan: called, contact: contact == null ? "" : contact,
+        numKey: normNumber(contact),
         dt, end, sure, night, long, endNight, crossDay,
-        numKey: normNumber(r.aranan), source: r.source,
+        base: get(r, "base"), cell: get(r, "cell"), imei: get(r, "imei"), imsi: get(r, "imsi"), lac: get(r, "lac"), ip: get(r, "ip"),
+        source: grid.name,
       });
     });
-    prepared.sort((a, b) => a.dt - b.dt);
+    records.sort((a, b) => a.dt - b.dt);
+    return { records, own, skipped };
+  }
 
-    const isCall = (r) => r.tip === "01";
-    const rankSource = opts.includeSms ? prepared : prepared.filter(isCall);
+  function analyze(records, opts) {
+    opts = Object.assign({}, DEFAULTS, opts || {});
+    const isCall = (r) => r.kind === "call";
+    const isComm = (r) => r.kind === "call" || (opts.includeSms && r.kind === "sms");
+    const rankSource = records.filter((r) => isComm(r) && r.numKey);
+
     const groups = new Map();
     rankSource.forEach((r) => {
       if (!groups.has(r.numKey)) groups.set(r.numKey, { key: r.numKey, count: 0, totalSec: 0, night: 0, long: 0, first: r.dt, last: r.dt });
@@ -181,40 +333,23 @@
 
     const topKeys = tops.map((t) => t.key);
     const topSet = new Set(topKeys);
-    const other = prepared.filter((r) => r.night && !topSet.has(r.numKey));
+    const other = rankSource.filter((r) => r.night && !topSet.has(r.numKey));
 
     const stats = {
-      total: prepared.length,
-      calls: prepared.filter(isCall).length,
-      sms: prepared.filter((r) => r.tip === "31").length,
-      night: prepared.filter((r) => r.night).length,
-      long: prepared.filter((r) => r.long).length,
+      total: records.length,
+      calls: records.filter(isCall).length,
+      sms: records.filter((r) => r.kind === "sms").length,
+      data: records.filter((r) => r.kind === "data").length,
+      night: records.filter((r) => r.night).length,
+      long: records.filter((r) => r.long).length,
     };
-
-    return { records: prepared, tops, topKeys, other, stats, opts };
+    return { records, tops, topKeys, other, stats, opts };
   }
 
-  // ---- biçimlendirme yardımcıları
-  function p2(n) { return String(n).padStart(2, "0"); }
-  function fmtDate(d) { return p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear(); }
-  function fmtTime(d) { return p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds()); }
-  function tipLabel(t) { return t === "01" ? "Arama" : t === "31" ? "SMS" : t; }
-
-  function rangeNote(r) {
-    const a = fmtTime(r.dt);
-    const b = fmtTime(r.end);
-    let note = "";
-    if (r.crossDay) note = " (+1 gün)";
-    else if (r.night && !r.endNight) note = " (" + b.slice(0, 5) + "'a kadar)";
-    return a + "-" + b + note;
-  }
-
-  // Yalnızca "işaretli" (gece veya uzun) satırlar — beyaz satırları listeden çıkarır.
   function visibleRecords(recs, onlyHighlighted) {
     return onlyHighlighted ? recs.filter((r) => r.night || r.long) : recs;
   }
 
-  // Kayıtları numaraya göre gruplar (arama adedine göre azalan).
   function groupByNumber(recs) {
     const m = new Map();
     recs.forEach((r) => {
@@ -231,17 +366,42 @@
     return Array.from(m.values()).sort((a, b) => (b.count - a.count) || (b.totalSec - a.totalSec));
   }
 
+  // ---- biçimlendirme ----
+  function p2(n) { return String(n).padStart(2, "0"); }
+  function fmtDate(d) { return p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear(); }
+  function fmtTime(d) { return p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds()); }
+  function kindLabel(k) { return k === "call" ? "Arama" : k === "sms" ? "SMS" : k === "data" ? "Veri" : "Diğer"; }
+  function dirLabel(d) { return d === "out" ? "Giden" : d === "in" ? "Gelen" : ""; }
+
+  function rangeNote(r) {
+    const a = fmtTime(r.dt);
+    const b = fmtTime(r.end);
+    let note = "";
+    if (r.crossDay) note = " (+1 gün)";
+    else if (r.night && !r.endNight) note = " (" + b.slice(0, 5) + "'a kadar)";
+    return a + "-" + b + note;
+  }
+
+  function rowValues(rec) {
+    return [
+      rec.sira, kindLabel(rec.kind), dirLabel(rec.dir), rec.arayan == null ? "" : rec.arayan, rec.aranan == null ? "" : rec.aranan, rec.contact,
+      fmtDate(rec.dt), fmtTime(rec.dt), rec.sure, rangeNote(rec),
+      rec.night ? "Evet" : "", rec.long ? "Evet" : "",
+      rec.base == null ? "" : rec.base, rec.cell == null ? "" : rec.cell, rec.imei == null ? "" : rec.imei,
+    ];
+  }
+
   function reportText(analysis) {
     const { records, tops, other, stats, opts } = analysis;
     const L = [];
     L.push("DÖKÜM RAPORU");
     L.push("=".repeat(60));
     L.push("Kural: Gece = " + opts.nightStart + "-" + opts.nightEnd + " (saat KIRMIZI). Uzun = süre > " + opts.longSeconds + " sn (SARI).");
-    L.push("Toplam kayıt: " + stats.total + " | Arama: " + stats.calls + " | SMS: " + stats.sms);
+    L.push("Toplam kayıt: " + stats.total + " | Arama: " + stats.calls + " | SMS: " + stats.sms + " | Veri: " + stats.data);
     L.push("");
-    L.push("1) EN ÇOK KONUŞULAN " + tops.length + " NUMARA");
+    L.push("1) EN ÇOK KONUŞULAN " + tops.length + " NUMARA (karşı taraf)");
     tops.forEach((t, i) => {
-      L.push("   " + (i + 1) + ". " + t.key + " — " + t.count + " arama, toplam " + t.totalSec + " sn, gece " + t.night + ", uzun " + t.long + ", ilk " + fmtDate(t.first) + " " + fmtTime(t.first).slice(0, 5) + ", son " + fmtDate(t.last) + " " + fmtTime(t.last).slice(0, 5));
+      L.push("   " + (i + 1) + ". " + t.key + " — " + t.count + " kayıt, toplam " + t.totalSec + " sn, gece " + t.night + ", uzun " + t.long + ", ilk " + fmtDate(t.first) + " " + fmtTime(t.first).slice(0, 5) + ", son " + fmtDate(t.last) + " " + fmtTime(t.last).slice(0, 5));
     });
     L.push("");
     L.push("2) NUMARA BAZINDA GÖRÜŞME DÖKÜMÜ" + (opts.onlyHighlighted ? " (yalnızca gece/uzun satırlar)" : ""));
@@ -249,17 +409,13 @@
       const sub = records.filter((r) => r.numKey === key);
       const shown = visibleRecords(sub, opts.onlyHighlighted);
       L.push("");
-      L.push("   [" + (i + 1) + "] " + key + " — " + shown.length + " kayıt" +
-        (opts.onlyHighlighted && shown.length !== sub.length ? " (toplam " + sub.length + ")" : ""));
-      if (!shown.length) {
-        L.push("      İşaretli (gece/uzun) kayıt yok.");
-        return;
-      }
+      L.push("   [" + (i + 1) + "] " + key + " — " + shown.length + " kayıt" + (opts.onlyHighlighted && shown.length !== sub.length ? " (toplam " + sub.length + ")" : ""));
+      if (!shown.length) { L.push("      İşaretli (gece/uzun) kayıt yok."); return; }
       shown.forEach((r) => {
         const flags = [];
         if (r.night) flags.push("GECE");
         if (r.long) flags.push(">" + opts.longSeconds + "s");
-        L.push("      " + fmtDate(r.dt) + "  " + rangeNote(r) + "  " + r.sure + " sn  " + (flags.length ? "[" + flags.join(",") + "]" : ""));
+        L.push("      " + fmtDate(r.dt) + "  " + rangeNote(r) + "  " + r.sure + " sn  " + dirLabel(r.dir) + "  " + (flags.length ? "[" + flags.join(",") + "]" : ""));
       });
     });
     L.push("");
@@ -268,9 +424,7 @@
       groupByNumber(other).forEach((g, gi) => {
         L.push("");
         L.push("   [" + (gi + 1) + "] " + g.key + " — " + g.count + " gece görüşmesi, toplam " + g.totalSec + " sn");
-        g.records.forEach((r) => {
-          L.push("      " + fmtDate(r.dt) + "  " + rangeNote(r) + "  " + r.sure + " sn");
-        });
+        g.records.forEach((r) => { L.push("      " + fmtDate(r.dt) + "  " + rangeNote(r) + "  " + r.sure + " sn"); });
       });
     } else {
       L.push("      Kayıt yok.");
@@ -281,7 +435,7 @@
     return L.join("\n");
   }
 
-  // ---- Excel (ExcelJS) üretimi
+  // ---- Excel ----
   const THIN = { style: "thin", color: { argb: "FFBFBFBF" } };
   const BORDER = { left: THIN, right: THIN, top: THIN, bottom: THIN };
 
@@ -294,37 +448,20 @@
     });
   }
 
-  function addRecordsSheet(wb, name, recs, title, opts) {
-    const ws = wb.addWorksheet(name);
-    let r = 1;
-    if (title) {
-      const tr = ws.getRow(r++);
-      tr.getCell(1).value = title;
-      tr.getCell(1).font = { bold: true, size: 12 };
-    }
-    const hr = ws.getRow(r++);
-    hr.values = COLS;
-    styleHeader(hr);
+  function appendRows(ws, recs) {
     recs.forEach((rec) => {
-      const row = ws.addRow([
-        rec.sira, tipLabel(rec.tip), rec.arayan, rec.aranan,
-        fmtDate(rec.dt), fmtTime(rec.dt), rec.sure, rangeNote(rec),
-        rec.night ? "Evet" : "", rec.long ? "Evet" : "",
-      ]);
+      const row = ws.addRow(rowValues(rec));
       row.eachCell((c) => { c.border = BORDER; });
-      if (rec.long) {
-        row.eachCell((c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } }; });
-      }
+      if (rec.long) row.eachCell((c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } }; });
       if (rec.night) {
-        const tc = row.getCell(6);
+        const tc = row.getCell(8); // Saat sütunu (1 tabanlı: Sıra,Tip,Yön,Arayan,Aranan,Karşı,Tarih,Saat)
         tc.font = { color: { argb: "FFFF0000" }, bold: true };
         if (!rec.long) tc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFC7CE" } };
       }
     });
-    const widths = [6, 8, 14, 14, 12, 10, 9, 24, 8, 8];
-    widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
-    return ws;
   }
+
+  const REC_WIDTHS = [6, 8, 7, 13, 13, 13, 11, 9, 9, 22, 7, 7, 14, 8, 15];
 
   function buildWorkbook(analysis, ExcelJS, meta) {
     const { records, tops, other, opts } = analysis;
@@ -332,76 +469,57 @@
     wb.creator = "CDR Analiz";
     meta = meta || {};
 
-    const widthsRec = [6, 8, 14, 14, 12, 10, 9, 24, 8, 8];
-    function appendRows(ws, recs) {
-      recs.forEach((rec) => {
-        const row = ws.addRow([rec.sira, tipLabel(rec.tip), rec.arayan, rec.aranan, fmtDate(rec.dt), fmtTime(rec.dt), rec.sure, rangeNote(rec), rec.night ? "Evet" : "", rec.long ? "Evet" : ""]);
-        row.eachCell((c) => { c.border = BORDER; });
-        if (rec.long) row.eachCell((c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } }; });
-        if (rec.night) {
-          const tc = row.getCell(6);
-          tc.font = { color: { argb: "FFFF0000" }, bold: true };
-          if (!rec.long) tc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFC7CE" } };
-        }
-      });
-    }
-
-    // Özet
     const ws = wb.addWorksheet("Özet");
-    ws.getRow(1).getCell(1).value = "CDR ANALİZ ÖZETİ";
+    ws.getRow(1).getCell(1).value = "CDR / HTS ANALİZ ÖZETİ";
     ws.getRow(1).getCell(1).font = { bold: true, size: 14 };
     ws.getRow(2).getCell(1).value = "Kaynak: " + (meta.source || "yerel dosya");
-    ws.getRow(3).getCell(1).value = "Toplam kayıt: " + analysis.stats.total + " | Arama: " + analysis.stats.calls + " | SMS: " + analysis.stats.sms;
+    ws.getRow(3).getCell(1).value = "Toplam kayıt: " + analysis.stats.total + " | Arama: " + analysis.stats.calls + " | SMS: " + analysis.stats.sms + " | Veri: " + analysis.stats.data;
     ws.getRow(4).getCell(1).value = "Renk: KIRMIZI saat = gece (" + opts.nightStart + "-" + opts.nightEnd + ") | SARI satır = süre > " + opts.longSeconds + " sn";
     ws.getRow(5).getCell(1).value = opts.onlyHighlighted ? "Liste: yalnızca gece (kırmızı) veya uzun (sarı) satırlar gösterilir." : "Liste: tüm satırlar gösterilir.";
-    styleHeader(ws.addRow(["#", "Numara", "Arama", "Toplam Sn", "Gece", "Uzun(>" + opts.longSeconds + "s)", "İlk", "Son"]));
+    styleHeader(ws.addRow(["#", "Numara (karşı taraf)", "Kayıt", "Toplam Sn", "Gece", "Uzun(>" + opts.longSeconds + "s)", "İlk", "Son"]));
     tops.forEach((t, i) => {
       const row = ws.addRow([i + 1, t.key, t.count, t.totalSec, t.night, t.long, fmtDate(t.first) + " " + fmtTime(t.first).slice(0, 5), fmtDate(t.last) + " " + fmtTime(t.last).slice(0, 5)]);
       row.eachCell((c) => { c.border = BORDER; });
     });
-    [4, 16, 8, 11, 7, 11, 17, 17].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+    [4, 18, 8, 11, 7, 11, 17, 17].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
 
-    // En çok konuşulan (beyaz satırlar isteğe göre gizlenir)
     const ws2 = wb.addWorksheet("En Çok Konuşulan " + tops.length);
     tops.forEach((t, i) => {
       const sub = records.filter((x) => x.numKey === t.key);
       const shown = visibleRecords(sub, opts.onlyHighlighted);
-      const nCall = sub.filter((x) => x.tip === "01").length;
       ws2.addRow([]);
-      const tr = ws2.addRow([(i + 1) + ") Numara: " + t.key + "  —  " + nCall + " arama, " + shown.length + " işaretli kayıt" +
-        (opts.onlyHighlighted && shown.length !== sub.length ? " (toplam " + sub.length + ")" : "")]);
+      const tr = ws2.addRow([(i + 1) + ") Numara: " + t.key + "  —  " + shown.length + " işaretli kayıt" + (opts.onlyHighlighted && shown.length !== sub.length ? " (toplam " + sub.length + ")" : "")]);
       tr.getCell(1).font = { bold: true, size: 12 };
-      styleHeader(ws2.addRow(COLS));
+      styleHeader(ws2.addRow(DISPLAY_COLS));
       if (!shown.length) ws2.addRow(["İşaretli (gece/uzun) kayıt yok."]);
       else appendRows(ws2, shown);
     });
-    widthsRec.forEach((w, i) => { ws2.getColumn(i + 1).width = w; });
+    REC_WIDTHS.forEach((w, i) => { ws2.getColumn(i + 1).width = w; });
 
-    // Gece-diğer (numaraya göre gruplu)
     const ws3 = wb.addWorksheet("Gece-Diğer Numaralar");
     const groups3 = groupByNumber(other);
     const t3 = ws3.addRow(["Gece (" + opts.nightStart + "-" + opts.nightEnd + ") yapılan, ilk " + tops.length + " dışındaki numaralar — " + other.length + " kayıt, " + groups3.length + " numara"]);
     t3.getCell(1).font = { bold: true, size: 12 };
-    if (!other.length) {
-      ws3.addRow(["Kayıt yok."]);
-    } else {
-      groups3.forEach((g, gi) => {
-        ws3.addRow([]);
-        const gt = ws3.addRow([(gi + 1) + ") Numara: " + g.key + "  —  " + g.count + " gece görüşmesi, toplam " + g.totalSec + " sn"]);
-        gt.getCell(1).font = { bold: true, size: 12 };
-        styleHeader(ws3.addRow(COLS));
-        appendRows(ws3, g.records);
-      });
-    }
-    widthsRec.forEach((w, i) => { ws3.getColumn(i + 1).width = w; });
+    if (!other.length) ws3.addRow(["Kayıt yok."]);
+    else groups3.forEach((g, gi) => {
+      ws3.addRow([]);
+      const gt = ws3.addRow([(gi + 1) + ") Numara: " + g.key + "  —  " + g.count + " gece görüşmesi, toplam " + g.totalSec + " sn"]);
+      gt.getCell(1).font = { bold: true, size: 12 };
+      styleHeader(ws3.addRow(DISPLAY_COLS));
+      appendRows(ws3, g.records);
+    });
+    REC_WIDTHS.forEach((w, i) => { ws3.getColumn(i + 1).width = w; });
 
-    // Tüm kayıtlar (ham veri)
-    addRecordsSheet(wb, "Tüm Kayıtlar", records, "Tüm arama kayıtları (ham) — " + records.length + " kayıt", opts);
+    // Tüm kayıtlar (ham)
+    const ws4 = wb.addWorksheet("Tüm Kayıtlar");
+    const t4 = ws4.addRow(["Tüm kayıtlar (ham) — " + records.length + " kayıt"]);
+    t4.getCell(1).font = { bold: true, size: 12 };
+    styleHeader(ws4.addRow(DISPLAY_COLS));
+    appendRows(ws4, records);
+    REC_WIDTHS.forEach((w, i) => { ws4.getColumn(i + 1).width = w; });
 
-    // Döküm raporu
     const ws5 = wb.addWorksheet("Döküm Raporu");
-    const text = reportText(analysis).split("\n");
-    text.forEach((line, i) => {
+    reportText(analysis).split("\n").forEach((line, i) => {
       const c = ws5.getRow(i + 1).getCell(1);
       c.value = line;
       if (i === 0) c.font = { bold: true, size: 14 };
@@ -412,10 +530,8 @@
   }
 
   function toCSV(analysis) {
-    const rows = [COLS];
-    analysis.records.forEach((rec) => {
-      rows.push([rec.sira, tipLabel(rec.tip), rec.arayan, rec.aranan, fmtDate(rec.dt), fmtTime(rec.dt), rec.sure, rangeNote(rec), rec.night ? "Evet" : "", rec.long ? "Evet" : ""]);
-    });
+    const rows = [DISPLAY_COLS];
+    analysis.records.forEach((rec) => rows.push(rowValues(rec)));
     const esc = (v) => {
       const s = String(v == null ? "" : v);
       return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -439,8 +555,10 @@
   }
 
   return {
-    DEFAULTS, COLS, normalizeText, detectHeader, parseWorkbook, parseDateTime,
-    parseSeconds, normalizeTip, normNumber, analyze, fmtDate, fmtTime, tipLabel,
-    rangeNote, visibleRecords, groupByNumber, reportText, buildWorkbook, toCSV, looksEncrypted,
+    DEFAULTS, DISPLAY_COLS, COLS: DISPLAY_COLS, FIELD_ORDER, FIELD_LABELS, ALIASES,
+    normalizeText, normNumber, autoMap, isMappingComplete, readGrids, buildRecords,
+    parseDateTimeSmart, parseDuration, classifyType, analyze, visibleRecords, groupByNumber,
+    fmtDate, fmtTime, kindLabel, dirLabel, rangeNote, rowValues, reportText, buildWorkbook,
+    toCSV, looksEncrypted,
   };
 });

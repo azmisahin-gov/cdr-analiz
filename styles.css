@@ -146,6 +146,17 @@ footer a { color: var(--brand-2); }
 
 .hidden { display: none !important; }
 
+details {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  background: #fbfcff;
+}
+details summary { cursor: pointer; font-weight: 600; color: var(--brand); }
+details p { margin: 8px 0 0; color: var(--ink); font-size: .9rem; line-height: 1.5; }
+details code { background: #eef2f8; padding: 1px 5px; border-radius: 4px; font-size: .85em; }
+
 .update-toast {
   position: fixed;
   left: 50%;

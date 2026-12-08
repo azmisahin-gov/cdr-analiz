@@ -26,28 +26,37 @@ ve yazılı döküm raporu otomatik oluşsun.
 - **PDF raporu**: Türkçe karakter destekli, renkli tablolar (gece kırmızı, uzun sarı)
 - **Şifreli Excel desteği**: parolayı tarayıcıda girin; dosya cihazdan çıkmadan çözülür
 - **PWA / kurulabilir**: masaüstü veya telefona "uygulama" olarak kurulur, çevrimdışı çalışır
+- **Evrensel operatör formatı**: Turkcell / Vodafone / Türk Telekom / BTK sütun adları ve tarih biçimleri otomatik tanınır
+- **Otomatik + elle sütun eşleme**: tanınmayan sütunları "⚙️ Sütunları düzenle" ile elle eşleyin
+- **Gelen/giden ayrımı**: `MOC/MTC`, `SMS-MO/MT`, `GPRS/veri`, `01/02/31/32` yorumlanır; analiz **karşı taraf** üzerinden yapılır
+- **Baz istasyonu / Hücre / IMEI** sütunları ham kayıtta gösterilir
 - Tüm ayarlar arayüzden değiştirilebilir (N, gece aralığı, eşik, SMS dahil)
 
-## Beklenen sütunlar
+## Operatör formatları ve sütun eşleme
 
-| Sütun | Açıklama |
+Operatörler HTS/CDR verisini farklı biçimlerde verir; uygulama **esnek sütun tanıma** kullanır:
+
+| Alan | Tanınan örnek sütun adları |
 |---|---|
-| Sıra | Kayıt numarası |
-| Tip | `01` = Vodafone çıkışlı arama, `31` = Vodafone çıkışlı SMS |
-| Arayan | Arayan numara |
-| Aranan | Aranan numara |
-| Tarih-zaman | `17/09/2023 11:40:38` (GG/AA/YYYY SS:DD:SS) |
-| Süre | Görüşme süresi (saniye) |
+| Tarih-Saat | `Tarih-zaman`, `Tarih ve Saat`, `datetime` |
+| Tarih / Saat | `Tarih` + `Saat` (ayrı sütunlar da olur) |
+| Süre | `Süre`, `Süre (sn)`, `Duration`, `mm:ss`, `hh:mm:ss` |
+| Arayan / Hat | `Arayan`, `MSISDN`, `Hat No`, `Caller` |
+| Aranan / Karşı | `Aranan`, `Karşı Hat`, `Hedef`, `Called`, `Contact` |
+| Tür / Yön | `Tip`, `Tür`, `Yön`, `MOC`, `MTC`, `SMS-MO`, `GPRS`, `01/02/31/32` |
+| Baz / Hücre / IMEI | `Baz İstasyonu`, `Hücre ID`, `Cell ID`, `IMEI` |
 
-Başlık satırı otomatik bulunur; ilk 40 satır içinde `Aranan`, `Tarih-zaman`, `Süre`
-sütunları aranır. Excel tarih hücreleri de desteklenir.
+Tanınmayan başlıklarda uygulama **Sütunları eşle** ekranını açar; elle seçip **Analiz et**'e basın.
+Tarih+saat **ayrı veya birleşik**, tarih biçimi `GG.AA.YYYY` / `GG/AA/YYYY` / `YYYY-AA-GG` olabilir.
 
 ## Kullanım
 
 1. Sayfayı açın (canlı demo veya `index.html`).
 2. Ayarları girin (N, gece başlangıç/bitiş, uzun eşiği).
 3. `.xlsx`, `.xls` veya `.csv` dosyanızı sürükleyip bırakın — ya da **"Örnek veriyle dene"**.
+   Sütunlar otomatik eşlenir; tanınmazsa **Sütunları eşle** ekranından elle seçip **Analiz et**'e basın.
 4. Sonuçları sekmelerde inceleyin; **Excel Raporu**, **PDF** veya **CSV** indirin.
+   (Gerekirse **⚙️ Sütunları düzenle** ile eşlemeyi değiştirin.)
 
 ### Parola korumalı (şifreli) dosyalar
 

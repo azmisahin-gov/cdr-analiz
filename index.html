@@ -69,8 +69,8 @@
       <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Dosya seç">
         <div class="big">📄</div>
         <p><strong>Dosyayı buraya sürükleyin</strong> veya tıklayıp seçin</p>
-        <p class="hint">Desteklenen: .xlsx, .xls, .csv — Sütunlar: Sıra, Tip, Arayan, Aranan, Tarih-zaman, Süre</p>
-        <p class="hint">Tip 01 = Vodafone çıkışlı arama, Tip 31 = Vodafone çıkışlı SMS</p>
+        <p class="hint">Desteklenen: <b>.xlsx, .xls, .csv</b> · Sütun adları operatöre göre değişebilir, otomatik eşlenir</p>
+        <p class="hint">Turkcell / Vodafone / Türk Telekom · Tarih+saat ayrı veya birleşik · MOC/MTC/SMS/GPRS kodları</p>
       </div>
       <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden">
       <div class="actions">
@@ -92,9 +92,23 @@
       </div>
     </section>
 
+    <section id="mappingCard" class="card hidden">
+      <h2>3) Sütunları eşle</h2>
+      <p class="hint">Sütunlar otomatik bulundu. Yanlış eşleşme varsa düzeltip <strong>Analiz et</strong>'e basın. (Tarih/Saat ve Süre zorunlu; en az bir numara sütunu gerekir.)</p>
+      <div id="sheetSelectWrap" class="hidden" style="margin-bottom:14px">
+        <label for="sheetSelect">Sayfa / dosya</label>
+        <select id="sheetSelect"></select>
+      </div>
+      <div id="mappingGrid" class="grid"></div>
+      <div class="actions">
+        <button id="btnAnalyze" class="btn-primary">▶ Analiz et</button>
+      </div>
+      <div id="mappingMsg"></div>
+    </section>
+
     <section id="results" class="hidden">
       <div class="card">
-        <h2>3) Sonuçlar</h2>
+        <h2>4) Sonuçlar</h2>
         <div class="stat-row" id="stats"></div>
         <div class="legend">
           <span><span class="sw sw-red"></span>Gece görüşmesi (saat kırmızı)</span>
@@ -104,6 +118,7 @@
           <button id="btnExcel" class="btn-primary">⬇️ Excel Raporu indir (.xlsx)</button>
           <button id="btnPdf" class="btn-ghost">📄 PDF indir</button>
           <button id="btnCsv" class="btn-ghost">⬇️ CSV indir</button>
+          <button id="btnRemap" class="btn-ghost hidden">⚙️ Sütunları düzenle</button>
         </div>
       </div>
 
@@ -121,6 +136,63 @@
         <div id="panel-all" class="panel hidden"></div>
         <div id="panel-report" class="panel hidden"></div>
       </div>
+    </section>
+
+    <section class="card">
+      <h2>Yardım &amp; Operatör Formatları</h2>
+
+      <details>
+        <summary>Hangi dosyaları destekliyor?</summary>
+        <p>Excel (<b>.xls / .xlsx</b>) ve <b>CSV</b>. Şifreli Excel'de parola sorulur ve dosya yalnızca cihazınızda çözülür.
+        PDF şu an doğrudan okunmaz — aşağıdaki PDF maddesine bakın.</p>
+      </details>
+
+      <details>
+        <summary>Operatörler farklı format veriyor, ne yapmalıyım?</summary>
+        <p>Turkcell, Vodafone ve Türk Telekom'un sütun adları, tarih biçimleri ve kodları farklıdır. Uygulama bunları
+        <b>otomatik tanır</b> (MSISDN, Karşı Hat, Tarih, Saat, Süre, Tür, Baz İstasyonu...). Tarih+saat <b>ayrı veya birleşik</b>
+        olabilir; ikisi de okunur. <b>MOC/MTC</b> (giden/gelen arama), <b>SMS-MO/MT</b>, <b>GPRS/veri</b> ve <b>01/02/31/32</b>
+        kodları otomatik yorumlanır.</p>
+      </details>
+
+      <details>
+        <summary>Sütunlar yanlış eşlendi / kayıt bulunamadı</summary>
+        <p>Sonuç ekranındaki <b>⚙️ Sütunları düzenle</b> düğmesiyle <i>Tarih, Saat, Süre, Karşı taraf, Arayan/Aranan</i>
+        alanlarını elle seçip <b>Analiz et</b>'e basın. Tarih/Saat ve Süre zorunludur; en az bir numara sütunu gerekir.</p>
+      </details>
+
+      <details>
+        <summary>Gece ve "uzun" ne demek?</summary>
+        <p><b>Gece</b>: varsayılan 22:00–07:00 (ayarlardan değiştirilebilir) → saat <span style="color:#d50000;font-weight:700">kırmızı</span>.
+        <b>Uzun</b>: varsayılan 100 sn'den fazla (değiştirilebilir) → satır <span style="background:#fff59d">sarı</span>.
+        "Sadece işaretli satırlar" açıksa, ne gece ne uzun olan (beyaz) satırlar listeye alınmaz.</p>
+      </details>
+
+      <details>
+        <summary>En çok konuşulan nasıl bulunuyor?</summary>
+        <p><b>Karşı taraf</b> (görüşülen numara) baz alınır ve <b>arama adedine</b> göre sıralanır. Gelen/giden aramalar
+        "karşı taraf" üzerinden birleştirilir. SMS'ler varsayılan olarak sıralamaya katılmaz (isteğe bağlı açılabilir).</p>
+      </details>
+
+      <details>
+        <summary>PDF geldi, ne yapmalıyım?</summary>
+        <p>PDF bir "yazdırma" biçimidir; tabloyu makineyle okumak hataya açıktır. En iyisi operatörden <b>Excel/CSV</b> istemektir.
+        Dijital (metin) PDF ise Excel'de <b>Veri → Veri Al → Dosyadan → PDF'den</b> ile tabloyu alabilirsiniz. Taranmış (resim)
+        PDF'te OCR gerekir ve hata payı yüksektir.
+        <br><b>Gizlilik:</b> HTS verisini internetteki ücretsiz dönüştürücülere yüklemeyin; yerel/çevrimdışı araç kullanın.</p>
+      </details>
+
+      <details>
+        <summary>Verilerim güvende mi?</summary>
+        <p>Dosya hiçbir sunucuya yüklenmez; tüm işlem tarayıcınızda yapılır. Ağ erişimi teknik olarak kapalıdır
+        (CSP <code>connect-src 'none'</code>). Parola saklanmaz, yalnızca o anki çözme için kullanılır.</p>
+      </details>
+
+      <details>
+        <summary>Masaüstü/telefon uygulaması gibi kurulur mu?</summary>
+        <p>Evet. <b>📲 Uygulamayı yükle</b> düğmesi (veya tarayıcı menüsü → Yükle / Ana ekrana ekle) ile kurulur; çevrimdışı
+        çalışır ve yeni sürüm çıkınca <b>"Yeni sürüm hazır — Yenile"</b> bildirimi gelir.</p>
+      </details>
     </section>
   </main>
 
