@@ -25,7 +25,8 @@ ve yazılı döküm raporu otomatik oluşsun.
 - **Renkli, sekmeli Excel** (`.xlsx`), **PDF** ve **CSV** indirme
 - **PDF raporu**: Türkçe karakter destekli, renkli tablolar (gece kırmızı, uzun sarı)
 - **Şifreli Excel desteği**: parolayı tarayıcıda girin; dosya cihazdan çıkmadan çözülür
-- **Dijital PDF desteği**: metin tabanlı (sistemden üretilmiş) PDF'lerde tablo çıkarımı; taranmış PDF için OCR/Excel önerisi
+- **Dijital PDF desteği**: metin tabanlı PDF'lerde tablo çıkarımı (sütun hizalama ile)
+- **Taranmış PDF için OCR** (tesseract.js, Türkçe): "OCR ile oku" düğmesi; yavaş ve hata yapabilir, Doğrulama ile kontrol edin
 - **PWA / kurulabilir**: masaüstü veya telefona "uygulama" olarak kurulur, çevrimdışı çalışır
 - **Evrensel operatör formatı**: Turkcell / Vodafone / Türk Telekom / BTK sütun adları ve tarih biçimleri otomatik tanınır
 - **Otomatik + elle sütun eşleme**: tanınmayan sütunları "⚙️ Sütunları düzenle" ile elle eşleyin
@@ -123,6 +124,7 @@ Aynı analizi ve renkli Excel çıktısını üretir.
 - [officecrypto-tool](https://github.com/zurmokeeper/officecrypto-tool) — şifreli Office dosyalarını parola ile çözme (tarayıcı paketi)
 - [jsPDF](https://github.com/parallax/jsPDF) + [jspdf-autotable](https://github.com/simonbengtsson/jsPDF-AutoTable) — PDF raporu (Türkçe için DejaVu fontu gömülü)
 - [pdf.js](https://mozilla.github.io/pdf.js/) — dijital PDF'lerden metin/tablo çıkarma (tarayıcı-içi)
+- [tesseract.js](https://tesseract.projectnaptha.com/) — taranmış PDF için OCR (Türkçe, tarayıcı-içi)
 - Saf HTML/CSS/JS; sunucu ve veritabanı yok; service worker ile çevrimdışı
 
 ## Lisans

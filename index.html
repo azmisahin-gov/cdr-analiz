@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self' file:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: file:; connect-src 'none'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+        content="default-src 'self' file:; script-src 'self' file: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: file:; connect-src 'none'; manifest-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <title>CDR Analiz — Arama Kaydı Raporu</title>
   <meta name="theme-color" content="#1f4e78">
   <meta name="mobile-web-app-capable" content="yes">
@@ -202,7 +202,8 @@
       <details>
         <summary>PDF geldi, ne yapmalıyım?</summary>
         <p><b>Dijital (metin) PDF</b>'leri doğrudan yükleyebilirsiniz; uygulama tabloyu çıkarır, sütunları otomatik eşler ve
-        analiz eder. <b>Taranmış (resim) PDF</b>'te metin katmanı yoktur; OCR gerekir ve hata payı yüksektir. Her durumda
+        analiz eder. <b>Taranmış (resim) PDF</b>'te metin katmanı yoktur; uygulama <b>“OCR ile okumayı dene”</b> düğmesi gösterir
+        (yavaştır, ilk seferde dil verisi yüklenir ve hata yapabilir — sonucu <b>Doğrulama</b>'dan kontrol edin). Her durumda
         en sağlıklısı operatörden <b>Excel/CSV</b> istemektir.
         <br><b>Gizlilik:</b> HTS verisini internetteki ücretsiz dönüştürücülere yüklemeyin; bu uygulama dosyayı cihazınızda işler.</p>
       </details>

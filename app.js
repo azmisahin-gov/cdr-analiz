@@ -9,6 +9,7 @@
   let mapping = null;
   let lastProfile = "";
   let logoData = null;
+  let pendingPdf = null;
 
   const $ = (id) => document.getElementById(id);
   const PREVIEW_LIMIT = 1000;
@@ -93,9 +94,40 @@
     return u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46;
   }
 
+  // Sayfa satırlarını (x-koordinatlı hücreler) ortak ızgaraya çevirir.
+  function buildRowsFromPages(pages) {
+    let header = null, bestCnt = 0;
+    pages.forEach((lines) => lines.forEach((line) => {
+      const m = CDRCore.autoMap(line.cells.map((c) => c.s));
+      const cnt = Object.keys(m).filter((k) => m[k] != null).length;
+      if (cnt > bestCnt) { bestCnt = cnt; header = line; }
+    }));
+    const alignRow = (line, bins) => {
+      const row = new Array(bins.length).fill("");
+      line.cells.forEach((c) => {
+        let bi = -1, bd = 1e9;
+        bins.forEach((b, i) => { const d = Math.abs(b - c.x0); if (d < bd) { bd = d; bi = i; } });
+        if (bi >= 0 && bd <= 30) row[bi] = row[bi] ? row[bi] + " " + c.s : c.s;
+      });
+      return row;
+    };
+    if (header && bestCnt >= 2) {
+      const bins = header.cells.map((c) => c.x0);
+      const out = [header.cells.map((c) => c.s)];
+      const dateRe = /(\d{1,2}[./]\d{1,2}[./]\d{2,4})|(\d{4}-\d{1,2}-\d{1,2})/;
+      pages.forEach((lines) => lines.forEach((line) => {
+        if (line === header) return;
+        const aligned = alignRow(line, bins);
+        if (dateRe.test(aligned.join(" "))) out.push(aligned);
+      }));
+      return out;
+    }
+    const out = [];
+    pages.forEach((lines) => lines.forEach((line) => { if (line.cells.length) out.push(line.cells.map((c) => c.s)); }));
+    return out;
+  }
+
   // Dijital PDF'ten satır/hücre çıkarımı (pdf.js). Taranmış PDF'te metin katmanı olmaz.
-  // Boş kolonlar (ör. YÖNLENDİRME) satırları kaydırmasın diye hücreler x-koordinatına
-  // göre başlık kolonlarına hizalanır.
   async function extractPdfRows(buf) {
     const pdfjsLib = window.pdfjsLib;
     if (!pdfjsLib) throw new Error("PDF okuyucu yüklenemedi");
@@ -128,50 +160,105 @@
       });
       pages.push(lines);
     }
-
-    // En çok alan eşleşen satırı başlık kabul et
-    let header = null, bestCnt = 0;
-    pages.forEach((lines) => lines.forEach((line) => {
-      const m = CDRCore.autoMap(line.cells.map((c) => c.s));
-      const cnt = Object.keys(m).filter((k) => m[k] != null).length;
-      if (cnt > bestCnt) { bestCnt = cnt; header = line; }
-    }));
-
-    const alignRow = (line, bins) => {
-      const row = new Array(bins.length).fill("");
-      line.cells.forEach((c) => {
-        let bi = -1, bd = 1e9;
-        bins.forEach((b, i) => { const d = Math.abs(b - c.x0); if (d < bd) { bd = d; bi = i; } });
-        if (bi >= 0 && bd <= 30) row[bi] = row[bi] ? row[bi] + " " + c.s : c.s;
-      });
-      return row;
-    };
-
-    if (header && bestCnt >= 2) {
-      const bins = header.cells.map((c) => c.x0);
-      const out = [header.cells.map((c) => c.s)];
-      const dateRe = /(\d{1,2}[./]\d{1,2}[./]\d{2,4})|(\d{4}-\d{1,2}-\d{1,2})/;
-      pages.forEach((lines) => lines.forEach((line) => {
-        if (line === header) return;
-        const aligned = alignRow(line, bins);
-        if (dateRe.test(aligned.join(" "))) out.push(aligned);
-      }));
-      return out;
-    }
-
-    // Başlık bulunamazsa: sıralı hücreler
-    const out = [];
-    pages.forEach((lines) => lines.forEach((line) => { if (line.cells.length) out.push(line.cells.map((c) => c.s)); }));
-    return out;
+    return buildRowsFromPages(pages);
   }
 
+  // ---------- OCR (taranmış PDF) ----------
+  let tesseractPromise = null, tesseractWorker = null;
+  function ensureTesseract() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (tesseractPromise) return tesseractPromise;
+    tesseractPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "vendor/tesseract/tesseract.min.js";
+      s.onload = () => resolve(window.Tesseract);
+      s.onerror = () => reject(new Error("Tesseract yüklenemedi"));
+      document.head.appendChild(s);
+    });
+    return tesseractPromise;
+  }
+  async function getOcrWorker(onLog) {
+    const T = await ensureTesseract();
+    if (tesseractWorker) return tesseractWorker;
+    tesseractWorker = await T.createWorker("tur", 1, {
+      workerPath: "vendor/tesseract/worker.min.js",
+      corePath: "vendor/tesseract-core",
+      langPath: "vendor/tesseract-lang",
+      logger: (m) => { if (onLog && m && m.status) onLog(m); },
+    });
+    try { await tesseractWorker.setParameters({ tessedit_pageseg_mode: "3" }); } catch (e) {}
+    return tesseractWorker;
+  }
+  function linesFromTsv(tsv) {
+    const map = new Map();
+    const rows = String(tsv || "").split(/\r?\n/);
+    for (let i = 1; i < rows.length; i++) {
+      const c = rows[i].split("\t");
+      if (c.length < 12 || c[0] !== "5") continue;
+      const text = c[11];
+      if (!text || !text.trim()) continue;
+      const key = c[2] + "-" + c[3] + "-" + c[4];
+      const left = parseFloat(c[6]) || 0, width = parseFloat(c[8]) || 0, top = parseFloat(c[7]) || 0;
+      if (!map.has(key)) map.set(key, { top, cells: [] });
+      const line = map.get(key);
+      line.top = Math.min(line.top, top);
+      line.cells.push({ x0: left, x1: left + width, s: text });
+    }
+    const lines = Array.from(map.values()).sort((a, b) => a.top - b.top);
+    lines.forEach((line) => {
+      line.cells.sort((a, b) => a.x0 - b.x0);
+      const cells = [];
+      let cur = null;
+      line.cells.forEach((w) => {
+        if (cur && w.x0 - cur.x1 <= 18) { cur.s += " " + w.s; cur.x1 = w.x1; }
+        else { if (cur) cells.push(cur); cur = { x0: w.x0, x1: w.x1, s: w.s }; }
+      });
+      if (cur) cells.push(cur);
+      line.cells = cells;
+    });
+    return lines;
+  }
+  async function ocrPdf(buf, name) {
+    showMsg("info", "OCR hazırlanıyor… İlk seferde dil/veri yüklemesi 10–30 sn sürebilir. (Yalnızca bu cihazda)");
+    try {
+      const pdfjsLib = window.pdfjsLib;
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.js";
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+      const worker = await getOcrWorker((m) => { if (m.status) showMsg("info", "OCR: " + esc(m.status) + (m.progress ? " (" + Math.round(m.progress * 100) + "%)" : "")); });
+      const pages = [];
+      for (let p = 1; p <= pdf.numPages; p++) {
+        showMsg("info", "OCR: sayfa " + p + "/" + pdf.numPages + " işleniyor…");
+        const page = await pdf.getPage(p);
+        const viewport = page.getViewport({ scale: 4 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const res = await worker.recognize(canvas, {}, { tsv: true });
+        pages.push(linesFromTsv(res.data.tsv || ""));
+      }
+      const rows = buildRowsFromPages(pages);
+      window.__lastOcrRows = rows;
+      const g = CDRCore.readGridFromRows(rows, name + " (OCR)");
+      if (!g) { showMsg("error", "OCR'dan tablo çıkarılamadı. Görüntü kalitesi düşük olabilir; Excel/CSV deneyin."); return; }
+      processGrids([g], name + " (OCR)");
+      showMsg("info", "OCR tamamlandı. <b>OCR hata yapabilir</b> — lütfen <b>Doğrulama</b> sekmesinden kontrol edin.");
+    } catch (e) {
+      console.error(e);
+      showMsg("error", "OCR başarısız: " + esc(e && e.message ? e.message : e) + " (Taranmış PDF için Excel/CSV en sağlıklısıdır.)");
+    }
+  }
   async function handlePdf(buf, name) {
     showMsg("info", "PDF okunuyor… (yalnızca bu cihazda)");
     try {
       const rows = await extractPdfRows(buf);
       const totalChars = rows.reduce((n, r) => n + r.join("").length, 0);
       if (!rows.length || totalChars < 20) {
-        showMsg("error", "Bu PDF'te metin katmanı yok (taranmış/görüntü olabilir). Taranmış PDF'lerde OCR gerekir; en iyisi operatörden <strong>Excel/CSV</strong> istemek. Gizlilik: dosyayı online dönüştürücülere yüklemeyin.");
+        pendingPdf = { buf, name };
+        showMsg("info", "Bu PDF'te metin katmanı yok (taranmış/görüntü olabilir). <button id=\"btnOcr\" class=\"btn-primary btn-sm\" style=\"margin-top:8px\">🔎 OCR ile okumayı dene</button><br><span style=\"font-size:.85em;color:var(--muted)\">OCR yavaştır ve hata yapabilir; sonucu <b>Doğrulama</b> sekmesinden kontrol edin. En sağlıklısı operatörden Excel/CSV istemektir.</span>");
+        const b = $("btnOcr");
+        if (b) b.addEventListener("click", () => { if (pendingPdf) ocrPdf(pendingPdf.buf, pendingPdf.name); });
         return;
       }
       const g = CDRCore.readGridFromRows(rows, name);
@@ -193,6 +280,7 @@
   function processBuffer(buf, name, decrypted) {
     $("pwBox").classList.add("hidden");
     $("mappingCard").classList.add("hidden");
+    pendingPdf = null;
     if (!decrypted && CDRCore.looksEncrypted(buf)) {
       if (typeof OfficeCrypto === "undefined") {
         showMsg("error", "Dosya parola korumalı ama çözücü yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
@@ -906,7 +994,7 @@
     window.addEventListener("appinstalled", () => { const b = $("btnInstall"); if (b) b.classList.add("hidden"); });
 
     window.CDRApp = {
-      processBuffer, runDemo, buildPdfDoc,
+      processBuffer, runDemo, buildPdfDoc, ocrPdf,
       pdfBytes: function () { if (!current) throw new Error("analiz yok"); return new Uint8Array(buildPdfDoc(current.analysis).output("arraybuffer")); },
     };
   });
