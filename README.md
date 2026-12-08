@@ -10,7 +10,7 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 ## Canlı demo
 
-**https://azmisahin.github.io/cdr-analiz/**
+**https://azmisahin-gov.github.io/cdr-analiz/**
 
 ## Özellikler
 
