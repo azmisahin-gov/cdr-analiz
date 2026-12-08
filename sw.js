@@ -1,6 +1,6 @@
 /* CDR Analiz service worker — uygulama kabuğunu önbelleğe alır, çevrimdışı çalışır.
    Not: Yalnızca aynı kaynak (self) varlıkları önbelleğe alır; veri ağı yoktur. */
-const CACHE = "cdr-analiz-v17";
+const CACHE = "cdr-analiz-v18";
 
 const ASSETS = [
   "./",
@@ -8,6 +8,7 @@ const ASSETS = [
   "./styles.css",
   "./app.js",
   "./cdr-core.js",
+  "./udf-export.js",
   "./cdr-worker.js",
   "./vendor/xlsx.full.min.js",
   "./vendor/exceljs.min.js",

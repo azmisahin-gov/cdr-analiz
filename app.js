@@ -1310,6 +1310,18 @@
       if (dz) dz.focus();
     };
     if ($("btnNew")) $("btnNew").addEventListener("click", startOver);
+    if ($("btnUdf")) $("btnUdf").addEventListener("click", () => {
+      if (!current || !window.CDRUdf) return;
+      try {
+        const draft = window.CDRUdf.buildDraft(current.analysis, { source: current.source, debug: current.debug });
+        const win = window.CDRUdf.openInEditor(draft);
+        if (!win) alert("Açılır pencere engellendi. Bu site için açılır pencerelere izin verip tekrar deneyin.");
+        else setStatus("UDF düzenleyicide açılıyor…");
+      } catch (e) {
+        console.error(e);
+        alert("Editöre aktarılamadı: " + (e && e.message ? e.message : e));
+      }
+    });
     if ($("step1")) $("step1").addEventListener("click", () => {
       if (!$("results").classList.contains("hidden")) startOver();
     });
