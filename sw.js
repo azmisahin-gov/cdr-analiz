@@ -1,6 +1,6 @@
 /* CDR Analiz service worker — uygulama kabuğunu önbelleğe alır, çevrimdışı çalışır.
    Not: Yalnızca aynı kaynak (self) varlıkları önbelleğe alır; veri ağı yoktur. */
-const CACHE = "cdr-analiz-v3";
+const CACHE = "cdr-analiz-v4";
 
 const ASSETS = [
   "./",
@@ -20,9 +20,12 @@ const ASSETS = [
   "./icons/icon-180.png",
 ];
 
+// Kurulumda HTTP önbelleğini atlayarak en güncel dosyaları çek.
+const ASSETS_REQ = ASSETS.map((u) => new Request(u, { cache: "reload" }));
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then((c) => c.addAll(ASSETS_REQ)).then(() => self.skipWaiting())
   );
 });
 
