@@ -7,6 +7,7 @@
   let grids = null;        // readGrids sonucu
   let activeGrid = 0;
   let mapping = null;
+  let lastProfile = "";
 
   const $ = (id) => document.getElementById(id);
   const NIGHT_COL = 7;     // DISPLAY_COLS içinde "Saat" indeksi
@@ -53,10 +54,9 @@
     $("btnRemap").classList.add("hidden");
 
     const det = describeMapping(grids[0].headers, mapping);
-    const prof = CDRCore.detectProfile ? CDRCore.detectProfile(grids[0]) : "";
-    const profTxt = prof ? " · Format: " + prof : "";
+    lastProfile = CDRCore.detectProfile ? CDRCore.detectProfile(grids[0]) : "";
     if (CDRCore.isMappingComplete(mapping)) {
-      showMsg("info", "<strong>" + esc(name) + "</strong> okundu — " + grids[0].rows.length + " satır. Sütunlar: " + esc(det) + esc(profTxt));
+      showMsg("info", "<strong>" + esc(name) + "</strong> okundu — " + grids[0].rows.length + " satır. Sütunlar: " + esc(det));
       runAnalysis(false);
     } else {
       showMsg("info", "<strong>" + esc(name) + "</strong> okundu. Sütunlar tam tanınamadı; lütfen aşağıdan eşleyip <strong>Analiz et</strong>'e basın.");
@@ -270,7 +270,8 @@
     $("results").classList.remove("hidden");
     switchTab("summary");
     const skipped = built.skipped ? " (" + built.skipped + " satır atlandı)" : "";
-    showMsg("info", "<strong>" + esc(g.name) + "</strong> — " + a.records.length + " kayıt analiz edildi" + skipped + ".");
+    const profTxt = lastProfile ? " · Format: " + lastProfile : "";
+    showMsg("info", "<strong>" + esc(g.name) + "</strong> — " + a.records.length + " kayıt analiz edildi" + skipped + esc(profTxt) + ".");
     $("results").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
