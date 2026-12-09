@@ -67,7 +67,7 @@
           <div class="row-actions">
             <button id="btnDemo" class="btn btn-ghost"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z" fill="currentColor" stroke="none"/></svg> Örnek veriyle dene</button>
             <button id="btnTemplate" class="btn btn-ghost"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg> Örnek şablon</button>
-            <span class="hint" data-expert="1">Aynı formattaki birden fazla dosya birlikte seçilebilir.</span>
+            <span class="hint">Aynı davaya ait birden fazla dosya (PDF/Excel/CSV) birlikte seçilebilir; üst yazılar bilgi olarak eklenir.</span>
           </div>
 
           <div id="message" role="status" aria-live="polite"></div>
@@ -78,6 +78,7 @@
               <label for="pwInput">Dosya parolası</label>
               <input type="password" id="pwInput" autocomplete="off" placeholder="Excel parolası">
               <button id="btnUnlock" class="btn btn-primary">Kilidi aç</button>
+              <button id="btnSkipEnc" class="btn btn-ghost btn-sm" type="button">Bu dosyayı atla</button>
             </div>
           </div>
 
@@ -241,7 +242,7 @@
       <span id="statusText" class="status-text">Hazır</span>
       <span class="spacer"></span>
       <span class="status-privacy">Yerel işlem · ağ kapalı</span>
-      <span class="status-version" id="appVersion">v1.7.1</span>
+      <span class="status-version" id="appVersion">v1.7.2</span>
     </footer>
   </div>
 
@@ -285,6 +286,13 @@
         <b>Ek-1 (PDF)</b>: kişi bazında ayrıntılı kayıt dökümüdür; ana raporun eki olarak sunulur.
         <b>Excel/CSV</b>: ham veri ekidir, rapor yerine geçmez. Uygulama e-imza üretmez ve UYAP'a belge göndermez;
         bu adımlar kullanıcıda kalır.</p>
+      </details>
+      <details>
+        <summary>Birden fazla dosya, üst yazı ve şifreli dosyalar</summary>
+        <p>Aynı davaya ait Turkcell/Vodafone/Türk Telekom dosyalarını birlikte yükleyebilirsiniz.
+        Veri içermeyen <b>üst yazı/bilgi PDF'leri</b> analiz edilmez; İnceleme Materyali'nde <b>Bilgi</b> olarak listelenir.
+        <b>Şifreli Excel</b> dosyaları için sırayla parola sorulur; atlamak isterseniz "Bu dosyayı atla" düğmesini kullanın.
+        <b>Taranmış PDF</b> dosyalarında metin katmanı yoksa OCR gerekir; bu dosyaları tek tek yükleyin.</p>
       </details>
       <details>
         <summary>Doğrulama nedir?</summary>

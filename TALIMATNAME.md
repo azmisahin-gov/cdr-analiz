@@ -1,6 +1,6 @@
 # CDR / HTS Analiz Aracı — Devir‑Teslim ve Bakım Talimatnamesi
 
-> **Sürüm:** 1.7.1 · **Tarih:** 2026‑12‑09 · **Durum:** Manuel operatör + çoklu kaynak analizi + Ek-1 ayrıntılı döküm + UDF rapor iskeleti
+> **Sürüm:** 1.7.2 · **Tarih:** 2026‑12‑09 · **Durum:** Karışık çoklu dosya + şifreli Excel + manuel operatör + Ek-1 ayrıntılı döküm
 > **Kapsam:** Bu belge, projeyi devralacak kişiye/ekibe **her şeyi kontrol etme, yeniden düzenleme,
 > sadeleştirme, silme ve ekleme** yetkisi ve yol haritası vermek için yazılmıştır.
 > Kod bilmeyen bir yönetici de, geliştirici de bu belgeden yararlanabilir.

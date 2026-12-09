@@ -12,7 +12,7 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 **https://azmisahin-gov.github.io/cdr-analiz/**
 
-Güncel sürüm: **v1.7.1**
+Güncel sürüm: **v1.7.2**
 
 > **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
 
@@ -98,6 +98,8 @@ Tarih+saat **ayrı veya birleşik**, tarih biçimi `GG.AA.YYYY` / `GG/AA/YYYY` /
    Aynı davaya ait Turkcell/Vodafone/Türk Telekom dosyalarını birlikte yükleyin; her dosya ayrı kaynak olarak listelenir.
    Sütunlar otomatik eşlenir; tanınmazsa **Sütunları eşle** ekranından elle seçip **Analiz et**'e basın.
    (Taranmış/resim PDF'te metin katmanı yoktur; OCR gerekir — en iyisi operatörden Excel/CSV istemek.)
+   **Üst yazı/bilgi PDF'leri** analiz edilmez; İnceleme Materyali'nde "Bilgi" olarak listelenir.
+   **Şifreli Excel** dosyaları için sırayla parola sorulur; istenirse "Bu dosyayı atla" ile geçilir.
 4. Sonuç ekranındaki **Kaynaklar ve operatörler** panelinde her dosya için operatörü yazın ve **Operatörleri uygula**'ya basın.
 5. **Raporu editörde aç (UDF)** ile ana raporu, **Ek-1: Ayrıntılı döküm (PDF)** ile kişi bazında kayıt listesini açın.
    Excel/CSV yalnızca yardımcı veri ekidir (Uzman modunda).

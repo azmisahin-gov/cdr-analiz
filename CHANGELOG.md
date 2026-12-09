@@ -4,6 +4,14 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.7.2] - 2026-12-09
+
+### Düzeltildi
+- **"Tüm dosyaları yükle" hatası**: çoklu yüklemede PDF dosyaları ve üst yazılar işlenemiyordu; karışık PDF/Excel/CSV yüklemesi artık destekleniyor.
+- **Şifreli Excel** dosyaları çoklu yüklemede sırayla parola sorularak çözülüyor; "Bu dosyayı atla" seçeneği eklendi.
+- **Üst yazı/bilgi PDF'leri** analiz edilmez; İnceleme Materyali'nde "Bilgi" olarak listelenir.
+- Taranmış/metinsiz PDF'ler bilgi olarak işaretlenir; OCR için tek tek yükleme önerilir.
+
 ## [1.7.1] - 2026-12-09
 
 ### Değişti
