@@ -1,6 +1,6 @@
 # CDR / HTS Analiz Aracı — Devir‑Teslim ve Bakım Talimatnamesi
 
-> **Sürüm:** 1.6.0 · **Tarih:** 2026‑12‑09 · **Durum:** UDF resmî rapor taslağı + çıktı rolleri + tek sürüm kaynağı
+> **Sürüm:** 1.7.0 · **Tarih:** 2026‑12‑09 · **Durum:** Rapor bilgileri + operatör + Ek-1 ayrıntılı döküm + UDF rapor iskeleti
 > **Kapsam:** Bu belge, projeyi devralacak kişiye/ekibe **her şeyi kontrol etme, yeniden düzenleme,
 > sadeleştirme, silme ve ekleme** yetkisi ve yol haritası vermek için yazılmıştır.
 > Kod bilmeyen bir yönetici de, geliştirici de bu belgeden yararlanabilir.
@@ -39,7 +39,7 @@ gönderilmez**; tüm işlem kullanıcının tarayıcısında yapılır.
 - En çok konuşulan N numara, gece (22:00–07:00), uzun (>100 sn) analizleri.
 - Sınır aşan aramaları doğru yazar ("08:00'a kadar", "+1 gün").
 - Baz istasyonu / IMEI özeti, gün×saat yoğunluğu, iki numara arası analiz.
-- UYAP'ta düzenlenebilir **UDF rapor taslağı**; renkli, sekmeli Excel (veri eki); Türkçe karakterli PDF (görsel/ek kopya); CSV.
+- UYAP'ta düzenlenebilir **UDF rapor taslağı**; renkli, sekmeli Excel (veri eki); Türkçe karakterli **Ek-1 ayrıntılı döküm PDF**; CSV.
 - Doğrulama paneli (okunan/atlanan satır, tarih okuma oranı, sütun eşlemesi, ham+işlenmiş örnek).
 - PWA: telefona/masaüstüne kurulur, çevrimdışı açılır, "yeni sürüm hazır" bildirimi verir.
 

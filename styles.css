@@ -152,6 +152,12 @@ input[type="file"] { font-size: .8rem; }
 .hint { color: var(--muted); font-size: .78rem; }
 .export-note { margin: 8px 0 0; line-height: 1.45; }
 .export-note b { color: var(--brand); }
+.report-info { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.report-info > summary { cursor: pointer; font-weight: 700; color: var(--brand); margin-bottom: 10px; }
+.report-info .settings-row { margin-top: 0; }
+.settings-row label.wide { flex: 1 1 100%; }
+.settings-row textarea { font: inherit; font-size: .87rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; resize: vertical; }
+body.dark .settings-row textarea { background: #0f1720; color: var(--ink); }
 
 /* ---------- parola kutusu ---------- */
 .pw-box { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }

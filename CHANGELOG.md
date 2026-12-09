@@ -4,6 +4,24 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.7.0] - 2026-12-09
+
+### Eklendi
+- Rapor bilgileri paneli: mahkeme, dosya no, bilirkişi, görevlendirme tarihi, incelenen hat, operatör ve mahkeme soruları.
+- UDF ana rapor iskeleti: Künye, Görevlendirme ve Sorular, İnceleme Materyali, Bulgular, Yöntem, Sonuç ve Kanaat, Ekler.
+- UDF ve listelerde operatör kolonu (prefix tahmini; manuel operatör girişi desteği).
+- **Ek-1: Ayrıntılı döküm (PDF)** çıktısı; yeni sekmede açılır ve UDF'de Ekler bölümünde listelenir.
+- Çoklu dosya kaynak özeti ve İnceleme Materyali tablosu (dosya, operatör, kayıt, tarih aralığı).
+- SMS'in sıralamaya katılması varsayılan açık.
+- Excel/CSV temel modda yardımcı çıktı olarak gizlendi.
+
+### Değişti
+- PDF çıktısı "Ek-1 ayrıntılı döküm" olarak yeniden konumlandırıldı; ana rapor UDF'dir.
+- UDF'de incelenen hat/operatör bilgisi künye ve başlıkta gösteriliyor.
+
+### Not
+- Operatör bilgisi numara taşınabilirliği nedeniyle prefix tahminidir; kesin bilgi kaynak dosyadan veya manuel girişten gelir.
+
 ## [1.6.0] - 2026-12-09
 
 ### Eklendi

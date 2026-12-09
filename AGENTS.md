@@ -18,6 +18,6 @@
 
 ## Çıktı rolleri
 - UDF: UYAP'ta düzenlenebilir resmî rapor taslağı.
-- PDF: görsel/ek kopya.
+- PDF: Ek-1 ayrıntılı döküm.
 - Excel/CSV: veri eki.
 - Uygulama e-imza üretmez ve UYAP'a belge göndermez.

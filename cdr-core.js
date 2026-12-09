@@ -34,17 +34,35 @@
     return d.length > 10 ? d.slice(-10) : d;
   }
 
+  // Operatör bilgisi numara prefix'inden YALNIZCA tahmin olarak üretilir.
+  // Numara taşınabilirliği nedeniyle prefix aktif operatörü göstermez.
+  function operatorOf(v) {
+    const d = normNumber(v);
+    if (d.length !== 10) return "";
+    const n = parseInt(d.slice(0, 3), 10);
+    if ((n >= 530 && n <= 539) || n === 516 || n === 561) return "Turkcell";
+    if (n >= 540 && n <= 549) return "Vodafone";
+    if ((n >= 500 && n <= 509) || (n >= 550 && n <= 559)) return "Türk Telekom";
+    if (n >= 200 && n <= 499) return "Sabit hat";
+    return "";
+  }
+
+  function operatorLabel(v) {
+    const op = operatorOf(v);
+    return op ? op + " (tahmini)" : "";
+  }
+
   const DEFAULTS = {
     topN: 5,
     nightStart: "22:00",
     nightEnd: "07:00",
     longSeconds: 100,
-    includeSms: false,
+    includeSms: true,
     onlyHighlighted: true,
   };
 
   // Görüntülenecek/aktarılacak sütunlar
-  const DISPLAY_COLS = ["Sıra", "Tip", "Yön", "Arayan", "Aranan", "Karşı", "Tarih", "Saat", "Süre(sn)", "Aralık", "Gece?", "Uzun?", "Baz", "Hücre", "IMEI"];
+  const DISPLAY_COLS = ["Sıra", "Tip", "Yön", "Arayan", "Aranan", "Karşı", "Operatör", "Tarih", "Saat", "Süre(sn)", "Aralık", "Gece?", "Uzun?", "Baz", "Hücre", "IMEI"];
 
   const FIELD_ORDER = ["seq", "datetime", "date", "time", "duration", "contact", "caller", "called", "type", "base", "cell", "lac", "imei", "imsi", "ip"];
 
@@ -535,6 +553,7 @@
   function rowValues(rec) {
     return [
       rec.sira, kindLabel(rec.kind), dirLabel(rec.dir), rec.arayan == null ? "" : rec.arayan, rec.aranan == null ? "" : rec.aranan, rec.contact,
+      operatorLabel(rec.contact),
       fmtDate(rec.dt), fmtTime(rec.dt), rec.sure, rangeNote(rec),
       rec.night ? "Evet" : "", rec.long ? "Evet" : "",
       rec.base == null ? "" : rec.base, rec.cell == null ? "" : rec.cell, rec.imei == null ? "" : rec.imei,
@@ -619,10 +638,11 @@
     const lines = [
       "Kaynak dosya: " + (meta.source || "yerel dosya"),
       "İşlem yeri: yalnızca bu cihaz/tarayıcı; dosya hiçbir sunucuya gönderilmedi.",
-      "Çıktı rolü: UDF = UYAP'ta düzenlenebilir resmî rapor taslağı; PDF = görsel/ek kopya; Excel/CSV = veri eki.",
+      "Çıktı rolü: UDF = UYAP'ta düzenlenebilir resmî rapor taslağı; PDF = Ek-1 ayrıntılı döküm; Excel/CSV = veri eki.",
       "Okunan kayıt: " + analysis.stats.total + " (arama " + analysis.stats.calls + ", SMS " + analysis.stats.sms + ", veri " + analysis.stats.data + ")",
       "Sütun eşlemesi: " + (map.length ? map.join(" · ") : "otomatik"),
-      "Kurallar: gece " + o.nightStart + "-" + o.nightEnd + "; uzun > " + o.longSeconds + " sn (yalnızca aramalar); sıralama karşı taraf aramasının adedine göre; SMS satırları süreye bakılmaksızın listelenir.",
+      "Kurallar: gece " + o.nightStart + "-" + o.nightEnd + "; uzun > " + o.longSeconds + " sn (yalnızca aramalar); sıralama " + (o.includeSms ? "arama + SMS adedine" : "arama adedine") + " göre; SMS satırları süreye bakılmaksızın listelenir.",
+      "Operatör: numara prefix'inden tahmin edilir; numara taşınabilirliği nedeniyle kesin operatör bilgisi değildir.",
       "Kapsam: Bu rapor bir ön çalışmadır; tek başına hukuki veya mali karar dayanağı değildir.",
       "Baz istasyonu / hücre kimliği konum vermez; bölge hakkında fikir verir.",
       "Doğrulama: Ham satır, okunan/atlanan kayıt ve örnek satırlar için uygulamadaki 'Doğrulama' sekmesini kullanın.",
@@ -650,14 +670,14 @@
       row.eachCell((c) => { c.border = BORDER; });
       if (rec.long) row.eachCell((c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFF00" } }; });
       if (rec.night) {
-        const tc = row.getCell(8); // Saat sütunu (1 tabanlı: Sıra,Tip,Yön,Arayan,Aranan,Karşı,Tarih,Saat)
+        const tc = row.getCell(9); // Saat sütunu (Sıra,Tip,Yön,Arayan,Aranan,Karşı,Operatör,Tarih,Saat)
         tc.font = { color: { argb: "FFFF0000" }, bold: true };
         if (!rec.long) tc.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFC7CE" } };
       }
     });
   }
 
-  const REC_WIDTHS = [6, 8, 7, 13, 13, 13, 11, 9, 9, 22, 7, 7, 14, 8, 15];
+  const REC_WIDTHS = [6, 8, 7, 13, 13, 13, 12, 11, 9, 9, 22, 7, 7, 14, 8, 15];
 
   function buildWorkbook(analysis, ExcelJS, meta) {
     const { records, tops, other, opts } = analysis;
@@ -818,7 +838,7 @@
 
   return {
     DEFAULTS, DISPLAY_COLS, COLS: DISPLAY_COLS, FIELD_ORDER, FIELD_LABELS, ALIASES,
-    normalizeText, normNumber, autoMap, isMappingComplete, readGrids, readGridFromRows, detectProfile, buildRecords,
+    normalizeText, normNumber, operatorOf, operatorLabel, autoMap, isMappingComplete, readGrids, readGridFromRows, detectProfile, buildRecords,
     parseDateTimeSmart, parseDuration, classifyType, analyze, applyFilters, visibleRecords, groupByNumber,
     fmtDate, fmtTime, kindLabel, dirLabel, rangeNote, rowValues, reportText, methodLines, buildWorkbook,
     toCSV, looksEncrypted,

@@ -100,12 +100,41 @@
                 <input type="number" id="longSeconds" value="100" min="0">
               </label>
               <label class="check" for="includeSms">
-                <input type="checkbox" id="includeSms"> SMS'leri sıralamaya kat
+                <input type="checkbox" id="includeSms" checked> SMS'leri sıralamaya kat
               </label>
               <label class="check" for="onlyHighlighted">
                 <input type="checkbox" id="onlyHighlighted" checked> Sadece gece/uzun aramalar (+SMS)
               </label>
             </div>
+
+            <details class="report-info" open>
+              <summary>Rapor bilgileri (mahkeme, hat, operatör)</summary>
+              <div class="settings-row">
+                <label for="courtName">Mahkeme
+                  <input type="text" id="courtName" placeholder="Örn. Ankara 5. Ağır Ceza Mahkemesi">
+                </label>
+                <label for="caseNo">Dosya No
+                  <input type="text" id="caseNo" placeholder="Örn. 2026/123">
+                </label>
+                <label for="expertName">Bilirkişi
+                  <input type="text" id="expertName" placeholder="Ad Soyad">
+                </label>
+                <label for="assignmentDate">Görevlendirme tarihi
+                  <input type="date" id="assignmentDate">
+                </label>
+                <label for="subjectLine">İncelenen hat (arayan)
+                  <input type="text" id="subjectLine" placeholder="Örn. 5321112233">
+                </label>
+                <label for="subjectOperator">Operatör
+                  <input type="text" id="subjectOperator" placeholder="Turkcell / Vodafone / Türk Telekom">
+                </label>
+              </div>
+              <div class="settings-row">
+                <label class="wide" for="courtQuestions">Mahkemenin talebi / soruları
+                  <textarea id="courtQuestions" rows="3">En çok konuşulan numaralar, gece yapılan görüşmeler, 100 saniyenin üzerindeki görüşmeler ve diğer numaralarla gece yapılan görüşmeler.</textarea>
+                </label>
+              </div>
+            </details>
 
             <div class="settings-row" data-expert="1">
               <label for="dateFrom">Başlangıç
@@ -158,14 +187,14 @@
             <div class="stat-row" id="stats"></div>
             <div class="row-actions">
               <button id="btnUdf" class="btn btn-handoff" title="UYAP'ta düzenlenebilir resmî rapor taslağını UDF-JS editöründe açar. Belge bu cihazdan çıkmaz; son kontrol UYAP Editörü'nde yapılmalıdır."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16z"/><path d="M14 6l4 4"/></svg> Raporu editörde aç (UDF) <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H5v14h14v-4"/><path d="M14 4h6v6"/><path d="M20 4l-9 9"/></svg></button>
-              <button id="btnPdf" class="btn btn-ghost" title="Görsel/okunabilir kopya. Resmî ve düzenlenebilir taslak UDF'dir."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5"/></svg> PDF kopya</button>
-              <button id="btnExcel" class="btn btn-ghost" title="Veri eki; resmî rapor yerine geçmez."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg> Excel (veri eki)</button>
+              <button id="btnPdf" class="btn btn-ghost" title="Ana raporun ayrıntılı döküm eki (Ek-1). Yeni sekmede açılır."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5"/></svg> Ek-1: Ayrıntılı döküm (PDF)</button>
+              <button id="btnExcel" class="btn btn-ghost" data-expert="1" title="Veri eki; resmî rapor yerine geçmez."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg> Excel (veri eki)</button>
               <button id="btnCsv" class="btn btn-ghost" data-expert="1" title="Ham veri eki."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg> CSV</button>
               <span class="spacer"></span>
               <button id="btnNew" class="btn btn-ghost btn-sm">Yeni dosya</button>
               <button id="btnRemap" class="btn btn-ghost btn-sm hidden"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg> Sütunlar</button>
             </div>
-            <p class="hint export-note">Resmî rapor taslağı <b>UDF</b>'dir (editörde düzenlenir, UYAP'ta kontrol edilir). <b>PDF</b> görsel/ek kopya, <b>Excel/CSV</b> veri ekidir. Uygulama e-imza üretmez ve UYAP'a göndermez.</p>
+            <p class="hint export-note">Resmî rapor taslağı <b>UDF</b>'dir (editörde düzenlenir, UYAP'ta kontrol edilir). <b>Ek-1</b> ayrıntılı kayıt dökümüdür; <b>Excel/CSV</b> veri ekidir. Uygulama e-imza üretmez ve UYAP'a göndermez.</p>
             <div class="legend">
               <span><span class="sw sw-red"></span>Gece (saat kırmızı)</span>
               <span><span class="sw sw-yellow"></span>Uzun (satır sarı)</span>
@@ -204,7 +233,7 @@
       <span id="statusText" class="status-text">Hazır</span>
       <span class="spacer"></span>
       <span class="status-privacy">Yerel işlem · ağ kapalı</span>
-      <span class="status-version" id="appVersion">v1.6.0</span>
+      <span class="status-version" id="appVersion">v1.7.0</span>
     </footer>
   </div>
 
@@ -218,7 +247,7 @@
         <summary>3 adımda kullanım</summary>
         <p><b>1)</b> Dosyayı yükleyin. <b>2)</b> Doğrulama şeridi yeşilse veri doğru okundu.
         <b>3)</b> <b>Raporu editörde aç (UDF)</b> ile taslağı UYAP'ta düzenlenebilir olarak açın; kontrol edip kaydedin.
-        PDF'yi görsel/ek kopya, Excel/CSV'yi veri eki olarak kullanın.</p>
+        <b>Ek-1: Ayrıntılı döküm (PDF)</b> ile kişi bazında kayıt listesini ayrı ek olarak açın.</p>
       </details>
       <details>
         <summary>Hangi dosyalar?</summary>
@@ -238,14 +267,14 @@
       </details>
       <details>
         <summary>En çok konuşulan nasıl bulunur?</summary>
-        <p><b>Karşı taraf</b> (görüşülen numara) baz alınır ve arama adedine göre sıralanır. SMS'ler varsayılan
-        olarak sıralamaya katılmaz (ayarlardan açılabilir). Ancak seçilen numaraların <b>SMS satırları süreye
-        bakılmaksızın her zaman dökümde gösterilir</b>; gece SMS'lerinin saati kırmızıdır.</p>
+        <p><b>Karşı taraf</b> (görüşülen numara) baz alınır; varsayılan olarak arama + SMS adedine göre
+        sıralanır (ayarlardan SMS kapatılabilir). Her numara bloğunda <b>arama/SMS kırılımı</b> gösterilir.
+        SMS satırları süreye bakılmaksızın her zaman dökümde yer alır; gece SMS'lerinin saati kırmızıdır.</p>
       </details>
       <details>
         <summary>Mahkemeye hangi çıktı sunulur?</summary>
         <p><b>UDF</b>: UYAP Editörü'nde açılıp düzenlenebilen resmî rapor taslağıdır; bilirkişi kontrol edip imzalar.
-        <b>PDF</b>: görsel/okunabilir kopya veya ektir; tek başına düzenlenebilir taslak değildir.
+        <b>Ek-1 (PDF)</b>: kişi bazında ayrıntılı kayıt dökümüdür; ana raporun eki olarak sunulur.
         <b>Excel/CSV</b>: ham veri ekidir, rapor yerine geçmez. Uygulama e-imza üretmez ve UYAP'a belge göndermez;
         bu adımlar kullanıcıda kalır.</p>
       </details>

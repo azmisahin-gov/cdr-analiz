@@ -9,6 +9,7 @@
   let grids = null;        // readGrids sonucu
   let activeGrid = 0;
   let mapping = null;
+  let pendingSources = null;
   let lastProfile = "";
   let logoData = null;
   let pendingPdf = null;
@@ -26,9 +27,9 @@
     alert: SVG('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', 15),
   };
   const VIRTUAL_MIN = 300;  // bu satır sayısından sonra tablo sanallaştırılır
-  const NIGHT_COL = 7;     // DISPLAY_COLS içinde "Saat" indeksi
-  const PDF_COLS = ["Sıra", "Tip", "Yön", "Karşı", "Tarih", "Saat", "Süre(sn)", "Aralık", "Gece?", "Uzun?"];
-  const PDF_NIGHT_COL = 5;
+  const NIGHT_COL = 8;     // DISPLAY_COLS içinde "Saat" indeksi
+  const PDF_COLS = ["Sıra", "Tip", "Yön", "Karşı", "Operatör", "Tarih", "Saat", "Süre(sn)", "Aralık", "Gece?", "Uzun?"];
+  const PDF_NIGHT_COL = 6;
 
   // ---------- ayrıştırma işçisi (ana iş parçacığını kilitlemez) ----------
   let parserWorker = null, workerSeq = 0;
@@ -78,6 +79,13 @@
       filterNumber: $("filterNumber") ? $("filterNumber").value : "",
       numberA: $("numberA") ? $("numberA").value : "",
       numberB: $("numberB") ? $("numberB").value : "",
+      courtName: $("courtName") ? $("courtName").value.trim() : "",
+      caseNo: $("caseNo") ? $("caseNo").value.trim() : "",
+      expertName: $("expertName") ? $("expertName").value.trim() : "",
+      assignmentDate: $("assignmentDate") ? $("assignmentDate").value : "",
+      subjectLine: $("subjectLine") ? $("subjectLine").value.trim() : "",
+      subjectOperator: $("subjectOperator") ? $("subjectOperator").value.trim() : "",
+      courtQuestions: $("courtQuestions") ? $("courtQuestions").value.trim() : "",
     };
   }
 
@@ -88,6 +96,27 @@
       r.onerror = () => resolve({ name: file.name, buf: null });
       r.readAsArrayBuffer(file);
     });
+  }
+
+  function detectOperatorFromText(s) {
+    const t = CDRCore.normalizeText(s || "");
+    if (t.indexOf("turkcell") >= 0) return "Turkcell";
+    if (t.indexOf("vodafone") >= 0) return "Vodafone";
+    if (t.indexOf("turk telekom") >= 0 || t.indexOf("turktelekom") >= 0 || t.indexOf("ttnet") >= 0) return "Türk Telekom";
+    return "";
+  }
+
+  function sourceSummary(recs) {
+    const m = new Map();
+    recs.forEach((r) => {
+      const key = r.source || "—";
+      if (!m.has(key)) m.set(key, { name: key, count: 0, first: r.dt, last: r.dt, operator: detectOperatorFromText(key) });
+      const s = m.get(key);
+      s.count += 1;
+      if (r.dt < s.first) s.first = r.dt;
+      if (r.dt > s.last) s.last = r.dt;
+    });
+    return Array.from(m.values()).sort((a, b) => a.name.localeCompare(b.name, "tr"));
   }
 
   // ---- eşleme hatırlama (localStorage) ----
@@ -117,9 +146,10 @@
   }
 
   // ---------- dosya işleme ----------
-  function processGrids(gs, name) {
+  function processGrids(gs, name, sources) {
     grids = gs;
     activeGrid = 0;
+    pendingSources = sources || null;
     const savedMap = loadMapping(grids[0].headers);
     mapping = (savedMap && CDRCore.isMappingComplete(savedMap)) ? savedMap : CDRCore.autoMap(grids[0].headers);
     current = null;
@@ -398,17 +428,30 @@
       valid.forEach((it) => it.grids[0].rows.forEach((r) => rows.push(r)));
       const merged = { name: valid.length + " dosya (birleşik)", sheetName: "Birleşik", headers: base.headers, rows, headerIndex: base.headerIndex };
       lastProfile = CDRCore.detectProfile ? CDRCore.detectProfile(merged) : "";
-      processGrids([merged], merged.name);
+      const sources = valid.map((it) => {
+        const g = it.grids[0];
+        const m = loadMapping(g.headers) || CDRCore.autoMap(g.headers);
+        let first = null, last = null, count = g.rows.length;
+        if (CDRCore.isMappingComplete(m)) {
+          const b = CDRCore.buildRecords(g, m, opts);
+          count = b.records.length;
+          if (b.records.length) { first = b.records[0].dt; last = b.records[b.records.length - 1].dt; }
+        }
+        return { name: it.name, count: count, operator: detectOperatorFromText(it.name), first: first, last: last };
+      });
+      processGrids([merged], merged.name, sources);
       return;
     }
     // Farklı formatlar: her dosyayı otomatik/kayıtlı eşlemeyle ayrı işle
     let recs = [];
+    let own = null;
     const skipped = [];
     valid.forEach((it) => {
       const g = it.grids[0];
       const m = loadMapping(g.headers) || CDRCore.autoMap(g.headers);
       if (!CDRCore.isMappingComplete(m)) { skipped.push(it.name); return; }
       const built = CDRCore.buildRecords(g, m, opts);
+      if (!own && built.own) own = built.own;
       recs = recs.concat(built.records);
     });
     if (!recs.length) {
@@ -419,7 +462,7 @@
     const filtered = CDRCore.applyFilters(recs, opts);
     if (!filtered.length) { showMsg("error", "Filtreye uyan kayıt yok."); return; }
     const a = CDRCore.analyze(filtered, opts);
-    current = { analysis: a, source: valid.length + " dosya", debug: { headers: valid[0].grids[0].headers.slice(), rows: recs.length, builtCount: recs.length, skipped: 0, mapping: {}, filtered: filtered.length, profile: "" }, fullRange: rangeOf(recs) };
+    current = { analysis: a, source: valid.length + " dosya", own: own, sources: sourceSummary(recs), debug: { headers: valid[0].grids[0].headers.slice(), rows: recs.length, builtCount: recs.length, skipped: 0, mapping: {}, filtered: filtered.length, profile: "" }, fullRange: rangeOf(recs) };
     lastProfile = "";
     render(a);
     $("btnRemap").classList.add("hidden");
@@ -519,8 +562,14 @@
     }
     const a = CDRCore.analyze(filtered, opts);
     saveMapping(g.headers, mapping);
+    if (built.own && $("subjectLine") && !$("subjectLine").value) {
+      $("subjectLine").value = built.own;
+      const op = CDRCore.operatorOf(built.own);
+      if ($("subjectOperator") && !$("subjectOperator").value && op) $("subjectOperator").placeholder = "Tahmini: " + op;
+    }
     current = {
-      analysis: a, source: g.name,
+      analysis: a, source: g.name, own: built.own,
+      sources: pendingSources || sourceSummary(built.records),
       debug: { headers: g.headers.slice(), rows: g.rows.length, rawRows: g.rows.slice(0, 10), builtCount: built.records.length, skipped: built.skipped || 0, mapping: Object.assign({}, mapping), filtered: filtered.length, profile: lastProfile },
       fullRange: rangeOf(built.records),
     };
@@ -1004,6 +1053,7 @@
 
   function pdfRow(rec) {
     return [rec.sira, CDRCore.kindLabel(rec.kind), CDRCore.dirLabel(rec.dir), rec.contact,
+      CDRCore.operatorLabel(rec.contact),
       CDRCore.fmtDate(rec.dt), CDRCore.fmtTime(rec.dt), rec.sure, CDRCore.rangeNote(rec),
       rec.night ? "Evet" : "", rec.long ? "Evet" : ""];
   }
@@ -1026,11 +1076,19 @@
       } catch (e) {}
     }
     doc.setFont("DejaVu", "bold"); doc.setFontSize(16); doc.setTextColor(31, 78, 120);
-    doc.text("CDR / HTS ANALİZ RAPORU", margin, y); y += 18;
+    doc.text("CDR / HTS ANALİZ RAPORU — EK-1 AYRINTILI DÖKÜM", margin, y); y += 18;
+    const pdfLine = a.opts.subjectLine || (current && current.own) || "";
+    const pdfOp = a.opts.subjectOperator || (pdfLine ? CDRCore.operatorOf(pdfLine) : "") || "";
     doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
-    doc.text("Kaynak: " + (current && current.source ? current.source : "yerel dosya") + " · Sürüm: " + VERSION, margin, y); y += 12;
+    doc.text("İncelenen hat: " + (pdfLine || "—") + " · Operatör: " + (pdfOp || "—") + " · Sürüm: " + VERSION, margin, y); y += 12;
     doc.setFontSize(8.5); doc.setTextColor(150, 20, 20);
-    doc.text("Bu PDF görsel/ek kopyadır. UYAP'ta düzenlenebilir resmî taslak UDF'dir. Bilirkişi kontrolü ve imzası gerekir.", margin, y); y += 12;
+    doc.text("Bu PDF, ana raporun Ek-1 ayrıntılı dökümüdür. Resmî ve düzenlenebilir taslak UDF'dir; bilirkişi kontrolü ve imzası gerekir.", margin, y); y += 12;
+    const pdfSrcs = (current && current.sources) || [];
+    if (pdfSrcs.length) {
+      doc.setFontSize(8.5); doc.setTextColor(90);
+      const srcLines = doc.splitTextToSize("Kaynaklar: " + pdfSrcs.map((s) => s.name).join(" · "), pageW - margin * 2);
+      doc.text(srcLines, margin, y); y += srcLines.length * 10 + 2;
+    }
     doc.setFontSize(9); doc.setTextColor(90);
     doc.text("Toplam kayıt: " + a.stats.total + " | Arama: " + a.stats.calls + " | SMS: " + a.stats.sms + " | Veri: " + a.stats.data +
       " | Gece: " + a.stats.night + " | Uzun (>" + a.opts.longSeconds + " sn): " + a.stats.long, margin, y); y += 12;
@@ -1183,8 +1241,8 @@
     const methodLines = [
       "Kaynak: " + (current && current.source ? current.source : "yerel dosya") + " · İşlem tamamen bu cihazda yapıldı; dosya hiçbir sunucuya gönderilmedi.",
       "Sütun eşlemesi: " + mappingText,
-      "Kurallar: gece " + a.opts.nightStart + "-" + a.opts.nightEnd + " · uzun > " + a.opts.longSeconds + " sn (yalnızca aramalar) · sıralama, karşı taraf (görüşülen numara) aramasının adedine göre · SMS satırları süreye bakılmaksızın listelenir.",
-      "Çıktı rolü: UDF = UYAP'ta düzenlenebilir resmî rapor taslağı; PDF = görsel/ek kopya; Excel/CSV = veri eki.",
+      "Kurallar: gece " + a.opts.nightStart + "-" + a.opts.nightEnd + " · uzun > " + a.opts.longSeconds + " sn (yalnızca aramalar) · sıralama " + (a.opts.includeSms ? "arama + SMS adedine" : "arama adedine") + " göre · SMS satırları süreye bakılmaksızın listelenir.",
+      "Çıktı rolü: UDF = UYAP'ta düzenlenebilir resmî rapor taslağı; PDF = Ek-1 ayrıntılı döküm; Excel/CSV = veri eki.",
       "Kapsam: Bu rapor bir ön çalışmadır; tek başına hukuki veya mali karar dayanağı değildir. Uygulama e-imza üretmez ve UYAP'a belge göndermez.",
       "Baz istasyonu / hücre kimliği konum vermez; bölge hakkında fikir verir.",
       "Doğrulama: Ham satır, okunan/atlanan kayıt ve örnek satırlar için uygulamadaki 'Doğrulama' sekmesine bakın."
@@ -1214,8 +1272,16 @@
   function downloadPdf() {
     if (!current) return;
     const btn = $("btnPdf"); btn.disabled = true;
-    try { buildPdfDoc(current.analysis).save("CDR_Analiz_Gorsel_Kopya_" + VERSION + ".pdf"); btn.disabled = false; setStep(3); setStatus("PDF görsel kopyası indirildi"); }
-    catch (e) { console.error(e); alert("PDF oluşturulamadı: " + e.message); btn.disabled = false; }
+    try {
+      const live = readSettings();
+      const a = Object.assign({}, current.analysis, { opts: Object.assign({}, current.analysis.opts, live) });
+      const doc = buildPdfDoc(a);
+      const filename = "CDR_Analiz_Ek-1_Ayrintili_Dokum_" + VERSION + ".pdf";
+      const win = window.open(doc.output("bloburl"), "_blank");
+      if (!win) doc.save(filename);
+      btn.disabled = false; setStep(3); setStatus("Ek-1 ayrıntılı döküm açıldı");
+    }
+    catch (e) { console.error(e); alert("Ek PDF oluşturulamadı: " + e.message); btn.disabled = false; }
   }
 
   // ---------- demo ----------
@@ -1335,7 +1401,26 @@
     if ($("btnUdf")) $("btnUdf").addEventListener("click", () => {
       if (!current || !window.CDRUdf) return;
       try {
-        const draft = window.CDRUdf.buildDraft(current.analysis, { source: current.source, debug: current.debug, version: VERSION });
+        const a = current.analysis;
+        const live = readSettings();
+        const line = (live.subjectLine || current.own || "");
+        const operator = (live.subjectOperator || (line ? CDRCore.operatorOf(line) : "") || "");
+        const meta = {
+          source: current.source,
+          debug: current.debug,
+          version: VERSION,
+          sources: current.sources || [],
+          reportInfo: {
+            courtName: live.courtName || "",
+            caseNo: live.caseNo || "",
+            expertName: live.expertName || "",
+            assignmentDate: live.assignmentDate || "",
+            line: line,
+            operator: operator,
+            questions: live.courtQuestions || "",
+          },
+        };
+        const draft = window.CDRUdf.buildDraft(a, meta);
         const win = window.CDRUdf.openInEditor(draft);
         if (!win) alert("Açılır pencere engellendi. Bu site için açılır pencerelere izin verip tekrar deneyin.");
         else setStatus("UDF taslağı editörde açılıyor…");
