@@ -14,7 +14,7 @@
 - **Depo:** https://github.com/azmisahin-gov/cdr-analiz
 - **Teknoloji:** Saf HTML/CSS/JS (sunucu yok), PWA, GitHub Pages.
 - **Tek cümle:** Excel/CSV/dijital PDF yüklenir; en çok konuşulan numaralar, gece aramaları, uzun
-  görüşmeler, baz/IMEI ve yoğunluk çıkarılır; renkli Excel/PDF/CSV üretilir.
+  görüşmeler, baz/IMEI ve yoğunluk çıkarılır; UYAP'ta düzenlenebilir UDF taslağı ile renkli Excel/PDF/CSV çıktısı üretilir.
 
 ---
 
@@ -23,7 +23,7 @@
 Bu araç bir **"hesaplayıcı + rapor üretici"**dir. Bir arama kaydı dosyası verirsiniz; araç:
 1. dosyayı okur ve sütunları otomatik tanır,
 2. "kiminle en çok konuşulmuş, hangi gece saatlerinde, hangi görüşmeler uzun" sorularını yanıtlar,
-3. renkli bir Excel/PDF/CSV raporu üretir.
+3. UYAP'ta düzenlenebilir **UDF taslağı** ile renkli bir Excel/PDF/CSV çıktısı üretir.
 
 **Önemli:** Araç bir hukuk görüşü vermez; **karar mercii değildir**. Ürettiği çıktı, uzmanın
 yorumlayacağı bir **ön çalışma/döküm**dür. Gizli veriyle çalıştığı için dosya **hiçbir sunucuya
@@ -39,7 +39,7 @@ gönderilmez**; tüm işlem kullanıcının tarayıcısında yapılır.
 - En çok konuşulan N numara, gece (22:00–07:00), uzun (>100 sn) analizleri.
 - Sınır aşan aramaları doğru yazar ("08:00'a kadar", "+1 gün").
 - Baz istasyonu / IMEI özeti, gün×saat yoğunluğu, iki numara arası analiz.
-- Renkli, sekmeli Excel; Türkçe karakterli PDF; CSV.
+- UYAP'ta düzenlenebilir **UDF rapor taslağı**; renkli, sekmeli Excel (veri eki); Türkçe karakterli PDF (görsel/ek kopya); CSV.
 - Doğrulama paneli (okunan/atlanan satır, tarih okuma oranı, sütun eşlemesi, ham+işlenmiş örnek).
 - PWA: telefona/masaüstüne kurulur, çevrimdışı açılır, "yeni sürüm hazır" bildirimi verir.
 
@@ -48,6 +48,7 @@ gönderilmez**; tüm işlem kullanıcının tarayıcısında yapılır.
 - Taranmış PDF'te **OCR** vardır ama **hata yapabilir**; dijital PDF/Excel/CSV kadar güvenilir değildir.
 - Baz istasyonundan **kesin adres** üretmez (baz kimliği/LAC yorumu uzmanlık ister).
 - Hukuki değerlendirme yapmaz; **delil yerine geçmez**, uzman raporuna girdidir.
+- **E-imza üretmez ve UYAP'a belge göndermez**; bu adımlar bilirkişi tarafından tamamlanır.
 - Çok büyük dosyalarda (yüz binlerce satır) tarayıcı performansı sınırlıdır (bkz. Yol Haritası).
 
 ---
@@ -68,7 +69,7 @@ alındı; profesyonel kullanım için bazıları **varsayılan olarak gizlenmeli
 | 7 | Sınır aşan arama notu | **Kritik** | Tut |
 | 8 | Gece‑diğer (numaraya göre gruplu) | **Kritik** | Tut |
 | 9 | "Sadece gece/uzun aramalar (+SMS)" | **Kritik** | Tut (varsayılan açık) |
-| 10 | Excel/PDF/CSV çıktı | **Kritik** | Tut |
+| 10 | UDF + Excel/PDF/CSV çıktı | **Kritik** | Tut |
 | 11 | **Doğrulama paneli** | **Kritik** | Tut; **öne çıkar** (güven için) |
 | 12 | Tarih aralığı + numara filtresi | **Yüksek** | Tut |
 | 13 | Gün × Saat yoğunluğu (ısı haritası) | **Yüksek (görsel)** | **Ana vitrin yap**, grafikleştir |

@@ -989,7 +989,7 @@
         download(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "CDR_Analiz_Raporu.xlsx");
         btn.disabled = false;
         setStep(3);
-        setStatus("Excel raporu indirildi");
+        setStatus("Excel veri eki indirildi");
       }).catch((e) => { console.error(e); alert("Excel oluşturulamadı: " + e.message); btn.disabled = false; });
     } catch (e) { console.error(e); alert("Excel oluşturulamadı: " + e.message); btn.disabled = false; }
   }
@@ -1027,6 +1027,9 @@
     doc.text("CDR / HTS ANALİZ RAPORU", margin, y); y += 18;
     doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
     doc.text("Kaynak: " + (current && current.source ? current.source : "yerel dosya"), margin, y); y += 12;
+    doc.setFontSize(8.5); doc.setTextColor(150, 20, 20);
+    doc.text("Bu PDF görsel/ek kopyadır. UYAP'ta düzenlenebilir resmî taslak UDF'dir. Bilirkişi kontrolü ve imzası gerekir.", margin, y); y += 12;
+    doc.setFontSize(9); doc.setTextColor(90);
     doc.text("Toplam kayıt: " + a.stats.total + " | Arama: " + a.stats.calls + " | SMS: " + a.stats.sms + " | Veri: " + a.stats.data +
       " | Gece: " + a.stats.night + " | Uzun (>" + a.opts.longSeconds + " sn): " + a.stats.long, margin, y); y += 12;
     doc.setTextColor(120);
@@ -1178,8 +1181,9 @@
     const methodLines = [
       "Kaynak: " + (current && current.source ? current.source : "yerel dosya") + " · İşlem tamamen bu cihazda yapıldı; dosya hiçbir sunucuya gönderilmedi.",
       "Sütun eşlemesi: " + mappingText,
-      "Kurallar: gece " + a.opts.nightStart + "-" + a.opts.nightEnd + " · uzun > " + a.opts.longSeconds + " sn · sıralama, karşı taraf (görüşülen numara) aramasının adedine göre.",
-      "Kapsam: Bu rapor bir ön çalışmadır; tek başına hukuki veya mali karar dayanağı değildir.",
+      "Kurallar: gece " + a.opts.nightStart + "-" + a.opts.nightEnd + " · uzun > " + a.opts.longSeconds + " sn (yalnızca aramalar) · sıralama, karşı taraf (görüşülen numara) aramasının adedine göre · SMS satırları süreye bakılmaksızın listelenir.",
+      "Çıktı rolü: UDF = UYAP'ta düzenlenebilir resmî rapor taslağı; PDF = görsel/ek kopya; Excel/CSV = veri eki.",
+      "Kapsam: Bu rapor bir ön çalışmadır; tek başına hukuki veya mali karar dayanağı değildir. Uygulama e-imza üretmez ve UYAP'a belge göndermez.",
       "Baz istasyonu / hücre kimliği konum vermez; bölge hakkında fikir verir.",
       "Doğrulama: Ham satır, okunan/atlanan kayıt ve örnek satırlar için uygulamadaki 'Doğrulama' sekmesine bakın."
     ];
@@ -1208,7 +1212,7 @@
   function downloadPdf() {
     if (!current) return;
     const btn = $("btnPdf"); btn.disabled = true;
-    try { buildPdfDoc(current.analysis).save("CDR_Analiz_Raporu.pdf"); btn.disabled = false; setStep(3); setStatus("PDF raporu indirildi"); }
+    try { buildPdfDoc(current.analysis).save("CDR_Analiz_Raporu.pdf"); btn.disabled = false; setStep(3); setStatus("PDF görsel kopyası indirildi"); }
     catch (e) { console.error(e); alert("PDF oluşturulamadı: " + e.message); btn.disabled = false; }
   }
 
@@ -1330,10 +1334,10 @@
         const draft = window.CDRUdf.buildDraft(current.analysis, { source: current.source, debug: current.debug });
         const win = window.CDRUdf.openInEditor(draft);
         if (!win) alert("Açılır pencere engellendi. Bu site için açılır pencerelere izin verip tekrar deneyin.");
-        else setStatus("UDF düzenleyicide açılıyor…");
+        else setStatus("UDF taslağı editörde açılıyor…");
       } catch (e) {
         console.error(e);
-        alert("Editöre aktarılamadı: " + (e && e.message ? e.message : e));
+        alert("UDF taslağı editöre aktarılamadı: " + (e && e.message ? e.message : e));
       }
     });
     if ($("step1")) $("step1").addEventListener("click", () => {

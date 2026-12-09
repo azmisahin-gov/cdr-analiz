@@ -187,5 +187,19 @@ test("toCSV BOM ile başlar ve başlık satırı içerir", () => {
   assert.ok(csv.split("\r\n")[0].includes("Sıra"));
 });
 
+group("UDF raporu");
+globalThis.CDRCore = core;
+require("../udf-export.js");
+test("UDF taslağı taslak/e-imza uyarısı ve sonuç bölümü içerir", () => {
+  const { built } = build();
+  const a = core.analyze(built.records, core.DEFAULTS);
+  const draft = globalThis.CDRUdf.buildDraft(a, { source: "test.csv" });
+  const texts = draft.model.blocks.flatMap((b) => (b.runs || []).map((r) => r.text));
+  assert.ok(texts.some((t) => t.includes("TASLAK")));
+  assert.ok(texts.some((t) => t.includes("e-imza üretmez")));
+  assert.ok(texts.some((t) => t.includes("SONUÇ VE KANAAT")));
+  assert.ok(draft.fileName.includes("Taslak"));
+});
+
 console.log("\n" + pass + " geçti, " + fail + " başarısız");
 process.exit(fail ? 1 : 0);
