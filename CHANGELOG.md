@@ -4,6 +4,16 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.10.1] - 2026-12-09
+
+### Eklendi
+- **Ek-1 PDF**: Top 5 tablosunun altına **"İlk 5 Dışında Gece Yapılan Görüşmeler"** tablosu (arama + SMS).
+- **Ek-1 PDF**: Her kaynak için **Gün Saat Yoğunluğu** liste tablosu (00–23, tüm kayıtlar).
+- **Ek-1 PDF**: Üst kısma kriter/renk açıklaması: gece saatleri kırmızı, uzun görüşmeler sarı.
+
+### Değişti
+- UDF'de **dosya adı** kaynak başlığının hemen altına alındı.
+
 ## [1.10.0] - 2026-12-09
 
 ### Eklendi

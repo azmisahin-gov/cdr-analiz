@@ -138,7 +138,8 @@
       const src = sources.find((s) => s.name === key) || {};
       sourceIndex += 1;
       if (sourceIndex > 1) blocks.push({ type: "pageBreak" });
-      blocks.push(p("KAYNAK " + sourceIndex + " — Telefon: " + (src.line || "—") + "  ·  Operatör: " + (src.operator || "—"), { marks: { bold: true, fontFamily: FONT, fontSize: 11, color: "#1f4e78" }, spaceBefore: 10, spaceAfter: 4 }));
+      blocks.push(p("KAYNAK " + sourceIndex + " — Telefon: " + (src.line || "—") + "  ·  Operatör: " + (src.operator || "—"), { marks: { bold: true, fontFamily: FONT, fontSize: 11, color: "#1f4e78" }, spaceBefore: 10, spaceAfter: 2 }));
+      blocks.push(p("Dosya: " + key, { marks: smallNote, spaceAfter: 4 }));
 
       blocks.push(table(
         ["Toplam kayıt", "Arama", "SMS", "Veri", "Gece", "Uzun (> " + o.longSeconds + " sn)"],
@@ -194,8 +195,7 @@
         blocks.push(p("Kayıt yok.", { marks: { fontFamily: FONT, fontSize: 9 } }));
       }
 
-      blocks.push(p("Ayrıntılı kişi bazında kayıt listesi Ek-1'dedir.", { marks: smallNote, spaceAfter: 2 }));
-      blocks.push(p("Dosya: " + key, { marks: smallNote, spaceAfter: 6 }));
+      blocks.push(p("Ayrıntılı kişi bazında kayıt listesi Ek-1'dedir.", { marks: smallNote, spaceAfter: 6 }));
     });
 
     blocks.push(heading(num() + "SONUÇ VE KANAAT"));
