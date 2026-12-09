@@ -4,6 +4,22 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.11.1] - 2026-12-09
+
+### Düzeltildi
+- **CSV tarih takası (kritik)**: `01/10/2023` gibi GG/AA/YYYY metin tarihleri SheetJS tarafından ABD biçimi sanılıp gün/ay yer değiştiriyordu (1 Ekim → 10 Ocak). CSV/metin artık ham okunur, tarih kendi ayrıştırıcımızla GG/AA/YYYY olarak çözülür.
+- **Çoklu dosya seçimi**: "Basit" modda dosya seçici `multiple` özelliğini kaybediyordu; seçim artık her modda çoklu.
+- **Aynı adlı dosyalar**: İki farklı `a.csv` tek kaynakta birleşiyordu; dosya listesinde `a.csv`, `a.csv (2)` olarak ayrılır.
+- **IndexedDB hataları**: Kota/izin hatasında dava sessizce kaydedilmiyordu; artık kullanıcıya uyarı verilir.
+- **Ek-1 PDF ilk N dökümü**: Kriterlere uyan kaydı olmayan üst numaralar da "kriterlere uyan kayıt yok" satırıyla gösterilir; top N tablosu ile döküm kapsamı eşleşir.
+- **UDF künyesi**: "Dava adı" alanı UDF'ye aktarılır.
+- **UDF başlığı**: "İlk N Dışındaki Gece Aramaları" → "İlk N Dışında Gece Yapılan Görüşmeler".
+- **Gece-diğer listesi**: Numarası boş gece kayıtları listeye girmez.
+
+### Not
+- v1.11.0'daki Ek-1 PDF bölüm sırası ve numara bazında tam gece dökümü korunur.
+- Bağımsız denetim raporu: `AUDIT_REPORT.md`.
+
 ## [1.11.0] - 2026-12-09
 
 ### Eklendi

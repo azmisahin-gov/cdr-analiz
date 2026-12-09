@@ -45,6 +45,19 @@ test("UTF-16LE (BOM'lu) CSV okunur", () => {
 test("looksEncrypted metin dosyasında false", () => {
   assert.equal(core.looksEncrypted(Buffer.from(CSV, "utf8")), false);
 });
+test("GG/AA/YYYY CSV tarihi gün-ay takasına uğramaz", () => {
+  const csv = [
+    "Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre",
+    "1,01,5551234,5321112233,01/10/2023 23:31:00,10",
+    "2,01,5551234,5321112233,18/10/2023 22:31:00,10",
+  ].join("\n");
+  const g = grid(csv);
+  const built = core.buildRecords(g, core.autoMap(g.headers), core.DEFAULTS);
+  assert.equal(built.records[0].dt.getDate(), 1);
+  assert.equal(built.records[0].dt.getMonth(), 9);
+  assert.equal(built.records[1].dt.getDate(), 18);
+  assert.equal(built.records[1].dt.getMonth(), 9);
+});
 
 group("Sütun eşleme");
 test("autoMap tüm zorunlu alanları bulur", () => {
@@ -171,6 +184,59 @@ test("gece SMS'i ilk N dışındaki numaralarda görünür", () => {
   const a = core.analyze(built.records, Object.assign({}, core.DEFAULTS, { includeSms: false }));
   assert.equal(a.other.some((r) => r.kind === "sms" && r.numKey === "8881234"), true);
 });
+test("saatlik yoğunluk 24 kova ve sıfırları korur", () => {
+  const csv = [
+    "Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre",
+    "1,01,5551234,5321112233,2023-09-17 23:31:00,10",
+    "2,01,5551234,5321112233,2023-09-17 22:31:00,10",
+    "3,01,5551234,5321112233,2023-09-18 00:30:00,10",
+  ].join("\n");
+  const { built } = build(csv);
+  const a = core.analyze(built.records, core.DEFAULTS);
+  assert.equal(a.density.hours.length, 24);
+  assert.equal(a.density.hours.reduce((x, y) => x + y, 0), 3);
+  assert.equal(a.density.hours[23], 1);
+  assert.equal(a.density.hours[22], 1);
+  assert.equal(a.density.hours[0], 1);
+  assert.equal(a.density.hours[1], 0);
+});
+test("boş numaralı gece kaydı gece-diğer listesine girmez", () => {
+  const csv = [
+    "Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre",
+    "1,01,5551234,5321112233,2023-09-17 10:00:00,60",
+    "2,01,,,2023-09-17 23:30:00,30",
+  ].join("\n");
+  const { built } = build(csv);
+  const a = core.analyze(built.records, core.DEFAULTS);
+  assert.equal(a.other.length, 0);
+});
+
+group("Yardımcılar");
+test("uniqueLabels aynı adlı dosyaları ayırır", () => {
+  assert.deepEqual(core.uniqueLabels(["a.csv", "a.csv", "b.csv", "a.csv"]), ["a.csv", "a.csv (2)", "b.csv", "a.csv (3)"]);
+  assert.deepEqual(core.uniqueLabels([]), []);
+});
+test("topBreakdown her üst numarayı kapsar", () => {
+  const csv = [
+    "Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre",
+    "1,01,5551234,5321112233,2023-09-17 10:00:00,60",
+    "2,01,5551234,5321112233,2023-09-17 23:30:00,60",
+    "3,01,5551234,8881234,2023-09-18 10:00:00,30",
+  ].join("\n");
+  const { built } = build(csv);
+  const a = core.analyze(built.records, core.DEFAULTS);
+  const shown = a.records.filter((r) => r.night || r.long);
+  const groups = core.topBreakdown(shown, a.tops);
+  assert.equal(groups.length, a.tops.length);
+  assert.equal(groups[0].key, "5321112233");
+  assert.equal(groups[0].count, 1);
+  assert.equal(groups[1].key, "8881234");
+  assert.equal(groups[1].count, 0);
+});
+test("storageErrorText kota hatasını açıklar", () => {
+  assert.match(core.storageErrorText({ name: "QuotaExceededError" }), /depolama alanı doldu/i);
+  assert.match(core.storageErrorText(new Error("boom")), /kaydedilemedi/);
+});
 
 group("Filtreler");
 test("tarih aralığı ve numara filtresi", () => {
@@ -210,6 +276,7 @@ test("UDF taslağı taslak/e-imza uyarısı, sürüm ve sonuç bölümü içerir
     version: versionInfo.version,
     sources: [{ name: "test.csv", operator: "Turkcell", count: 3, first: new Date(2023, 8, 17), last: new Date(2023, 8, 19) }],
     reportInfo: {
+      caseName: "2026/1 Soruşturma",
       courtName: "Test Mahkemesi",
       caseNo: "2026/1",
       expertName: "Uzman",
@@ -232,6 +299,8 @@ test("UDF taslağı taslak/e-imza uyarısı, sürüm ve sonuç bölümü içerir
   assert.ok(texts.some((t) => t.includes("İNCELEME MATERYALİ")));
   assert.ok(texts.some((t) => t.includes("SONUÇ VE KANAAT")));
   assert.ok(texts.some((t) => t.includes("EKLER")));
+  assert.ok(texts.some((t) => t.includes("Dava Adı")));
+  assert.ok(texts.some((t) => t.includes("2026/1 Soruşturma")));
   assert.ok(texts.some((t) => t.includes("Test Mahkemesi")));
   assert.ok(texts.some((t) => t.includes("Turkcell")));
   assert.ok(draft.fileName.includes("Taslak-v" + versionInfo.version));
@@ -318,6 +387,22 @@ test("ilk N dökümü yalnızca gece/uzun/SMS kriterli kayıtları içerir", () 
   assert.ok(plan.top[0].records.every((r) => r.night || r.kind === "sms"));
 });
 
+test("ilk N dökümü kriter kaydı olmayan üst numarayı da kapsar", () => {
+  const csv = [
+    "Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre",
+    "1,01,5551234,5321112233,2023-09-17 10:00:00,60",
+    "2,01,5551234,8881234,2023-09-17 23:00:00,120",
+  ].join("\n");
+  const { built } = build(csv);
+  const a = core.analyze(built.records, core.DEFAULTS);
+  const plan = core.pdfGroups(a);
+  assert.equal(plan.top.length, 2);
+  const empty = plan.top.find((g) => g.key === "5321112233");
+  assert.ok(empty);
+  assert.equal(empty.count, 0);
+  assert.equal(empty.records.length, 0);
+});
+
 globalThis.CDRCore = core;
 const pdfExport = require("../pdf-export.js");
 test("PDF bölüm sırası: özet → ilk N döküm → gece-diğer → yoğunluk", () => {
@@ -351,6 +436,17 @@ test("PDF üretimi hata vermeden tamamlanır", () => {
   assert.ok(doc.getNumberOfPages() >= 1);
   const out = Buffer.from(doc.output("arraybuffer"));
   assert.ok(out.length > 5000);
+});
+
+group("Arayüz sözleşmesi");
+test("dosya seçimi çoklu seçime açık kalır", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const root = path.join(__dirname, "..");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /id="fileInput"[^>]*multiple/);
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  assert.ok(!/fi\.multiple\s*=\s*false/.test(app), "app.js çoklu seçimi kapatmamalı");
 });
 
 group("Sürüm");

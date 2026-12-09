@@ -153,14 +153,17 @@
     const u8 = new Uint8Array(arrayBuffer);
     const zip = u8[0] === 0x50 && u8[1] === 0x4b;      // .xlsx / .ods
     const ole = u8[0] === 0xd0 && u8[1] === 0xcf;      // .xls (veya şifreli .xlsx)
-    let input = arrayBuffer, type = "array";
+    let input = arrayBuffer, type = "array", readOpts = { cellDates: true };
     if (!zip && !ole) {
       // CSV/metin: UTF-8 veya UTF-16 olarak çözülür. Ham bayt okunursa Türkçe başlıklar bozulur.
       const enc = u8[0] === 0xff && u8[1] === 0xfe ? "utf-16le" : (u8[0] === 0xfe && u8[1] === 0xff ? "utf-16be" : "utf-8");
       input = new TextDecoder(enc).decode(u8);
       type = "string";
+      // Metin tarihleri SheetJS'e yorumlatmak GG/AA/YYYY dosyalarını ABD biçimi sanıp
+      // gün ile ayı takas eder (01/10/2023 -> 10 Ocak). Ham metni kendi ayrıştırıcımıza bırakıyoruz.
+      readOpts = { raw: true };
     }
-    const wb = XLSX.read(input, { type: type, cellDates: true });
+    const wb = XLSX.read(input, Object.assign({ type: type }, readOpts));
     const grids = [];
     wb.SheetNames.forEach((name) => {
       const sheet = wb.Sheets[name];
@@ -391,7 +394,7 @@
     const topKeys = tops.map((t) => t.key);
     const topSet = new Set(topKeys);
     // Gece listesinde aramaların yanı sıra gece SMS'leri de gösterilir.
-    const other = records.filter((r) => r.night && !topSet.has(r.numKey) && (isCall(r) || r.kind === "sms"));
+    const other = records.filter((r) => r.night && r.numKey && !topSet.has(r.numKey) && (isCall(r) || r.kind === "sms"));
 
     // Üst numaralarda arama/SMS dağılımı (sıralamaya SMS yalnızca includeSms ile girer)
     const commByKey = new Map();
@@ -486,6 +489,38 @@
     return onlyHighlighted ? recs.filter((r) => r.kind === "sms" || r.night || r.long) : recs;
   }
 
+  /** Aynı adlı dosyaları ayırt edilebilir etiketlere çevirir: a.csv, a.csv (2), ... */
+  function uniqueLabels(names) {
+    const seen = new Map();
+    return (names || []).map((n) => {
+      const base = n == null ? "" : String(n);
+      const count = seen.get(base) || 0;
+      seen.set(base, count + 1);
+      return count === 0 ? base : base + " (" + (count + 1) + ")";
+    });
+  }
+
+  /** IndexedDB yazma hatasını kullanıcıya gösterilecek metne çevirir. */
+  function storageErrorText(err) {
+    const name = (err && err.name) || "";
+    const msg = String((err && err.message) || "");
+    if (name === "QuotaExceededError" || /quota/i.test(name) || /quota/i.test(msg)) {
+      return "Cihaz depolama alanı doldu; dava kaydedilemedi. Eski davaları silin veya daha küçük dosyalarla çalışın.";
+    }
+    if (name === "SecurityError" || /denied/i.test(msg)) {
+      return "Tarayıcı yerel depolamaya izin vermedi; dava kaydedilemedi.";
+    }
+    return "Dava bu cihaza kaydedilemedi" + (name ? " (" + name + ")" : "") + ". Sayfayı yenileyip tekrar deneyin.";
+  }
+
+  /** Her üst numara için kriterlere uyan kayıtları üst sırasıyla döndürür; kaydı olmayan da yer alır. */
+  function topBreakdown(records, tops) {
+    return (tops || []).map((t) => {
+      const g = groupByNumber((records || []).filter((r) => r.numKey === t.key))[0];
+      return g || { key: t.key, records: [], count: 0, totalSec: 0, night: 0, long: 0, first: null, last: null };
+    });
+  }
+
   function groupByNumber(recs) {
     const m = new Map();
     recs.forEach((r) => {
@@ -563,7 +598,7 @@
     const topRecords = (analysis.records || []).filter((r) =>
       topKeys.has(r.numKey) && (r.night || r.long || (opts.includeSms !== false && r.kind === "sms")));
     return {
-      top: groupByNumber(topRecords),
+      top: topBreakdown(topRecords, analysis.tops || []),
       other: groupByNumber(analysis.other || []),
     };
   }
@@ -848,6 +883,7 @@
     DEFAULTS, DISPLAY_COLS, COLS: DISPLAY_COLS, PDF_COLS, PDF_NIGHT_COL, FIELD_ORDER, FIELD_LABELS, ALIASES,
     normalizeText, normNumber, autoMap, isMappingComplete, readGrids, readGridFromRows, detectProfile, buildRecords,
     parseDateTimeSmart, parseDuration, classifyType, analyze, applyFilters, visibleRecords, groupByNumber,
+    uniqueLabels, storageErrorText, topBreakdown,
     fmtDate, fmtTime, kindLabel, dirLabel, rangeNote, rowValues, pdfRowValues, pdfGroups, reportText, methodLines, buildWorkbook,
     toCSV, looksEncrypted,
   };
