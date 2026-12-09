@@ -1,12 +1,18 @@
 # Yol Haritası
 
 Sürüm numarası tek kaynaktan gelir: `version.js` → `VERSION`. Arayüz etiketi, `version.json`,
-`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.10.0.**
+`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.10.1.**
 
 ## Sürüm kuralı
 - Her değişiklikte `npm run version:set -- x.y.z` çalıştırılır.
 - `CHANGELOG.md` içine `## [x.y.z]` girdisi ve bu dosyadaki ilgili başlık eklenir.
 - `npm run version:check` ve `npm test` yeşil olmadan yayına alınmaz.
+
+## v1.10.1 — 2026-12-09
+- PDF: top5 altında gece-diğer (arama+SMS) tablosu.
+- PDF: her kaynak için saatlik yoğunluk liste tablosu.
+- PDF: kriter/renk açıklaması üstte.
+- UDF: dosya adı kaynak başlığının altında.
 
 ## v1.10.0 — 2026-12-09
 - Çoklu dava: Davalar paneli, Yeni dava, Aç, Sil.

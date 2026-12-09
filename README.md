@@ -12,7 +12,7 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 **https://azmisahin-gov.github.io/cdr-analiz/**
 
-Güncel sürüm: **v1.10.0**
+Güncel sürüm: **v1.10.1**
 
 > **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
 
@@ -200,7 +200,7 @@ Rapor şu bölümlerle gelir:
 6. Ekler (Ek-1 kaynak bazında ayrıntılı döküm, Ek-2 orijinal operatör dosyaları)
 
 > Toplu/aggregate analiz yoktur; her operatör ve telefon numarası kendi bölümünde analiz edilir.
-> Ek-1 PDF'te her kaynak için önce **En Çok Konuşulan 5 Numara** tablosu, ardından bu 5 numaranın **gece + uzun + SMS** kriterli dökümü yer alır.
+> Ek-1 PDF'te her kaynak için önce **En Çok Konuşulan 5 Numara** tablosu, sonra **ilk 5 dışında gece yapılan aramalar/SMS'ler**, sonra **saatlik yoğunluk listesi**, en son bu 5 numaranın **gece + uzun + SMS** kriterli dökümü yer alır.
 
 Editörden **PDF**, **Word** veya **.udf** (UYAP) olarak kaydedilir.
 

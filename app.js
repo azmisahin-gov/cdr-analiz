@@ -1470,6 +1470,9 @@
     doc.text("Mahkeme: " + (info.courtName || "—") + " · Dosya No: " + (info.caseNo || "—"), margin, y); y += 12;
     doc.setFontSize(8.5); doc.setTextColor(150, 20, 20);
     doc.text("Bu PDF ana raporun Ek-1 ayrıntılı dökümüdür.", margin, y); y += 12;
+    doc.setFont("DejaVu", "normal"); doc.setFontSize(8.5); doc.setTextColor(90);
+    const legend = doc.splitTextToSize("Kriterler: Gece " + info.nightStart + "–" + info.nightEnd + " · Uzun > " + info.longSeconds + " sn. Gece saatleri kırmızı, uzun görüşmeler sarı gösterilmiştir.", pageW - margin * 2);
+    doc.text(legend, margin, y); y += legend.length * 10 + 4;
 
     const sources = (current && current.sources) || [];
     const records = a.records || [];
@@ -1497,13 +1500,39 @@
       doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(70);
       doc.text("Toplam kayıt: " + sa.stats.total + " · Arama: " + sa.stats.calls + " · SMS: " + sa.stats.sms + " · Gece: " + sa.stats.night + " · Uzun: " + sa.stats.long, margin, y); y += 12;
       doc.setTextColor(120);
-      doc.text("Kriterler: Gece " + info.nightStart + "–" + info.nightEnd + " · Uzun > " + info.longSeconds + " sn · " + (info.includeSms === false ? "SMS hariç" : "SMS dahil"), margin, y); y += 12;
 
       doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
       doc.text("En Çok Konuşulan " + sa.tops.length + " Numara", margin, y); y += 6;
       const topBody = sa.tops.map((t, i) => [String(i + 1), t.key, String(t.calls), String(t.sms), String(t.totalSec), String(t.night), String(t.long)]);
       doc.autoTable({ startY: y, head: [["#", "Numara", "Arama", "SMS", "Toplam sn", "Gece", "Uzun"]], body: topBody, theme: "grid", styles: recStyle, headStyles: recHead, margin: { left: margin, right: margin } });
       y = doc.lastAutoTable.finalY + 12;
+
+      const other = CDRCore.groupByNumber(sa.other);
+      if (y > pageH - 100) { doc.addPage(); y = 46; }
+      doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
+      doc.text("İlk " + sa.tops.length + " Dışında Gece Yapılan Görüşmeler", margin, y); y += 6;
+      if (other.length) {
+        const otherBody = other.slice(0, 10).map((g, i) => {
+          const gc = g.records.filter((r) => r.kind === "call").length;
+          const gs = g.records.filter((r) => r.kind === "sms").length;
+          return [String(i + 1), g.key, String(gc), String(gs), String(g.totalSec)];
+        });
+        doc.autoTable({ startY: y, head: [["#", "Numara", "Arama", "SMS", "Toplam sn"]], body: otherBody, theme: "grid", styles: recStyle, headStyles: recHead, margin: { left: margin, right: margin } });
+        y = doc.lastAutoTable.finalY + 12;
+        if (other.length > 10) { doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120); doc.text("(" + other.length + " numaradan ilk 10'u gösterilmiştir.)", margin, y); y += 10; }
+      } else {
+        doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90); doc.text("Kayıt yok.", margin, y + 6); y += 18;
+      }
+
+      if (y > pageH - 100) { doc.addPage(); y = 46; }
+      doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
+      doc.text("Gün Saat Yoğunluğu (tüm kayıtlar)", margin, y); y += 6;
+      const hh = (h) => String(h).padStart(2, "0");
+      const hourBody = sa.density.hours.map((c, h) => [hh(h) + ":00–" + hh(h) + ":59", String(c)]);
+      doc.autoTable({ startY: y, head: [["Saat", "Kayıt"]], body: hourBody, theme: "grid", styles: recStyle, headStyles: recHead, margin: { left: margin, right: margin } });
+      y = doc.lastAutoTable.finalY + 8;
+      doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120);
+      doc.text("Saat aralıkları kaydın başlangıç saatine göredir.", margin, y); y += 12;
 
       const topKeys = new Set(sa.tops.map((t) => t.key));
       const shown = recs.filter((r) => topKeys.has(r.numKey) && (r.night || r.long || (info.includeSms !== false && r.kind === "sms")));
