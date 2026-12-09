@@ -1,6 +1,6 @@
 # CDR / HTS Analiz Aracı — Devir‑Teslim ve Bakım Talimatnamesi
 
-> **Sürüm:** 1.7.0 · **Tarih:** 2026‑12‑09 · **Durum:** Rapor bilgileri + operatör + Ek-1 ayrıntılı döküm + UDF rapor iskeleti
+> **Sürüm:** 1.7.1 · **Tarih:** 2026‑12‑09 · **Durum:** Manuel operatör + çoklu kaynak analizi + Ek-1 ayrıntılı döküm + UDF rapor iskeleti
 > **Kapsam:** Bu belge, projeyi devralacak kişiye/ekibe **her şeyi kontrol etme, yeniden düzenleme,
 > sadeleştirme, silme ve ekleme** yetkisi ve yol haritası vermek için yazılmıştır.
 > Kod bilmeyen bir yönetici de, geliştirici de bu belgeden yararlanabilir.
@@ -40,6 +40,8 @@ gönderilmez**; tüm işlem kullanıcının tarayıcısında yapılır.
 - Sınır aşan aramaları doğru yazar ("08:00'a kadar", "+1 gün").
 - Baz istasyonu / IMEI özeti, gün×saat yoğunluğu, iki numara arası analiz.
 - UYAP'ta düzenlenebilir **UDF rapor taslağı**; renkli, sekmeli Excel (veri eki); Türkçe karakterli **Ek-1 ayrıntılı döküm PDF**; CSV.
+- **Çoklu dosya/operatör**: her dosya ayrı kaynak; operatör elle girilir, raporda aynen kullanılır (tahmin yok).
+- **Kaynak bazında analiz**: her operatör/dosya için ayrı özet ve en çok konuşulanlar.
 - Doğrulama paneli (okunan/atlanan satır, tarih okuma oranı, sütun eşlemesi, ham+işlenmiş örnek).
 - PWA: telefona/masaüstüne kurulur, çevrimdışı açılır, "yeni sürüm hazır" bildirimi verir.
 

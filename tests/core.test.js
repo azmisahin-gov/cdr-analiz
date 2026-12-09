@@ -118,18 +118,12 @@ test("SMS varsayılan olarak sıralamaya katılır", () => {
   const a2 = core.analyze(built.records, Object.assign({}, core.DEFAULTS, { includeSms: false }));
   assert.equal(a2.tops.some((t) => t.key === "8881234"), false);
 });
-test("operatör prefix tahmini", () => {
-  assert.equal(core.operatorOf("5321112233"), "Turkcell");
-  assert.equal(core.operatorOf("5421112233"), "Vodafone");
-  assert.equal(core.operatorOf("5551112233"), "Türk Telekom");
-  assert.equal(core.operatorOf("2123334455"), "Sabit hat");
-  assert.equal(core.operatorLabel("5321112233"), "Turkcell (tahmini)");
-});
-test("satır çıktısında operatör kolonu", () => {
+test("satır çıktısında kaynak operatörü kolonu", () => {
   const { built } = build();
+  built.records[0].sourceOperator = "Turkcell";
   const vals = core.rowValues(built.records[0]);
   assert.equal(core.DISPLAY_COLS[6], "Operatör");
-  assert.equal(vals[6], "Turkcell (tahmini)");
+  assert.equal(vals[6], "Turkcell");
 });
 test("SMS süresi uzun eşiğini aşsa da 'uzun' sayılmaz", () => {
   const csv = [
@@ -242,6 +236,41 @@ test("UDF taslağı taslak/e-imza uyarısı, sürüm ve sonuç bölümü içerir
   assert.ok(texts.some((t) => t.includes("Turkcell")));
   assert.ok(texts.some((t) => t.includes("Sürüm: v" + versionInfo.version)));
   assert.ok(draft.fileName.includes("Taslak-v" + versionInfo.version));
+});
+
+test("UDF çoklu kaynakta kaynak bazında analiz içerir", () => {
+  const csvA = [
+    "Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre",
+    "1,01,5551234,5321112233,2023-09-17 10:00:00,60",
+  ].join("\n");
+  const csvB = [
+    "Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre",
+    "1,01,5421112233,5559998877,2023-09-18 03:00:00,120",
+  ].join("\n");
+  const gA = grid(csvA); gA.name = "turkcell.csv:Sheet1";
+  const gB = grid(csvB); gB.name = "vodafone.csv:Sheet1";
+  const builtA = core.buildRecords(gA, core.autoMap(gA.headers), core.DEFAULTS);
+  const builtB = core.buildRecords(gB, core.autoMap(gB.headers), core.DEFAULTS);
+  const recs = builtA.records.concat(builtB.records).sort((x, y) => x.dt - y.dt);
+  const a = core.analyze(recs, core.DEFAULTS);
+  const draft = globalThis.CDRUdf.buildDraft(a, {
+    source: "2 dosya",
+    version: versionInfo.version,
+    sources: [
+      { name: gA.name, operator: "Turkcell", count: 1, first: builtA.records[0].dt, last: builtA.records[0].dt },
+      { name: gB.name, operator: "Vodafone", count: 1, first: builtB.records[0].dt, last: builtB.records[0].dt },
+    ],
+    reportInfo: { line: "5551234", operator: "Turkcell" },
+  });
+  const texts = [];
+  const walk = (b) => {
+    if (b && b.runs) b.runs.forEach((r) => texts.push(r.text));
+    if (b && b.rows) b.rows.forEach((row) => (row.cells || []).forEach((c) => (c.blocks || []).forEach(walk)));
+  };
+  draft.model.blocks.forEach(walk);
+  assert.ok(texts.some((t) => t.includes("KAYNAK BAZINDA ANALİZ")));
+  assert.ok(texts.some((t) => t.includes("turkcell.csv:Sheet1") && t.includes("Turkcell")));
+  assert.ok(texts.some((t) => t.includes("vodafone.csv:Sheet1") && t.includes("Vodafone")));
 });
 
 group("Sürüm");
