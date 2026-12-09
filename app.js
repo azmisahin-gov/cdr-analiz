@@ -115,9 +115,8 @@
     if (!current) return;
     const sources = current.sources || [];
     const map = new Map(sources.map((s) => [s.name, s.operator || ""]));
-    const fallback = sources.map((s) => s.operator).find(Boolean) || "";
     (current.analysis.records || []).forEach((r) => {
-      r.sourceOperator = map.get(r.source) || fallback;
+      r.sourceOperator = map.has(r.source) ? (map.get(r.source) || "") : (sources.length === 1 ? (sources[0].operator || "") : "");
     });
   }
 
@@ -130,7 +129,7 @@
     $("sourceRows").innerHTML = sources.map((s, i) =>
       '<div class="source-row"><span class="source-name">' + esc(s.name) + '</span>' +
       '<label>Operatör <input type="text" data-src-op="' + i + '" value="' + esc(s.operator || "") + '" placeholder="Turkcell / Vodafone / Türk Telekom"></label>' +
-      '<span class="source-meta">' + (s.count || 0) + ' kayıt</span></div>'
+      '<span class="source-meta">' + (s.kind === "info" ? "Bilgi dosyası (analiz edilmedi)" : (s.count || 0) + ' kayıt') + '</span></div>'
     ).join("");
     $("sourceRows").querySelectorAll("[data-src-op]").forEach((el) => {
       el.addEventListener("input", () => {
@@ -419,7 +418,7 @@
     Promise.all(files.map(readFileItem)).then((items) => {
       const valid = items.filter((it) => it.buf);
       if (!valid.length) { showMsg("error", "Dosyalar okunamadı."); return; }
-      mergeMultiple(valid);
+      processBatch(valid);
     });
   }
 
@@ -432,79 +431,95 @@
     });
   }
 
-  function mergeMultiple(items) {
-    const opts = readSettings();
-    Promise.all(items.map((it) => readGridsAsync(it.buf, it.name).then(
-      (g) => { it.grids = g || []; },
-      (e) => { it.grids = []; it.error = (e && e.message) || String(e); }
-    ))).then(() => combineItems(items, opts));
+  function askPassword(buf, name) {
+    return new Promise((resolve, reject) => {
+      pendingEnc = { buf: buf, name: name, resolve: resolve, reject: reject };
+      $("pwInput").value = "";
+      $("pwBox").classList.remove("hidden");
+      showScreen("upload");
+      showMsg("info", "<strong>" + esc(name) + "</strong> parola korumalı. Lütfen parolayı girip <b>Kilidi aç</b>'a basın.");
+      $("pwInput").focus();
+    });
   }
 
-  function combineItems(items, opts) {
-    const valid = items.filter((it) => it.grids && it.grids.length);
-    if (!valid.length) { showMsg("error", "Dosyalardan veri okunamadı."); return; }
-    const prepared = valid.map((it) => {
-      const g = it.grids[0];
+  async function parseFileForBatch(item, opts) {
+    let buf = item.buf;
+    try {
+      if (CDRCore.looksEncrypted(buf)) buf = await askPassword(buf, item.name);
+    } catch (e) {
+      return { name: item.name, status: "skipped", reason: "Parola girilmediği için atlandı." };
+    }
+    if (isPdf(buf)) {
+      let rows;
+      try { rows = await extractPdfRows(buf); }
+      catch (e) {
+        return { name: item.name, status: "error", reason: "PDF okunamadı: " + ((e && e.message) || e) };
+      }
+      const totalChars = rows.reduce((n, r) => n + r.join("").length, 0);
+      if (!rows.length || totalChars < 20) {
+        return { name: item.name, status: "info", reason: "Metin katmanı yok/taranmış PDF; bilgi dosyası olarak eklendi." };
+      }
+      const g = CDRCore.readGridFromRows(rows, item.name);
+      if (!g) return { name: item.name, status: "info", reason: "CDR tablosu bulunamadı; bilgi/üst yazı dosyası." };
       const m = loadMapping(g.headers) || CDRCore.autoMap(g.headers);
-      return { it: it, g: g, m: m, ok: CDRCore.isMappingComplete(m) };
-    });
-    const allOk = prepared.every((p) => p.ok);
-    if (allOk) {
-      let recs = [], own = null;
-      prepared.forEach((p) => {
-        const b = CDRCore.buildRecords(p.g, p.m, opts);
-        if (!own && b.own) own = b.own;
-        recs = recs.concat(b.records);
-      });
-      finishCombined(recs, opts, own, valid.length, []);
-      return;
+      if (!CDRCore.isMappingComplete(m)) {
+        return { name: item.name, status: "info", reason: "CDR sütunları tanınamadı; bilgi/üst yazı dosyası." };
+      }
+      const built = CDRCore.buildRecords(g, m, opts);
+      if (!built.records.length) return { name: item.name, status: "info", reason: "Tarih okunamadı; bilgi dosyası." };
+      return { name: item.name, sourceName: g.name, status: "data", records: built.records, own: built.own, reason: "" };
     }
-    const sig = (g) => (g.headers || []).map(CDRCore.normalizeText).join("|");
-    const sigs = valid.map((it) => sig(it.grids[0]));
-    const same = sigs.every((s) => s === sigs[0]);
-    if (same) {
-      // Eşlemesi eksik dosyalarda birleşik tabloyu gösterip elle eşleme iste.
-      const base = valid[0].grids[0];
-      const rows = [];
-      valid.forEach((it) => it.grids[0].rows.forEach((r) => rows.push(r)));
-      const merged = { name: valid.length + " dosya (birleşik)", sheetName: "Birleşik", headers: base.headers, rows, headerIndex: base.headerIndex };
-      lastProfile = CDRCore.detectProfile ? CDRCore.detectProfile(merged) : "";
-      const sources = valid.map((it) => {
-        const g = it.grids[0];
-        const m = loadMapping(g.headers) || CDRCore.autoMap(g.headers);
-        let first = null, last = null, count = g.rows.length;
-        if (CDRCore.isMappingComplete(m)) {
-          const b = CDRCore.buildRecords(g, m, opts);
-          count = b.records.length;
-          if (b.records.length) { first = b.records[0].dt; last = b.records[b.records.length - 1].dt; }
-        }
-        return { name: it.name, count: count, operator: "", first: first, last: last };
-      });
-      processGrids([merged], merged.name, sources);
-      return;
+    let gs;
+    try { gs = await readGridsAsync(buf, item.name); }
+    catch (e) { return { name: item.name, status: "error", reason: "Dosya okunamadı: " + ((e && e.message) || e) }; }
+    if (!gs || !gs.length) return { name: item.name, status: "info", reason: "Veri sayfası bulunamadı; bilgi dosyası." };
+    for (const g of gs) {
+      const m = loadMapping(g.headers) || CDRCore.autoMap(g.headers);
+      if (!CDRCore.isMappingComplete(m)) continue;
+      const built = CDRCore.buildRecords(g, m, opts);
+      if (!built.records.length) continue;
+      return { name: item.name, sourceName: g.name, status: "data", records: built.records, own: built.own, reason: "" };
     }
-    // Farklı formatlar: eşlemesi tamam olanları ayrı ayrı işle
-    let recs = [], own = null;
-    const skipped = [];
-    prepared.forEach((p) => {
-      if (!p.ok) { skipped.push(p.it.name); return; }
-      const b = CDRCore.buildRecords(p.g, p.m, opts);
-      if (!own && b.own) own = b.own;
-      recs = recs.concat(b.records);
-    });
-    if (!recs.length) {
-      showMsg("error", "Dosyalar farklı formatlarda ve otomatik eşlenemedi. Lütfen tek tek yükleyip <strong>Sütunları düzenle</strong> kullanın." + (skipped.length ? " Atlanan: " + esc(skipped.join(", ")) : ""));
-      return;
-    }
-    finishCombined(recs, opts, own, valid.length, skipped);
+    return { name: item.name, status: "info", reason: "CDR sütunları tanınamadı; bilgi dosyası." };
   }
 
-  function finishCombined(recs, opts, own, sourceCount, skipped) {
+  function processBatch(items) {
+    const opts = readSettings();
+    const results = [];
+    (async () => {
+      for (const item of items) {
+        showMsg("info", "Dosyalar işleniyor… " + (results.length + 1) + "/" + items.length + " · " + esc(item.name));
+        let res;
+        try { res = await parseFileForBatch(item, opts); }
+        catch (e) { res = { name: item.name, status: "error", reason: (e && e.message) || String(e) }; }
+        results.push(res);
+      }
+      finishBatch(results, opts);
+    })();
+  }
+
+  function finishBatch(results, opts) {
+    const data = results.filter((r) => r.status === "data" && r.records && r.records.length);
+    const info = results.filter((r) => r.status === "info");
+    if (!data.length) {
+      const detail = results.map((r) => r.name + ": " + (r.reason || r.status)).join("<br>");
+      showMsg("error", "Veri dosyası bulunamadı.<br>" + detail);
+      return;
+    }
+    let recs = [], own = null;
+    data.forEach((r) => { if (!own && r.own) own = r.own; recs = recs.concat(r.records); });
+    const sources = [];
+    data.forEach((r) => sources.push({ name: r.sourceName || r.name, operator: "", count: r.records.length, first: r.records[0].dt, last: r.records[r.records.length - 1].dt, kind: "data" }));
+    info.forEach((r) => sources.push({ name: r.name, operator: "", count: 0, first: null, last: null, kind: "info", note: r.reason || "" }));
+    finishCombined(recs, opts, own, data.length, results, sources);
+  }
+
+  function finishCombined(recs, opts, own, sourceCount, batchResults, sourceList) {
     recs.sort((a, b) => a.dt - b.dt);
     const filtered = CDRCore.applyFilters(recs, opts);
     if (!filtered.length) { showMsg("error", "Filtreye uyan kayıt yok."); return; }
     const a = CDRCore.analyze(filtered, opts);
-    current = { analysis: a, source: sourceCount + " dosya", own: own, sources: sourceSummary(recs), debug: { headers: [], rows: recs.length, builtCount: recs.length, skipped: 0, mapping: {}, filtered: filtered.length, profile: "" }, fullRange: rangeOf(recs) };
+    current = { analysis: a, source: sourceCount + " veri dosyası", own: own, sources: sourceList || sourceSummary(recs), debug: { headers: [], rows: recs.length, builtCount: recs.length, skipped: 0, mapping: {}, filtered: filtered.length, profile: "" }, fullRange: rangeOf(recs) };
     if (current.sources.length === 1 && opts.subjectOperator && !current.sources[0].operator) current.sources[0].operator = opts.subjectOperator;
     syncSourceOperators();
     lastProfile = "";
@@ -513,26 +528,31 @@
     showScreen("results");
     openResultsTab();
     setStatus(filtered.length + " kayıt analiz edildi");
-    showMsg("info", sourceCount + " dosya birleştirildi — " + filtered.length + " kayıt" + (skipped.length ? " · Atlanan (elle eşleme gerekli): " + esc(skipped.join(", ")) : "") + ".");
+    const infoCount = (batchResults || []).filter((r) => r.status === "info").length;
+    const errNames = (batchResults || []).filter((r) => r.status === "error" || r.status === "skipped").map((r) => r.name);
+    showMsg("info", sourceCount + " veri dosyası birleştirildi — " + filtered.length + " kayıt" +
+      (infoCount ? " · Bilgi dosyası: " + infoCount : "") +
+      (errNames.length ? " · Okunamayan/atlanan: " + esc(errNames.join(", ")) : "") + ".");
   }
 
   function unlock() {
     if (!pendingEnc) return;
+    const enc = pendingEnc;
     const pw = $("pwInput").value;
     if (!pw) { showMsg("error", "Lütfen parolayı girin."); return; }
     const btn = $("btnUnlock");
     btn.disabled = true;
     showMsg("info", "Parola ile çözülüyor… (yalnızca bu cihazda)");
     Promise.resolve()
-      .then(() => OfficeCrypto.decrypt(new Uint8Array(pendingEnc.buf), { password: pw }))
+      .then(() => OfficeCrypto.decrypt(new Uint8Array(enc.buf), { password: pw }))
       .then((dec) => {
         const u8 = new Uint8Array(dec);
-        const name = pendingEnc.name;
         pendingEnc = null;
         $("pwBox").classList.add("hidden");
         btn.disabled = false;
         showMsg("info", "Parola doğru; dosya açıldı.");
-        processBuffer(u8, name, true);
+        if (enc.resolve) { enc.resolve(u8); return; }
+        processBuffer(u8, enc.name, true);
       })
       .catch((e) => {
         console.error(e);
@@ -1434,6 +1454,14 @@
     $("btnCsv").addEventListener("click", downloadCsv);
     $("btnUnlock").addEventListener("click", unlock);
     $("pwInput").addEventListener("keydown", (e) => { if (e.key === "Enter") unlock(); });
+    if ($("btnSkipEnc")) $("btnSkipEnc").addEventListener("click", () => {
+      if (pendingEnc && pendingEnc.reject) pendingEnc.reject(new Error("Atlandı"));
+      if (pendingEnc) {
+        pendingEnc = null;
+        $("pwBox").classList.add("hidden");
+        showMsg("info", "Dosya atlandı; diğer dosyalar işlenmeye devam edecek.");
+      }
+    });
     $("btnAnalyze").addEventListener("click", () => runAnalysis(true));
     $("btnRemap").addEventListener("click", showMapping);
     if ($("btnApplySourceOps")) $("btnApplySourceOps").addEventListener("click", () => {

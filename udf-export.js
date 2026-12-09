@@ -98,17 +98,21 @@
     blocks.push(heading(num() + "İNCELEME MATERYALİ"));
     if (sources.length) {
       blocks.push(table(
-        ["#", "Kaynak / Dosya", "Operatör", "Kayıt", "İlk", "Son"],
+        ["#", "Kaynak / Dosya", "Tür", "Operatör", "Kayıt", "İlk", "Son"],
         sources.map((s, i) => [
           i + 1,
           s.name || "—",
+          s.kind === "info" ? "Bilgi" : "Veri",
           s.operator || "—",
           s.count == null ? "—" : s.count,
           s.first ? fmtDate(s.first) : "—",
           s.last ? fmtDate(s.last) : "—",
         ]),
-        [24, 230, 80, 50, 60, 60]
+        [24, 200, 55, 70, 45, 55, 55]
       ));
+      if (sources.some((s) => s.kind === "info")) {
+        blocks.push(p("Bilgi/üst yazı dosyaları analiz edilmedi; yalnızca materyal listesinde yer alır.", { marks: smallNote, spaceAfter: 4 }));
+      }
     } else {
       blocks.push(p("Kaynak: " + (meta.source || "yerel dosya"), { marks: { fontFamily: FONT, fontSize: 9 } }));
     }

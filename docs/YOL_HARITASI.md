@@ -1,12 +1,18 @@
 # Yol Haritası
 
 Sürüm numarası tek kaynaktan gelir: `version.js` → `VERSION`. Arayüz etiketi, `version.json`,
-`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.7.1.**
+`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.7.2.**
 
 ## Sürüm kuralı
 - Her değişiklikte `npm run version:set -- x.y.z` çalıştırılır.
 - `CHANGELOG.md` içine `## [x.y.z]` girdisi ve bu dosyadaki ilgili başlık eklenir.
 - `npm run version:check` ve `npm test` yeşil olmadan yayına alınmaz.
+
+## v1.7.2 — 2026-12-09
+- Karışık PDF/Excel/CSV çoklu yükleme düzeltildi.
+- Şifreli Excel'lerde sırayla parola ve "Bu dosyayı atla".
+- Üst yazı/bilgi PDF'leri materyalde "Bilgi" olarak listelenir.
+- Taranmış PDF'ler için tek tek OCR notu.
 
 ## v1.7.1 — 2026-12-09
 - Operatör bilgisi tahmin edilmez; her dosya için manuel giriş.
