@@ -12,7 +12,7 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 **https://azmisahin-gov.github.io/cdr-analiz/**
 
-Güncel sürüm: **v1.10.1**
+Güncel sürüm: **v1.11.0**
 
 > **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
 
@@ -35,11 +35,11 @@ Uzun açıklamalar ekranda değil, sağ üstteki **?** düğmesindeki yardım pe
 - **Hızlı dönem seçimi**: Özet'in üstünde **Tümü · Son 7 gün · Son 30 gün · Özel…** düğmeleri (basit modda da erişilebilir)
 - **Adım göstergesi**: Dosya yükle → Doğrula → Raporla
 - **Erişilebilirlik**: klavyeyle sekme gezinme (← →), "İçeriğe geç" bağlantısı, görünür odak halkaları, ekran okuyucu etiketleri
-- **Yöntem notu**: Excel'de ayrı **"Yöntem"** sayfası, PDF'te **"Yöntem ve sınırlar"** bölümü (kaynak, eşleme, kurallar, kapsam)
+- **Yöntem notu**: Excel'de ayrı **"Yöntem"** sayfası; PDF'te "Yöntem ve sınırlar" bölümü yer almaz (bilirkişi geri bildirimiyle kaldırıldı)
 - **En çok konuşulan N numara** (varsayılan 5) — varsayılan olarak arama + SMS adedine göre (SMS kapatılabilir)
 - **Gece penceresi** (varsayılan 22:00–07:00) → saatler **kırmızı**
 - **Uzun görüşme eşiği** (varsayılan > 100 sn) → satırlar **sarı**
-- **İlk N dışındaki numaralarla gece görüşmeleri** ayrı sekme/döküm — **numaraya göre gruplu**
+- **İlk N dışındaki numaralarla gece görüşmeleri** ayrı sekme/döküm — **numaraya göre gruplu**; Ek-1 PDF'te her numara için tam döküm tablosu (10 numara sınırı yok)
 - **Sadece işaretli satırlar** (varsayılan açık): gece/uzun olmayan **aramalar** listeye dahil edilmez; **SMS satırları süreye bakılmaksızın her zaman gösterilir** (gündüz SMS'leri dahil). Arayüzden kapatılabilir
 - **Sınır aşan aramalar** doğru yazılır:
   - `05:00'te başlayıp 08:00'de biten` → `05:00:00-08:00:00 (08:00'a kadar)`

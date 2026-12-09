@@ -46,6 +46,10 @@
   // Görüntülenecek/aktarılacak sütunlar
   const DISPLAY_COLS = ["Sıra", "Tip", "Yön", "Arayan", "Aranan", "Karşı", "Operatör", "Tarih", "Saat", "Süre(sn)", "Aralık", "Gece?", "Uzun?", "Baz", "Hücre", "IMEI"];
 
+  // Ek-1 PDF sütunları: operatör her tabloda değil, kaynak başlığında bir kez gösterilir.
+  const PDF_COLS = ["Sıra", "Tip", "Yön", "Karşı", "Tarih", "Saat", "Süre(sn)", "Aralık", "Gece?", "Uzun?"];
+  const PDF_NIGHT_COL = PDF_COLS.indexOf("Saat");
+
   const FIELD_ORDER = ["seq", "datetime", "date", "time", "duration", "contact", "caller", "called", "type", "base", "cell", "lac", "imei", "imsi", "ip"];
 
   const FIELD_LABELS = {
@@ -542,6 +546,28 @@
     ];
   }
 
+  // Ek-1 PDF satırı (PDF_COLS ile aynı sırada; operatör yok).
+  function pdfRowValues(rec) {
+    return [
+      rec.sira, kindLabel(rec.kind), dirLabel(rec.dir), rec.contact,
+      fmtDate(rec.dt), fmtTime(rec.dt), rec.sure, rangeNote(rec),
+      rec.night ? "Evet" : "", rec.long ? "Evet" : "",
+    ];
+  }
+
+  // Ek-1 PDF döküm grupları: önce ilk N numaranın kriterli kayıtları,
+  // ardından ilk N dışındaki tüm numaraların gece kayıtları (tam döküm).
+  function pdfGroups(analysis) {
+    const opts = analysis.opts || {};
+    const topKeys = new Set(analysis.topKeys || []);
+    const topRecords = (analysis.records || []).filter((r) =>
+      topKeys.has(r.numKey) && (r.night || r.long || (opts.includeSms !== false && r.kind === "sms")));
+    return {
+      top: groupByNumber(topRecords),
+      other: groupByNumber(analysis.other || []),
+    };
+  }
+
   function reportText(analysis) {
     const { records, tops, other, stats, opts } = analysis;
     const L = [];
@@ -819,10 +845,10 @@
   }
 
   return {
-    DEFAULTS, DISPLAY_COLS, COLS: DISPLAY_COLS, FIELD_ORDER, FIELD_LABELS, ALIASES,
+    DEFAULTS, DISPLAY_COLS, COLS: DISPLAY_COLS, PDF_COLS, PDF_NIGHT_COL, FIELD_ORDER, FIELD_LABELS, ALIASES,
     normalizeText, normNumber, autoMap, isMappingComplete, readGrids, readGridFromRows, detectProfile, buildRecords,
     parseDateTimeSmart, parseDuration, classifyType, analyze, applyFilters, visibleRecords, groupByNumber,
-    fmtDate, fmtTime, kindLabel, dirLabel, rangeNote, rowValues, reportText, methodLines, buildWorkbook,
+    fmtDate, fmtTime, kindLabel, dirLabel, rangeNote, rowValues, pdfRowValues, pdfGroups, reportText, methodLines, buildWorkbook,
     toCSV, looksEncrypted,
   };
 });

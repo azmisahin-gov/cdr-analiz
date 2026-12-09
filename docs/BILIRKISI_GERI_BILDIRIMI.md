@@ -1,0 +1,54 @@
+# Bilirkişi Geri Bildirimi — v1.10.1 → v1.11.0
+
+Bilirkişi v1.10.1'i inceledi ve Ek-1 PDF yerleşimi için aşağıdaki notları verdi.
+Bu dosya notları, yapılan değişiklikleri ve doğrulama kanıtlarını kayıt altına alır.
+
+## Not → değişiklik eşlemesi
+
+| # | Bilirkişi notu | v1.10.1 davranışı | v1.11.0 değişikliği |
+|---|---|---|---|
+| 1 | İlk 5 dışında gece yapılan görüşmeler liste değil, numara numara tablo olsun | Tek özet tablo, yalnızca ilk 10 numara | Her numara için ayrı tam döküm tablosu; 10 numara sınırı kaldırıldı |
+| 2 | İlk 5 tablosunun hemen altında ilk 5 dökümü, sonra gece-diğer dökümü | Top 5 dökümü vardı; araya yoğunluk tablosu giriyordu | Sıra: top N özet → top N döküm → gece-diğer döküm → yoğunluk |
+| 3 | Gün saat yoğunluğu en alta gidecek | Yoğunluk tablosu ortadaydı | Yoğunluk her kaynakta en sona alındı; yeni sayfada başlar |
+| 4 | PDF'te her şey tablo olsun, normal liste sunulmasın | İstatistik satırı metin, bilgi dosyaları liste | İstatistik ve bilgi dosyaları tablo; gece-diğer tam tablo |
+| 5 | Uzun görüşmeler sarı, gece saatleri kırmızı | Vardı | Korundu; gece sütunu `Saat`, yoğunluk tablosunda gece saatleri de kırmızı |
+| 6 | Operatör her tabloda tekrar etmesin | Döküm tablolarında `Operatör` sütunu vardı | Sütun kaldırıldı; operatör kaynak başlığında bir kez |
+| 7 | Dosya adı en altta değil, telefon/operatörün hemen altında | Kaynak bölümünün sonundaydı | Kaynak başlığının hemen altına alındı |
+| 8 | Alttaki "sınırlılıklar ve yöntem" kısmı kaldırılsın | v1.8.0'da kaldırılmıştı; PDF'te yoktu | Değişiklik gerekmedi; README'deki eski ifade düzeltildi |
+| 9 | Rapor künyesi | Mahkeme ve dosya no vardı; bilirkişi yoktu | Bilirkişi adı ve rapor tarihi künyeye eklendi |
+
+## Denetim bulguları
+
+| Alan | Bulgu | Durum |
+|---|---|---|
+| Ek-1 PDF bölüm sırası | Yoğunluk tablosu gece-diğer dökümünden önceydi | Düzeltildi |
+| Ek-1 PDF gece-diğer | 10 numara sınırı ve yalnızca özet tablo | Düzeltildi: tüm numaralar, tam döküm |
+| Ek-1 PDF operatör | Her döküm tablosunda tekrar | Düzeltildi: yalnızca kaynak başlığında |
+| Ek-1 PDF dosya adı | Kaynak bölümünün sonunda | Kaynak başlığının altına alındı |
+| Ek-1 PDF künye | Bilirkişi ve rapor tarihi yoktu | Eklendi |
+| UDF başlıkları / sayfa kırılmaları | İlk kaynak boş sayfa bırakmıyor; diğer kaynaklar yeni sayfada; dosya adı başlığın altında | Değişiklik gerekmedi; testlerle doğrulandı |
+| Çoklu dava / IndexedDB | "Seçili dosyaları uygula" sonrası seçilmeyen dosyalar davada kalıyordu | Düzeltildi |
+| Çoklu dava geçişi | Dava değiştirirken açık davanın son hâli kaydedilmiyordu | Düzeltildi |
+| Karışık dosya yükleme | Veri/bilgi/hata ayrımı ve şifreli dosya atlama çalışıyor | Değişiklik gerekmedi; kod ve testlerle doğrulandı |
+| Operatör / telefon | Operatör tahmin edilmiyor; manuel değer kaynak başlığında | Değişiklik gerekmedi |
+| Ölü kod | `workspaceBanner` ve `wsClear` hiç kullanılmıyordu | Kaldırıldı |
+
+## Doğrulama kanıtları
+
+- `npm run check` ve `npm test`: 28 test geçti, 0 başarısız.
+- Testler: PDF bölüm sırası, 10 numara sınırının kaldırılması, operatör sütununun olmaması,
+  gece/uzun/SMS kriterli top N dökümü ve gerçek PDF üretimi.
+- Üretilen örnek PDF (`27 kayıt, 5 top numara, 16 gece-diğer numara`) pypdf ile metin katmanından
+  doğrulandı:
+  - 3 sayfa.
+  - Sıra: `Bilgi / Üst Yazı Dosyaları` (varsa) → `KAYNAK 1` → `En Çok Konuşulan 5 Numara` → `Numara Bazında Döküm` → `İlk 5 Dışındaki` → `Gün Saat Yoğunluğu`.
+  - Yoğunluk tablosu son sayfada ve en sonda; bilgi/üst yazı tablosu kaynaklardan önce.
+  - `Operatör` metni yalnızca 1 kez (kaynak başlığı).
+  - 20 gece numarasının tamamı PDF'te.
+  - Sarı satır (`1 0.96 0.62`) ve kırmızı gece saati (`0.835 0 0`) renkleri içerik akışında mevcut.
+
+## Kapsam dışı
+
+- Hukuki değerlendirme veya bilirkişi kanaati üretilmedi.
+- UYAP'a belge gönderilmedi, e-imza üretilmedi.
+- `main` dalına kullanıcı onayı olmadan merge edilmedi.

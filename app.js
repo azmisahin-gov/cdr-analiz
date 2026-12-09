@@ -49,14 +49,6 @@
       req.onerror = () => reject(req.error);
     }));
   }
-  function wsClear() {
-    return wsOpen().then((db) => new Promise((resolve, reject) => {
-      const tx = db.transaction(WS_STORE, "readwrite");
-      tx.objectStore(WS_STORE).delete("last");
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    }));
-  }
   function casePut(obj) {
     return wsOpen().then((db) => new Promise((resolve, reject) => {
       const tx = db.transaction(CASES_STORE, "readwrite");
@@ -175,7 +167,7 @@
     }).catch(() => {});
   }
   function openCase(id) {
-    caseGet(id).then((c) => {
+    const go = () => caseGet(id).then((c) => {
       if (!c || !c.files || !c.files.length) { showMsg("info", "Bu davada dosya yok."); return; }
       currentCaseId = c.id;
       activeFiles = c.files;
@@ -183,27 +175,36 @@
       processBatch(c.files.map((f) => ({ name: f.name, buf: f.buf })), c.sources || []);
       renderCaseList();
     }).catch(() => showMsg("error", "Dava açılamadı."));
+    if (currentCaseId && currentCaseId !== id) saveCurrentCase().then(go, go);
+    else go();
   }
   function deleteCase(id) {
     if (!confirm("Bu dava ve içindeki dosyalar silinsin mi?")) return;
     caseDel(id).then(() => {
-      if (currentCaseId === id) { currentCaseId = null; activeFiles = []; current = null; }
+      if (currentCaseId === id) {
+        currentCaseId = null; activeFiles = []; current = null;
+        showScreen("upload"); setStep(1);
+        showMsg("info", "Açık dava silindi. Yeni dosya yükleyebilirsiniz.");
+      }
       renderCaseList();
     }).catch(() => showMsg("error", "Dava silinemedi."));
   }
   function newCase() {
-    currentCaseId = null;
-    activeFiles = [];
-    current = null;
-    pendingBatch = null;
-    const review = $("batchReview"); if (review) review.classList.add("hidden");
-    const ws = $("workspaceBanner"); if (ws) ws.classList.add("hidden");
-    applyReportInfo({});
-    const fi = $("fileInput"); if (fi) fi.value = "";
-    showScreen("upload");
-    setStep(1);
-    renderCaseList();
-    showMsg("info", "Yeni dava başlatıldı. Dosyaları yükleyin.");
+    const reset = () => {
+      currentCaseId = null;
+      activeFiles = [];
+      current = null;
+      pendingBatch = null;
+      const review = $("batchReview"); if (review) review.classList.add("hidden");
+      applyReportInfo({});
+      const fi = $("fileInput"); if (fi) fi.value = "";
+      showScreen("upload");
+      setStep(1);
+      renderCaseList();
+      showMsg("info", "Yeni dava başlatıldı. Dosyaları yükleyin.");
+    };
+    if (currentCaseId) saveCurrentCase().then(reset, reset);
+    else reset();
   }
   function initCases() {
     caseAll().then(async (cases) => {
@@ -217,26 +218,6 @@
       renderCaseList();
     }).catch(() => renderCaseList());
   }
-  function showWorkspaceBanner(rec) {
-    const el = $("workspaceBanner");
-    if (!el) return;
-    if (!rec || !rec.files || !rec.files.length) { el.classList.add("hidden"); return; }
-    const d = new Date(rec.savedAt || Date.now());
-    el.classList.remove("hidden");
-    el.innerHTML = '<div><b>Son çalışma:</b> ' + rec.files.length + ' dosya · ' + esc(d.toLocaleString("tr-TR")) +
-      '<br><span class="hint">Dosyalar bu cihazda saklandı; tekrar yüklemek zorunda değilsiniz.</span></div>' +
-      '<div class="ws-actions"><button id="btnRestoreWorkspace" class="btn btn-primary btn-sm" type="button">Geri yükle</button>' +
-      '<button id="btnClearWorkspace" class="btn btn-ghost btn-sm" type="button">Sil</button></div>';
-    const restore = $("btnRestoreWorkspace"), clear = $("btnClearWorkspace");
-    if (restore) restore.addEventListener("click", () => {
-      el.classList.add("hidden");
-      processBatch(rec.files.map((f) => ({ name: f.name, buf: f.buf })), rec.sources || []);
-    });
-    if (clear) clear.addEventListener("click", () => {
-      wsClear().finally(() => { el.classList.add("hidden"); });
-    });
-  }
-
   // Küçük satır içi simgeler (emoji yazı tipi gerektirmez)
   const SVG = (paths, size) => '<svg viewBox="0 0 24 24" width="' + (size || 15) + '" height="' + (size || 15) +
     '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
@@ -249,8 +230,6 @@
   };
   const VIRTUAL_MIN = 300;  // bu satır sayısından sonra tablo sanallaştırılır
   const NIGHT_COL = 8;     // DISPLAY_COLS içinde "Saat" indeksi
-  const PDF_COLS = ["Sıra", "Tip", "Yön", "Karşı", "Operatör", "Tarih", "Saat", "Süre(sn)", "Aralık", "Gece?", "Uzun?"];
-  const PDF_NIGHT_COL = 6;
 
   // ---------- ayrıştırma işçisi (ana iş parçacığını kilitlemez) ----------
   let parserWorker = null, workerSeq = 0;
@@ -654,8 +633,6 @@
     if (!files.length) return;
     const review = $("batchReview");
     if (review) review.classList.add("hidden");
-    const ws = $("workspaceBanner");
-    if (ws) ws.classList.add("hidden");
     pendingBatch = null;
     if (files.length === 1) { handleOneFile(files[0]); return; }
     showMsg("info", files.length + " dosya okunuyor…");
@@ -803,6 +780,10 @@
     }
     $("batchReview").classList.add("hidden");
     pendingBatch = null;
+    if (activeFiles && activeFiles.length) {
+      const pickedNames = new Set(picked.map((r) => r.name));
+      activeFiles = activeFiles.filter((f) => pickedNames.has(f.name));
+    }
     saveWorkspaceMeta(sources);
     saveCurrentCase(sources);
     finishBatch(picked, opts, sources);
@@ -1439,149 +1420,13 @@
     setStep(3);
   }
 
-  function pdfRow(rec) {
-    return [rec.sira, CDRCore.kindLabel(rec.kind), CDRCore.dirLabel(rec.dir), rec.contact,
-      rec.sourceOperator || "",
-      CDRCore.fmtDate(rec.dt), CDRCore.fmtTime(rec.dt), rec.sure, CDRCore.rangeNote(rec),
-      rec.night ? "Evet" : "", rec.long ? "Evet" : ""];
-  }
-
   function buildPdfDoc(a) {
-    const jsPDF = window.jspdf.jsPDF;
-    const doc = new jsPDF({ unit: "pt", format: "a4" });
-    const F = window.PDF_FONTS;
-    doc.addFileToVFS("DejaVuSans.ttf", F.regular); doc.addFont("DejaVuSans.ttf", "DejaVu", "normal");
-    doc.addFileToVFS("DejaVuSans-Bold.ttf", F.bold); doc.addFont("DejaVuSans-Bold.ttf", "DejaVu", "bold");
-
-    const margin = 40, pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight();
-    let y = 46;
-    if (logoData) {
-      try {
-        const props = doc.getImageProperties(logoData);
-        const h = 32, w = Math.min(140, props.width * (h / props.height));
-        doc.addImage(logoData, "PNG", margin, 16, w, h);
-        y = 64;
-      } catch (e) {}
-    }
-    const info = a.opts || {};
-    doc.setFont("DejaVu", "bold"); doc.setFontSize(16); doc.setTextColor(31, 78, 120);
-    doc.text("EK-1: KAYNAK BAZINDA KRİTERLERE UYAN DÖKÜM", margin, y); y += 18;
-    doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
-    doc.text("Mahkeme: " + (info.courtName || "—") + " · Dosya No: " + (info.caseNo || "—"), margin, y); y += 12;
-    doc.setFontSize(8.5); doc.setTextColor(150, 20, 20);
-    doc.text("Bu PDF ana raporun Ek-1 ayrıntılı dökümüdür.", margin, y); y += 12;
-    doc.setFont("DejaVu", "normal"); doc.setFontSize(8.5); doc.setTextColor(90);
-    const legend = doc.splitTextToSize("Kriterler: Gece " + info.nightStart + "–" + info.nightEnd + " · Uzun > " + info.longSeconds + " sn. Gece saatleri kırmızı, uzun görüşmeler sarı gösterilmiştir.", pageW - margin * 2);
-    doc.text(legend, margin, y); y += legend.length * 10 + 4;
-
-    const sources = (current && current.sources) || [];
-    const records = a.records || [];
-    const groups = new Map();
-    records.forEach((r) => {
-      const key = r.source || "—";
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(r);
+    return window.CDRPdf.buildPdfDoc(a, {
+      jsPDF: window.jspdf.jsPDF,
+      fonts: window.PDF_FONTS,
+      sources: (current && current.sources) || [],
+      logoData: logoData,
     });
-    const recStyle = { font: "DejaVu", fontSize: 7.5, cellPadding: 2.5, overflow: "linebreak" };
-    const recHead = { font: "DejaVu", fontStyle: "bold", fillColor: [31, 78, 120], textColor: 255, fontSize: 7.5 };
-
-    if (!groups.size) {
-      doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
-      doc.text("Veri kaynağı bulunamadı.", margin, y); y += 12;
-    }
-    let si = 0;
-    groups.forEach((recs, key) => {
-      const src = sources.find((s) => s.name === key) || {};
-      const sa = CDRCore.analyze(recs, a.opts);
-      si += 1;
-      if (si > 1) { doc.addPage(); y = 46; }
-      doc.setFont("DejaVu", "bold"); doc.setFontSize(12); doc.setTextColor(31, 78, 120);
-      doc.text("KAYNAK " + si + " — Telefon: " + (src.line || "—") + " · Operatör: " + (src.operator || "—"), margin, y); y += 16;
-      doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(70);
-      doc.text("Toplam kayıt: " + sa.stats.total + " · Arama: " + sa.stats.calls + " · SMS: " + sa.stats.sms + " · Gece: " + sa.stats.night + " · Uzun: " + sa.stats.long, margin, y); y += 12;
-      doc.setTextColor(120);
-
-      doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
-      doc.text("En Çok Konuşulan " + sa.tops.length + " Numara", margin, y); y += 6;
-      const topBody = sa.tops.map((t, i) => [String(i + 1), t.key, String(t.calls), String(t.sms), String(t.totalSec), String(t.night), String(t.long)]);
-      doc.autoTable({ startY: y, head: [["#", "Numara", "Arama", "SMS", "Toplam sn", "Gece", "Uzun"]], body: topBody, theme: "grid", styles: recStyle, headStyles: recHead, margin: { left: margin, right: margin } });
-      y = doc.lastAutoTable.finalY + 12;
-
-      const other = CDRCore.groupByNumber(sa.other);
-      if (y > pageH - 100) { doc.addPage(); y = 46; }
-      doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
-      doc.text("İlk " + sa.tops.length + " Dışında Gece Yapılan Görüşmeler", margin, y); y += 6;
-      if (other.length) {
-        const otherBody = other.slice(0, 10).map((g, i) => {
-          const gc = g.records.filter((r) => r.kind === "call").length;
-          const gs = g.records.filter((r) => r.kind === "sms").length;
-          return [String(i + 1), g.key, String(gc), String(gs), String(g.totalSec)];
-        });
-        doc.autoTable({ startY: y, head: [["#", "Numara", "Arama", "SMS", "Toplam sn"]], body: otherBody, theme: "grid", styles: recStyle, headStyles: recHead, margin: { left: margin, right: margin } });
-        y = doc.lastAutoTable.finalY + 12;
-        if (other.length > 10) { doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120); doc.text("(" + other.length + " numaradan ilk 10'u gösterilmiştir.)", margin, y); y += 10; }
-      } else {
-        doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90); doc.text("Kayıt yok.", margin, y + 6); y += 18;
-      }
-
-      if (y > pageH - 100) { doc.addPage(); y = 46; }
-      doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
-      doc.text("Gün Saat Yoğunluğu (tüm kayıtlar)", margin, y); y += 6;
-      const hh = (h) => String(h).padStart(2, "0");
-      const hourBody = sa.density.hours.map((c, h) => [hh(h) + ":00–" + hh(h) + ":59", String(c)]);
-      doc.autoTable({ startY: y, head: [["Saat", "Kayıt"]], body: hourBody, theme: "grid", styles: recStyle, headStyles: recHead, margin: { left: margin, right: margin } });
-      y = doc.lastAutoTable.finalY + 8;
-      doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120);
-      doc.text("Saat aralıkları kaydın başlangıç saatine göredir.", margin, y); y += 12;
-
-      const topKeys = new Set(sa.tops.map((t) => t.key));
-      const shown = recs.filter((r) => topKeys.has(r.numKey) && (r.night || r.long || (info.includeSms !== false && r.kind === "sms")));
-      if (y > pageH - 100) { doc.addPage(); y = 46; }
-      doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
-      doc.text("İlk " + sa.tops.length + " Numaranın Kriterlere Uyan Dökümü", margin, y); y += 8;
-      if (!shown.length) {
-        doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
-        doc.text("Kriterlere uyan kayıt yok.", margin, y + 6); y += 18;
-      } else {
-        const byNum = CDRCore.groupByNumber(shown);
-        byNum.forEach((g) => {
-          if (y > pageH - 110) { doc.addPage(); y = 46; }
-          doc.setFont("DejaVu", "bold"); doc.setFontSize(9); doc.setTextColor(40);
-          doc.text("Numara: " + g.key + " — " + g.count + " kayıt, " + g.totalSec + " sn", margin, y); y += 4;
-          doc.autoTable({
-            startY: y, head: [PDF_COLS], body: g.records.map(pdfRow), theme: "grid", styles: recStyle, headStyles: recHead,
-            margin: { left: margin, right: margin },
-            didParseCell: function (data) {
-              if (data.section !== "body") return;
-              const rec = g.records[data.row.index]; if (!rec) return;
-              if (rec.long) data.cell.styles.fillColor = [255, 245, 157];
-              if (data.column.index === PDF_NIGHT_COL && rec.night) { data.cell.styles.textColor = [213, 0, 0]; data.cell.styles.fontStyle = "bold"; }
-            },
-          });
-          y = doc.lastAutoTable.finalY + 12;
-        });
-      }
-      doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120);
-      doc.text("Dosya: " + key, margin, y); y += 12;
-    });
-
-    const infoSources = sources.filter((s) => s.kind === "info");
-    if (infoSources.length) {
-      if (y > pageH - 100) { doc.addPage(); y = 46; }
-      doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
-      doc.text("Bilgi / Üst Yazı Dosyaları (analiz edilmedi)", margin, y); y += 8;
-      doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(70);
-      infoSources.forEach((s, i) => { doc.text((i + 1) + ") " + s.name + " · Operatör: " + (s.operator || "—"), margin, y); y += 11; });
-    }
-
-    const pages = doc.getNumberOfPages();
-    for (let p = 1; p <= pages; p++) {
-      doc.setPage(p);
-      doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120);
-      doc.text("Sayfa " + p + " / " + pages, pageW - margin, pageH - 20, { align: "right" });
-      doc.text("CDR Analiz · Ek-1", margin, pageH - 20);
-    }
-    return doc;
   }
 
   function downloadPdf() {

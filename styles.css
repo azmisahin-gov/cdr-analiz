@@ -182,8 +182,6 @@ body.dark .settings-row textarea { background: #0f1720; color: var(--ink); }
 .batch-row .batch-meta { font-size: .72rem; color: var(--muted); }
 .batch-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 body.dark .batch-row input[type=text] { background: #0f1720; }
-.ws-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.ws-banner .ws-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .case-panel { margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 12px 14px; }
 .case-panel > summary { cursor: pointer; font-weight: 700; color: var(--brand); }
 .case-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }

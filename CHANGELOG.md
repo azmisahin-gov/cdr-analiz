@@ -4,6 +4,25 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.11.0] - 2026-12-09
+
+### Eklendi
+- **Ek-1 PDF**: İlk N dışındaki **tüm numaralar** için numara bazında gece dökümü; 10 numara sınırı kaldırıldı.
+- **Ek-1 PDF**: Künyeye **bilirkişi adı** ve **rapor tarihi** eklendi.
+
+### Değişti
+- **Ek-1 PDF bölüm sırası**: En çok konuşulan N özet → ilk N dökümü → ilk N dışı gece dökümü → gün saat yoğunluğu (en sonda, yeni sayfada).
+- PDF döküm tablolarından **Operatör** sütunu kaldırıldı; operatör kaynak başlığında bir kez gösterilir.
+- PDF'te **dosya adı** kaynak başlığının hemen altına alındı.
+- PDF'te istatistik ve bilgi/üst yazı dosyaları **tablo** olarak sunulur.
+- Gün saat yoğunluğu tablosunda **gece saatleri kırmızı** gösterilir.
+- PDF üretimi `pdf-export.js` modülüne alındı; tarayıcı ve Node testleri aynı yerleşimi kullanır.
+
+### Düzeltildi
+- Çoklu davada **"Seçili dosyaları uygula"** sonrası seçilmeyen dosyalar davada kalıyordu.
+- Dava değiştirirken açık davanın son hâli **kaydedilmeden** geçilebiliyordu.
+- Kullanılmayan **"Son çalışma"** bandı ve ilgili ölü kod kaldırıldı.
+
 ## [1.10.1] - 2026-12-09
 
 ### Eklendi
