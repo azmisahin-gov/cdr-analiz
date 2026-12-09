@@ -11,18 +11,24 @@
   let mapping = null;
   let pendingSources = null;
   let pendingBatch = null;
+  let currentCaseId = null;
+  let activeFiles = [];
   let lastProfile = "";
   let logoData = null;
   let pendingPdf = null;
 
   const $ = (id) => document.getElementById(id);
 
-  const WS_DB = "cdr-analiz-workspace", WS_STORE = "last";
+  const WS_DB = "cdr-analiz-workspace", WS_STORE = "last", CASES_STORE = "cases";
   function wsOpen() {
     return new Promise((resolve, reject) => {
       if (!window.indexedDB) { reject(new Error("IndexedDB desteklenmiyor")); return; }
-      const req = indexedDB.open(WS_DB, 1);
-      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(WS_STORE)) req.result.createObjectStore(WS_STORE); };
+      const req = indexedDB.open(WS_DB, 2);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(WS_STORE)) db.createObjectStore(WS_STORE);
+        if (!db.objectStoreNames.contains(CASES_STORE)) db.createObjectStore(CASES_STORE, { keyPath: "id" });
+      };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
@@ -51,6 +57,38 @@
       tx.onerror = () => reject(tx.error);
     }));
   }
+  function casePut(obj) {
+    return wsOpen().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(CASES_STORE, "readwrite");
+      tx.objectStore(CASES_STORE).put(obj);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    }));
+  }
+  function caseGet(id) {
+    return wsOpen().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(CASES_STORE, "readonly");
+      const req = tx.objectStore(CASES_STORE).get(id);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    }));
+  }
+  function caseAll() {
+    return wsOpen().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(CASES_STORE, "readonly");
+      const req = tx.objectStore(CASES_STORE).getAll();
+      req.onsuccess = () => resolve((req.result || []).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)));
+      req.onerror = () => reject(req.error);
+    }));
+  }
+  function caseDel(id) {
+    return wsOpen().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(CASES_STORE, "readwrite");
+      tx.objectStore(CASES_STORE).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    }));
+  }
   function saveWorkspace(items) {
     try {
       const files = (items || []).filter((it) => it && it.buf).map((it) => ({ name: it.name, buf: it.buf }));
@@ -66,6 +104,118 @@
       rec.savedAt = Date.now();
       await wsPut(rec);
     } catch (e) { /* sessiz geç */ }
+  }
+
+  function currentReportInfo() {
+    const s = readSettings();
+    return {
+      caseName: s.caseName, courtName: s.courtName, caseNo: s.caseNo,
+      expertName: s.expertName, assignmentDate: s.assignmentDate,
+      subjectLine: s.subjectLine, subjectOperator: s.subjectOperator,
+      courtQuestions: s.courtQuestions,
+    };
+  }
+  function defaultCaseName(info) {
+    return (info && info.caseName) || (info && info.caseNo) || (info && info.courtName) || ("Dava " + new Date().toLocaleDateString("tr-TR"));
+  }
+  function applyReportInfo(info) {
+    info = info || {};
+    const set = (id, v) => { const el = $(id); if (el) el.value = v == null ? "" : v; };
+    set("caseName", info.caseName || "");
+    set("courtName", info.courtName || "");
+    set("caseNo", info.caseNo || "");
+    set("expertName", info.expertName || "");
+    set("assignmentDate", info.assignmentDate || "");
+    set("subjectLine", info.subjectLine || "");
+    set("subjectOperator", info.subjectOperator || "");
+    set("courtQuestions", info.courtQuestions || "");
+  }
+  function ensureCase(files) {
+    if (currentCaseId) return Promise.resolve(currentCaseId);
+    const info = currentReportInfo();
+    const now = Date.now();
+    currentCaseId = "case-" + now.toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+    const obj = { id: currentCaseId, name: defaultCaseName(info), files: files || [], sources: [], reportInfo: info, createdAt: now, updatedAt: now };
+    return casePut(obj).then(() => { renderCaseList(); return currentCaseId; }).catch(() => currentCaseId);
+  }
+  function saveCurrentCase(sources) {
+    if (!currentCaseId) return ensureCase(activeFiles);
+    const info = currentReportInfo();
+    return caseGet(currentCaseId).then((existing) => {
+      const now = Date.now();
+      const srcs = (sources || (current && current.sources) || (existing && existing.sources) || []).map((s) => ({ name: s.name, operator: s.operator || "", line: s.line || "" }));
+      const obj = {
+        id: currentCaseId,
+        name: defaultCaseName(info),
+        files: activeFiles && activeFiles.length ? activeFiles : ((existing && existing.files) || []),
+        sources: srcs,
+        reportInfo: info,
+        createdAt: (existing && existing.createdAt) || now,
+        updatedAt: now,
+      };
+      return casePut(obj).then(() => { renderCaseList(); });
+    }).catch(() => {});
+  }
+  function renderCaseList() {
+    caseAll().then((cases) => {
+      const panel = $("casePanel"), list = $("caseList");
+      if (!panel || !list) return;
+      $("caseCount").textContent = cases.length ? "(" + cases.length + ")" : "";
+      if (!cases.length) { panel.classList.add("hidden"); return; }
+      panel.classList.remove("hidden");
+      list.innerHTML = cases.map((c) => {
+        const d = new Date(c.updatedAt || c.createdAt || Date.now());
+        return '<div class="case-row"><div><div class="case-name">' + esc(c.name || c.id) + '</div>' +
+          '<div class="case-meta">' + ((c.files || []).length) + ' dosya · ' + esc(d.toLocaleString("tr-TR")) + (currentCaseId === c.id ? ' · <b>açık</b>' : '') + '</div></div>' +
+          '<div class="case-btns"><button class="btn btn-ghost btn-sm" type="button" data-case-open="' + esc(c.id) + '">Aç</button>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-case-del="' + esc(c.id) + '">Sil</button></div></div>';
+      }).join("");
+      list.querySelectorAll("[data-case-open]").forEach((b) => b.addEventListener("click", () => openCase(b.dataset.caseOpen)));
+      list.querySelectorAll("[data-case-del]").forEach((b) => b.addEventListener("click", () => deleteCase(b.dataset.caseDel)));
+    }).catch(() => {});
+  }
+  function openCase(id) {
+    caseGet(id).then((c) => {
+      if (!c || !c.files || !c.files.length) { showMsg("info", "Bu davada dosya yok."); return; }
+      currentCaseId = c.id;
+      activeFiles = c.files;
+      applyReportInfo(c.reportInfo || { caseName: c.name });
+      processBatch(c.files.map((f) => ({ name: f.name, buf: f.buf })), c.sources || []);
+      renderCaseList();
+    }).catch(() => showMsg("error", "Dava açılamadı."));
+  }
+  function deleteCase(id) {
+    if (!confirm("Bu dava ve içindeki dosyalar silinsin mi?")) return;
+    caseDel(id).then(() => {
+      if (currentCaseId === id) { currentCaseId = null; activeFiles = []; current = null; }
+      renderCaseList();
+    }).catch(() => showMsg("error", "Dava silinemedi."));
+  }
+  function newCase() {
+    currentCaseId = null;
+    activeFiles = [];
+    current = null;
+    pendingBatch = null;
+    const review = $("batchReview"); if (review) review.classList.add("hidden");
+    const ws = $("workspaceBanner"); if (ws) ws.classList.add("hidden");
+    applyReportInfo({});
+    const fi = $("fileInput"); if (fi) fi.value = "";
+    showScreen("upload");
+    setStep(1);
+    renderCaseList();
+    showMsg("info", "Yeni dava başlatıldı. Dosyaları yükleyin.");
+  }
+  function initCases() {
+    caseAll().then(async (cases) => {
+      if (!cases.length) {
+        const last = await wsGet();
+        if (last && last.files && last.files.length) {
+          const now = Date.now();
+          await casePut({ id: "migrated-" + now.toString(36), name: "Önceki çalışma", files: last.files, sources: last.sources || [], reportInfo: {}, createdAt: last.savedAt || now, updatedAt: last.savedAt || now });
+        }
+      }
+      renderCaseList();
+    }).catch(() => renderCaseList());
   }
   function showWorkspaceBanner(rec) {
     const el = $("workspaceBanner");
@@ -151,6 +301,7 @@
       numberA: $("numberA") ? $("numberA").value : "",
       numberB: $("numberB") ? $("numberB").value : "",
       courtName: $("courtName") ? $("courtName").value.trim() : "",
+      caseName: $("caseName") ? $("caseName").value.trim() : "",
       caseNo: $("caseNo") ? $("caseNo").value.trim() : "",
       expertName: $("expertName") ? $("expertName").value.trim() : "",
       assignmentDate: $("assignmentDate") ? $("assignmentDate").value : "",
@@ -511,7 +662,9 @@
     Promise.all(files.map(readFileItem)).then((items) => {
       const valid = items.filter((it) => it.buf);
       if (!valid.length) { showMsg("error", "Dosyalar okunamadı."); return; }
+      activeFiles = valid.map((it) => ({ name: it.name, buf: it.buf }));
       saveWorkspace(valid);
+      saveCurrentCase();
       processBatch(valid);
     });
   }
@@ -520,7 +673,9 @@
     showMsg("info", "Dosya okunuyor…");
     readFileItem(file).then((it) => {
       if (!it.buf) { showMsg("error", "Dosya okunamadı."); return; }
+      activeFiles = [{ name: it.name, buf: it.buf }];
       saveWorkspace([it]);
+      saveCurrentCase();
       try { processBuffer(it.buf, it.name); }
       catch (e) { console.error(e); showMsg("error", "Dosya okunamadı: " + esc(e.message)); }
     });
@@ -649,6 +804,7 @@
     $("batchReview").classList.add("hidden");
     pendingBatch = null;
     saveWorkspaceMeta(sources);
+    saveCurrentCase(sources);
     finishBatch(picked, opts, sources);
   }
 
@@ -1488,7 +1644,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     const vEl = $("appVersion");
     if (vEl) vEl.textContent = "v" + VERSION;
-    wsGet().then(showWorkspaceBanner).catch(() => {});
+    initCases();
     const dz = $("dropzone"), fi = $("fileInput");
     dz.addEventListener("click", () => fi.click());
     dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") fi.click(); });
@@ -1521,6 +1677,15 @@
     $("pwInput").addEventListener("keydown", (e) => { if (e.key === "Enter") unlock(); });
     if ($("btnApplyBatch")) $("btnApplyBatch").addEventListener("click", applyBatch);
     if ($("btnCancelBatch")) $("btnCancelBatch").addEventListener("click", cancelBatch);
+    if ($("btnNewCase")) $("btnNewCase").addEventListener("click", newCase);
+    if ($("btnSaveCase")) $("btnSaveCase").addEventListener("click", () => {
+      if (!currentCaseId && (!activeFiles || !activeFiles.length)) {
+        showMsg("info", "Önce dosya yükleyin veya bir dava açın.");
+        return;
+      }
+      saveCurrentCase();
+      setStatus("Dava kaydedildi");
+    });
     if ($("btnSkipEnc")) $("btnSkipEnc").addEventListener("click", () => {
       if (pendingEnc && pendingEnc.reject) pendingEnc.reject(new Error("Atlandı"));
       if (pendingEnc) {
@@ -1535,6 +1700,7 @@
       if (!current) return;
       syncSourceOperators();
       saveWorkspaceMeta(current.sources);
+      saveCurrentCase(current.sources);
       render(current.analysis);
       setStatus("Operatör bilgileri uygulandı");
     });
@@ -1552,6 +1718,7 @@
     if ($("btnUdf")) $("btnUdf").addEventListener("click", () => {
       if (!current || !window.CDRUdf) return;
       try {
+        saveCurrentCase();
         const a = current.analysis;
         const live = readSettings();
         const firstSrcOp = (current.sources || []).map((s) => s.operator).find(Boolean) || "";
