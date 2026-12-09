@@ -2,6 +2,9 @@
 const assert = require("node:assert/strict");
 const XLSX = require("../vendor/xlsx.full.min.js");
 const core = require("../cdr-core.js");
+const versionInfo = require("../version.js");
+const versionJson = require("../version.json");
+const pkg = require("../package.json");
 
 let pass = 0, fail = 0;
 function test(name, fn) {
@@ -190,15 +193,23 @@ test("toCSV BOM ile başlar ve başlık satırı içerir", () => {
 group("UDF raporu");
 globalThis.CDRCore = core;
 require("../udf-export.js");
-test("UDF taslağı taslak/e-imza uyarısı ve sonuç bölümü içerir", () => {
+test("UDF taslağı taslak/e-imza uyarısı, sürüm ve sonuç bölümü içerir", () => {
   const { built } = build();
   const a = core.analyze(built.records, core.DEFAULTS);
-  const draft = globalThis.CDRUdf.buildDraft(a, { source: "test.csv" });
+  const draft = globalThis.CDRUdf.buildDraft(a, { source: "test.csv", version: versionInfo.version });
   const texts = draft.model.blocks.flatMap((b) => (b.runs || []).map((r) => r.text));
   assert.ok(texts.some((t) => t.includes("TASLAK")));
   assert.ok(texts.some((t) => t.includes("e-imza üretmez")));
   assert.ok(texts.some((t) => t.includes("SONUÇ VE KANAAT")));
-  assert.ok(draft.fileName.includes("Taslak"));
+  assert.ok(texts.some((t) => t.includes("Sürüm: v" + versionInfo.version)));
+  assert.ok(draft.fileName.includes("Taslak-v" + versionInfo.version));
+});
+
+group("Sürüm");
+test("sürüm tek kaynaktan ve dosyalarla tutarlı", () => {
+  assert.match(versionInfo.version, /^\d+\.\d+\.\d+$/);
+  assert.equal(pkg.version, versionInfo.version);
+  assert.equal(versionJson.version, versionInfo.version);
 });
 
 console.log("\n" + pass + " geçti, " + fail + " başarısız");

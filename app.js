@@ -2,6 +2,8 @@
 (function () {
   "use strict";
 
+  const VERSION = (typeof window !== "undefined" && window.CDR_VERSION) || "?";
+
   let current = null;      // { analysis, source }
   let pendingEnc = null;   // { buf, name }
   let grids = null;        // readGrids sonucu
@@ -984,9 +986,9 @@
     if (!current) return;
     const btn = $("btnExcel"); btn.disabled = true;
     try {
-      const wb = CDRCore.buildWorkbook(current.analysis, ExcelJS, { source: current.source, debug: current.debug });
+      const wb = CDRCore.buildWorkbook(current.analysis, ExcelJS, { source: current.source, debug: current.debug, version: VERSION });
       wb.xlsx.writeBuffer().then((buf) => {
-        download(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "CDR_Analiz_Raporu.xlsx");
+        download(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "CDR_Analiz_Veri_Eki_" + VERSION + ".xlsx");
         btn.disabled = false;
         setStep(3);
         setStatus("Excel veri eki indirildi");
@@ -996,7 +998,7 @@
 
   function downloadCsv() {
     if (!current) return;
-    download(new Blob([CDRCore.toCSV(current.analysis)], { type: "text/csv;charset=utf-8" }), "CDR_Analiz_Kayitlar.csv");
+    download(new Blob([CDRCore.toCSV(current.analysis)], { type: "text/csv;charset=utf-8" }), "CDR_Analiz_Veri_Eki_" + VERSION + ".csv");
     setStep(3);
   }
 
@@ -1026,7 +1028,7 @@
     doc.setFont("DejaVu", "bold"); doc.setFontSize(16); doc.setTextColor(31, 78, 120);
     doc.text("CDR / HTS ANALİZ RAPORU", margin, y); y += 18;
     doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
-    doc.text("Kaynak: " + (current && current.source ? current.source : "yerel dosya"), margin, y); y += 12;
+    doc.text("Kaynak: " + (current && current.source ? current.source : "yerel dosya") + " · Sürüm: " + VERSION, margin, y); y += 12;
     doc.setFontSize(8.5); doc.setTextColor(150, 20, 20);
     doc.text("Bu PDF görsel/ek kopyadır. UYAP'ta düzenlenebilir resmî taslak UDF'dir. Bilirkişi kontrolü ve imzası gerekir.", margin, y); y += 12;
     doc.setFontSize(9); doc.setTextColor(90);
@@ -1212,7 +1214,7 @@
   function downloadPdf() {
     if (!current) return;
     const btn = $("btnPdf"); btn.disabled = true;
-    try { buildPdfDoc(current.analysis).save("CDR_Analiz_Raporu.pdf"); btn.disabled = false; setStep(3); setStatus("PDF görsel kopyası indirildi"); }
+    try { buildPdfDoc(current.analysis).save("CDR_Analiz_Gorsel_Kopya_" + VERSION + ".pdf"); btn.disabled = false; setStep(3); setStatus("PDF görsel kopyası indirildi"); }
     catch (e) { console.error(e); alert("PDF oluşturulamadı: " + e.message); btn.disabled = false; }
   }
 
@@ -1288,6 +1290,8 @@
 
   // ---------- olaylar ----------
   document.addEventListener("DOMContentLoaded", function () {
+    const vEl = $("appVersion");
+    if (vEl) vEl.textContent = "v" + VERSION;
     const dz = $("dropzone"), fi = $("fileInput");
     dz.addEventListener("click", () => fi.click());
     dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") fi.click(); });
@@ -1331,7 +1335,7 @@
     if ($("btnUdf")) $("btnUdf").addEventListener("click", () => {
       if (!current || !window.CDRUdf) return;
       try {
-        const draft = window.CDRUdf.buildDraft(current.analysis, { source: current.source, debug: current.debug });
+        const draft = window.CDRUdf.buildDraft(current.analysis, { source: current.source, debug: current.debug, version: VERSION });
         const win = window.CDRUdf.openInEditor(draft);
         if (!win) alert("Açılır pencere engellendi. Bu site için açılır pencerelere izin verip tekrar deneyin.");
         else setStatus("UDF taslağı editörde açılıyor…");
@@ -1411,6 +1415,7 @@
     window.addEventListener("appinstalled", () => { const b = $("btnInstall"); if (b) b.classList.add("hidden"); });
 
     window.CDRApp = {
+      version: VERSION,
       processBuffer, runDemo, buildPdfDoc, ocrPdf,
       pdfBytes: function () { if (!current) throw new Error("analiz yok"); return new Uint8Array(buildPdfDoc(current.analysis).output("arraybuffer")); },
     };

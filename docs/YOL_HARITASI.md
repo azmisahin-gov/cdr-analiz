@@ -1,0 +1,26 @@
+# Yol Haritası
+
+Sürüm numarası tek kaynaktan gelir: `version.js` → `VERSION`. Arayüz etiketi, `version.json`,
+`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.6.0.**
+
+## Sürüm kuralı
+- Her değişiklikte `npm run version:set -- x.y.z` çalıştırılır.
+- `CHANGELOG.md` içine `## [x.y.z]` girdisi ve bu dosyadaki ilgili başlık eklenir.
+- `npm run version:check` ve `npm test` yeşil olmadan yayına alınmaz.
+
+## v1.6.0 — 2026-12-09
+- UDF resmî rapor taslağı ana çıktı; PDF görsel/ek, Excel/CSV veri eki.
+- UDF taslağında TASLAK/e-imza uyarısı ve Sonuç ve Kanaat bölümü.
+- SMS satırları süreye bakılmaksızın listelenir; gece SMS'leri kırmızı.
+- Tek sürüm kaynağı ve sürüm denetimi.
+
+## Sıradaki adımlar
+- UDF taslağını PDF'deki kişi bazında detay dökümleriyle eşitlemek.
+- Rapor çıktısında sürüm/tarih bilgisini görünür kılmak (UDF/PDF/Excel).
+- UYAP/e-imza adımlarının uygulama dışında olduğunu tüm çıktılarda korumak.
+- Büyük dosyalarda sanal tablo ve dışa aktarma performansını ölçmek.
+
+## Yapılmayacaklar
+- Hukuki değerlendirme veya bilirkişi kanaati üretmek.
+- E-imza üretmek veya UYAP'a belge göndermek.
+- Kullanıcı onayı olmadan kapsamı büyütmek.

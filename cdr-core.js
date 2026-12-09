@@ -616,7 +616,7 @@
         map.push((FIELD_LABELS[f] || f) + " = " + (dbg.headers[dbg.mapping[f]] || "-"));
       });
     }
-    return [
+    const lines = [
       "Kaynak dosya: " + (meta.source || "yerel dosya"),
       "İşlem yeri: yalnızca bu cihaz/tarayıcı; dosya hiçbir sunucuya gönderilmedi.",
       "Çıktı rolü: UDF = UYAP'ta düzenlenebilir resmî rapor taslağı; PDF = görsel/ek kopya; Excel/CSV = veri eki.",
@@ -627,6 +627,8 @@
       "Baz istasyonu / hücre kimliği konum vermez; bölge hakkında fikir verir.",
       "Doğrulama: Ham satır, okunan/atlanan kayıt ve örnek satırlar için uygulamadaki 'Doğrulama' sekmesini kullanın.",
     ];
+    if (meta.version) lines.splice(2, 0, "Uygulama sürümü: v" + meta.version);
+    return lines;
   }
 
   // ---- Excel ----

@@ -58,6 +58,7 @@
     meta = meta || {};
     const a = analysis;
     const o = a.opts || {};
+    const version = meta.version || root.CDR_VERSION || "?";
     const blocks = [];
     const assets = [];
     const smallNote = { fontFamily: FONT, fontSize: 8, color: "#666666" };
@@ -66,7 +67,7 @@
 
     blocks.push(p("CDR / HTS ANALİZ RAPORU (TASLAK)", { align: "center", marks: { bold: true, fontFamily: FONT, fontSize: 15 }, spaceAfter: 6 }));
     blocks.push(p("Kaynak dosya: " + (meta.source || "yerel dosya"), { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 2 }));
-    blocks.push(p("Rapor tarihi: " + fmtDate(new Date()) + "  ·  Kayıt sayısı: " + a.stats.total, { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 6 }));
+    blocks.push(p("Rapor tarihi: " + fmtDate(new Date()) + "  ·  Sürüm: v" + version + "  ·  Kayıt sayısı: " + a.stats.total, { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 6 }));
     blocks.push(p("Bu belge bir taslaktır. Bilirkişi tarafından dosya kapsamı, görevlendirme ve kanaat bölümleri tamamlanıp imzalanmalıdır. Uygulama e-imza üretmez ve UYAP'a belge göndermez.", { align: "center", marks: { fontFamily: FONT, fontSize: 8.5, color: "#8a1f1f" }, spaceAfter: 12 }));
 
     // 1) Özet
@@ -203,7 +204,7 @@
 
     return {
       version: 1,
-      fileName: "CDR-Analiz-Raporu-Taslak.udf",
+      fileName: "CDR-Analiz-Raporu-Taslak-v" + version + ".udf",
       savedAt: Date.now(),
       model: model
     };
