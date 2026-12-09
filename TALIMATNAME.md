@@ -1,6 +1,6 @@
 # CDR / HTS Analiz Aracı — Devir‑Teslim ve Bakım Talimatnamesi
 
-> **Sürüm:** 1.5 · **Tarih:** 2026‑12‑08 · **Durum:** P0 + P1 + editör aktarımı; rapora ısı haritası gömüldü (v1.5)
+> **Sürüm:** 1.6.0 · **Tarih:** 2026‑12‑09 · **Durum:** UDF resmî rapor taslağı + çıktı rolleri + tek sürüm kaynağı
 > **Kapsam:** Bu belge, projeyi devralacak kişiye/ekibe **her şeyi kontrol etme, yeniden düzenleme,
 > sadeleştirme, silme ve ekleme** yetkisi ve yol haritası vermek için yazılmıştır.
 > Kod bilmeyen bir yönetici de, geliştirici de bu belgeden yararlanabilir.
@@ -109,7 +109,7 @@ yanlış sütun eşlemesi. Bunların hepsi **Doğrulama** ile yakalanabilir; bu 
 
 ## 5. UI/UX Değerlendirmesi ve Öneriler
 
-### 5.1 Mevcut durum (v1.3 — masaüstü kabuğu)
+### 5.1 Mevcut durum (masaüstü kabuğu)
 Sabit kabuk: **başlık** (marka, mod, tema, yardım, yükle) + **sol adım rayı** (1 Yükle · 2 Doğrula · 3 Raporla)
 + **tek çalışma alanı** + **durum çubuğu**. Sayfa kaymaz; yalnızca panel içerikleri kayar.
 Ekranlar tek tek gösterilir: `#screen-upload` → `#mappingCard` → `#results`. Uzun yardım metinleri

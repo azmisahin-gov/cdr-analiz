@@ -12,6 +12,8 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 **https://azmisahin-gov.github.io/cdr-analiz/**
 
+Güncel sürüm: **v1.6.0**
+
 > **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
 
 ## Arayüz
@@ -185,13 +187,26 @@ Editörden **PDF**, **Word** veya **.udf** (UYAP) olarak kaydedilir.
 
 Ayrıntılı değerlendirme, alternatif entegrasyon yolları ve sınırlar: [ENTEGRASYON.md](ENTEGRASYON.md).
 
+## Sürüm ve yayın
+
+Sürümün tek kaynağı **`version.js`** içindeki `VERSION` değeridir. Arayüz etiketi, UDF/PDF/Excel
+çıktıları, `package.json` ve `version.json` aynı değeri kullanır.
+
+- **Sürüm artır:** `npm run version:set -- x.y.z`
+- **Sürüm denetle:** `npm run version:check`
+- **Değişiklik günlüğü:** [CHANGELOG.md](CHANGELOG.md)
+- **Yol haritası:** [docs/YOL_HARITASI.md](docs/YOL_HARITASI.md)
+
+Her sürümde `CHANGELOG.md` içine `## [x.y.z]` girdisi eklenir. `npm run check` ve `npm test`
+yeşil olmadan yayına alınmaz. Ajanlar için ayrıntılı akış: [AGENTS.md](AGENTS.md).
+
 ## Testler
 
 Bağımlılık gerekmez; Node 18+ yeterli:
 
 ```bash
-npm run check   # sözdizimi kontrolü (app.js, cdr-core.js, cdr-worker.js, sw.js)
-npm test        # cdr-core birim testleri (15 test)
+npm run check   # sürüm denetimi + sözdizimi kontrolü
+npm test        # cdr-core birim testleri (20 test)
 ```
 
 Testler `cdr-core.js`'i doğrudan Node'da çalıştırır: CSV kodlaması, sütun eşleme, tarih/süre
