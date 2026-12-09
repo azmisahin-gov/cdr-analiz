@@ -91,9 +91,12 @@
       return "Numara: " + g.key + " — " + g.count + (nightOnly ? " gece kaydı" : " kayıt") +
         " (" + gc + " arama" + (gs ? ", " + gs + " SMS" : "") + "), toplam " + g.totalSec + " sn";
     };
-    const detailTable = (g, nightOnly) => {
+    const detailTable = (g, nightOnly, emptyText) => {
       if (y > pageH - 110) newPage();
       doc.setFont("DejaVu", "bold"); doc.setFontSize(9); doc.setTextColor(40);
+      if (!g.count) {
+        doc.text("Numara: " + g.key + " — " + (emptyText || "kayıt yok"), margin, y); y += 12; return;
+      }
       doc.text(groupTitle(g, nightOnly), margin, y); y += 12;
       doc.autoTable({
         startY: y, head: [pdfCols], body: g.records.map(C.pdfRowValues), theme: "grid", styles: recStyle, headStyles: recHead,
@@ -151,7 +154,7 @@
         }
         if (s.type === "topDetails") {
           if (!s.groups.length) { noData("Kriterlere uyan kayıt yok."); return; }
-          s.groups.forEach((g) => detailTable(g, false));
+          s.groups.forEach((g) => detailTable(g, false, "kriterlere uyan kayıt yok"));
           return;
         }
         if (s.type === "otherDetails") {

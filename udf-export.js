@@ -79,6 +79,7 @@
     blocks.push(table(
       ["Alan", "Bilgi"],
       [
+        ["Dava Adı", info.caseName || "—"],
         ["Mahkeme", info.courtName || "—"],
         ["Dosya No", info.caseNo || "—"],
         ["Bilirkişi", info.expertName || "—"],
@@ -168,7 +169,7 @@
       }
 
       const other = root.CDRCore.groupByNumber(sa.other);
-      blocks.push(p("İlk " + sa.tops.length + " Dışındaki Gece Aramaları", { marks: { bold: true, fontFamily: FONT, fontSize: 9.5 }, spaceBefore: 6, spaceAfter: 2 }));
+      blocks.push(p("İlk " + sa.tops.length + " Dışında Gece Yapılan Görüşmeler", { marks: { bold: true, fontFamily: FONT, fontSize: 9.5 }, spaceBefore: 6, spaceAfter: 2 }));
       if (other.length) {
         blocks.push(table(
           ["#", "Numara", "Arama", "SMS", "Toplam sn"],

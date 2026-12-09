@@ -1,11 +1,12 @@
-# Bilirkişi Geri Bildirimi — v1.10.1 → v1.11.0
+# Bilirkişi Geri Bildirimi — v1.10.1 → v1.11.1
 
 Bilirkişi v1.10.1'i inceledi ve Ek-1 PDF yerleşimi için aşağıdaki notları verdi.
 Bu dosya notları, yapılan değişiklikleri ve doğrulama kanıtlarını kayıt altına alır.
+v1.11.1, bağımsız denetim raporundaki (`AUDIT_REPORT.md`) düzeltmeleri de içerir.
 
 ## Not → değişiklik eşlemesi
 
-| # | Bilirkişi notu | v1.10.1 davranışı | v1.11.0 değişikliği |
+| # | Bilirkişi notu | v1.10.1 davranışı | v1.11.x değişikliği |
 |---|---|---|---|
 | 1 | İlk 5 dışında gece yapılan görüşmeler liste değil, numara numara tablo olsun | Tek özet tablo, yalnızca ilk 10 numara | Her numara için ayrı tam döküm tablosu; 10 numara sınırı kaldırıldı |
 | 2 | İlk 5 tablosunun hemen altında ilk 5 dökümü, sonra gece-diğer dökümü | Top 5 dökümü vardı; araya yoğunluk tablosu giriyordu | Sıra: top N özet → top N döküm → gece-diğer döküm → yoğunluk |
@@ -16,6 +17,19 @@ Bu dosya notları, yapılan değişiklikleri ve doğrulama kanıtlarını kayıt
 | 7 | Dosya adı en altta değil, telefon/operatörün hemen altında | Kaynak bölümünün sonundaydı | Kaynak başlığının hemen altına alındı |
 | 8 | Alttaki "sınırlılıklar ve yöntem" kısmı kaldırılsın | v1.8.0'da kaldırılmıştı; PDF'te yoktu | Değişiklik gerekmedi; README'deki eski ifade düzeltildi |
 | 9 | Rapor künyesi | Mahkeme ve dosya no vardı; bilirkişi yoktu | Bilirkişi adı ve rapor tarihi künyeye eklendi |
+
+## v1.11.1'de birleştirilen bağımsız denetim düzeltmeleri
+
+| Bulgu | Düzeltme |
+|---|---|
+| CSV GG/AA/YYYY tarih takası | CSV/metin ham okunur; gün/ay takası giderildi |
+| Basit modda çoklu dosya seçimi | Dosya seçici her modda `multiple` |
+| Aynı adlı dosyalar | `a.csv`, `a.csv (2)` olarak ayrılır |
+| IndexedDB sessiz hataları | Kota/izin hatası kullanıcıya bildirilir |
+| Top N dökümünde eksik numara | Kriter kaydı olmayan üst numara da "kriterlere uyan kayıt yok" ile gösterilir |
+| UDF künyesi | Dava adı aktarılır |
+| UDF gece-diğer başlığı | "Görüşmeler" olarak düzeltildi |
+| Boş numaralı gece kaydı | Gece-diğer listesine girmez |
 
 ## Denetim bulguları
 
@@ -35,7 +49,7 @@ Bu dosya notları, yapılan değişiklikleri ve doğrulama kanıtlarını kayıt
 
 ## Doğrulama kanıtları
 
-- `npm run check` ve `npm test`: 28 test geçti, 0 başarısız.
+- `npm run check` ve `npm test`: 36 test geçti, 0 başarısız.
 - Testler: PDF bölüm sırası, 10 numara sınırının kaldırılması, operatör sütununun olmaması,
   gece/uzun/SMS kriterli top N dökümü ve gerçek PDF üretimi.
 - Üretilen örnek PDF (`27 kayıt, 5 top numara, 16 gece-diğer numara`) pypdf ile metin katmanından
