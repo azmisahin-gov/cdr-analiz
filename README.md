@@ -12,7 +12,7 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 **https://azmisahin-gov.github.io/cdr-analiz/**
 
-Güncel sürüm: **v1.11.1**
+Güncel sürüm: **v1.11.2**
 
 > **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
 
@@ -177,12 +177,12 @@ Aynı analizi ve renkli Excel çıktısını üretir.
 - Web Worker (`cdr-worker.js`) — Excel/CSV ayrıştırmasını ana iş parçacığından ayırır; sanal tablo ile uzun listeler hızlı kaydırılır
 - Saf HTML/CSS/JS; sunucu ve veritabanı yok; service worker ile çevrimdışı
 
-## UDF editöründe düzenleme (resmî rapor taslağı)
+## UDF editöründe düzenleme (resmî rapor)
 
 Sonuç ekranındaki **Raporu editörde aç (UDF)** düğmesi raporu
 [UDF‑JS](https://azmisahin-gov.github.io/udf-js/editor/) editöründe açar. Bu, UYAP'ta
-düzenlenebilir **resmî rapor taslağıdır**; bilirkişi kontrol edip tamamlar ve imzalar.
-PDF ayrıntılı döküm eki (Ek-1), Excel/CSV ise veri ekidir; resmî taslak yerine geçmez.
+düzenlenebilir **resmî rapordur**; bilirkişi kontrol eder ve imzalar.
+PDF ayrıntılı döküm eki (Ek-1), Excel/CSV ise veri ekidir; resmî rapor yerine geçmez.
 Her dosya için operatör bilgisini sonuç ekranındaki **Kaynaklar ve operatörler** panelinden girin;
 rapor bu bilgiyi aynen kullanır, tahmin etmez. Uygulama e-imza üretmez ve UYAP'a belge göndermez.
 Rapor şu bölümlerle gelir:

@@ -1,4 +1,4 @@
-# Bilirkişi Geri Bildirimi — v1.10.1 → v1.11.1
+# Bilirkişi Geri Bildirimi — v1.10.1 → v1.11.2
 
 Bilirkişi v1.10.1'i inceledi ve Ek-1 PDF yerleşimi için aşağıdaki notları verdi.
 Bu dosya notları, yapılan değişiklikleri ve doğrulama kanıtlarını kayıt altına alır.
@@ -17,6 +17,8 @@ v1.11.1, bağımsız denetim raporundaki (`AUDIT_REPORT.md`) düzeltmeleri de i�
 | 7 | Dosya adı en altta değil, telefon/operatörün hemen altında | Kaynak bölümünün sonundaydı | Kaynak başlığının hemen altına alındı |
 | 8 | Alttaki "sınırlılıklar ve yöntem" kısmı kaldırılsın | v1.8.0'da kaldırılmıştı; PDF'te yoktu | Değişiklik gerekmedi; README'deki eski ifade düzeltildi |
 | 9 | Rapor künyesi | Mahkeme ve dosya no vardı; bilirkişi yoktu | Bilirkişi adı ve rapor tarihi künyeye eklendi |
+| 10 | Tablo altına "X numaradan ilk 10'u gösterilmiştir" notu; diğer tablolarda da olsun | Yalnızca gece-diğer tablosunda küçük gri not | Top N, gece-diğer ve en uzun 10 tablosuna okunur **Not:** satırı eklendi |
+| 11 | "Bu belge taslaktır" ibaresini kaldır; son rapor gibi hazırla | Başlıkta (TASLAK), uyarı paragrafı ve dosya adında "Taslak" | Kaldırıldı; UDF son rapor biçiminde |
 
 ## v1.11.1'de birleştirilen bağımsız denetim düzeltmeleri
 
@@ -49,9 +51,11 @@ v1.11.1, bağımsız denetim raporundaki (`AUDIT_REPORT.md`) düzeltmeleri de i�
 
 ## Doğrulama kanıtları
 
-- `npm run check` ve `npm test`: 36 test geçti, 0 başarısız.
+- `npm run check` ve `npm test`: 37 test geçti, 0 başarısız.
 - Testler: PDF bölüm sırası, 10 numara sınırının kaldırılması, operatör sütununun olmaması,
   gece/uzun/SMS kriterli top N dökümü ve gerçek PDF üretimi.
+- UDF tablo altı notları test edildi: "21 numaradan en çok konuşulan 5", "16 numaradan ilk 10'u",
+  "26 aramadan en uzun 10 görüşme".
 - Üretilen örnek PDF (`27 kayıt, 5 top numara, 16 gece-diğer numara`) pypdf ile metin katmanından
   doğrulandı:
   - 3 sayfa.

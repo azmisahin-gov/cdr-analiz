@@ -268,7 +268,7 @@ test("toCSV BOM ile başlar ve başlık satırı içerir", () => {
 group("UDF raporu");
 globalThis.CDRCore = core;
 require("../udf-export.js");
-test("UDF taslağı taslak/e-imza uyarısı, sürüm ve sonuç bölümü içerir", () => {
+test("UDF son rapor biçimi, e-imza sınırı, sürüm ve sonuç bölümü içerir", () => {
   const { built } = build();
   const a = core.analyze(built.records, core.DEFAULTS);
   const draft = globalThis.CDRUdf.buildDraft(a, {
@@ -292,7 +292,7 @@ test("UDF taslağı taslak/e-imza uyarısı, sürüm ve sonuç bölümü içerir
     if (b && b.rows) b.rows.forEach((row) => (row.cells || []).forEach((c) => (c.blocks || []).forEach(walk)));
   };
   draft.model.blocks.forEach(walk);
-  assert.ok(texts.some((t) => t.includes("TASLAK")));
+  assert.equal(texts.some((t) => t.includes("TASLAK")), false);
   assert.ok(texts.some((t) => t.includes("e-imza üretmez")));
   assert.ok(texts.some((t) => t.includes("KÜNYE")));
   assert.ok(texts.some((t) => t.includes("GÖREVLENDİRME VE MAHKEMENİN SORULARI")));
@@ -303,7 +303,34 @@ test("UDF taslağı taslak/e-imza uyarısı, sürüm ve sonuç bölümü içerir
   assert.ok(texts.some((t) => t.includes("2026/1 Soruşturma")));
   assert.ok(texts.some((t) => t.includes("Test Mahkemesi")));
   assert.ok(texts.some((t) => t.includes("Turkcell")));
-  assert.ok(draft.fileName.includes("Taslak-v" + versionInfo.version));
+  assert.ok(draft.fileName.includes("Raporu-v" + versionInfo.version));
+  assert.ok(texts.indexOf("Not: ") >= 0);
+  assert.ok(texts.some((t) => t.indexOf("Tüm numaralar") === 0));
+  assert.ok(texts.some((t) => t.indexOf("Tüm aramalar") === 0));
+});
+
+test("UDF tablo altı kapsam notları kesilen tabloları belirtir", () => {
+  const rows = ["Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre"];
+  for (let i = 0; i < 6; i++) rows.push((i + 1) + ",01,5551234,5321112233,2023-09-17 23:0" + i + ":00,10");
+  for (let i = 0; i < 20; i++) rows.push((100 + i) + ",01,5551234,555000" + (1000 + i) + ",2023-09-18 23:" + String(10 + i) + ":00,5");
+  const g = grid(rows.join("\n"));
+  const built = core.buildRecords(g, core.autoMap(g.headers), core.DEFAULTS);
+  const a = core.analyze(built.records, core.DEFAULTS);
+  const draft = globalThis.CDRUdf.buildDraft(a, {
+    source: g.name,
+    version: versionInfo.version,
+    sources: [{ name: g.name, operator: "Turkcell", count: built.records.length, first: built.records[0].dt, last: built.records[built.records.length - 1].dt }],
+    reportInfo: {},
+  });
+  const texts = [];
+  const walk = (b) => {
+    if (b && b.runs) b.runs.forEach((r) => texts.push(r.text));
+    if (b && b.rows) b.rows.forEach((row) => (row.cells || []).forEach((c) => (c.blocks || []).forEach(walk)));
+  };
+  draft.model.blocks.forEach(walk);
+  assert.ok(texts.some((t) => t.includes("21 numaradan en çok konuşulan 5 numara")));
+  assert.ok(texts.some((t) => t.includes("16 numaradan ilk 10'u gösterilmiştir")));
+  assert.ok(texts.some((t) => t.includes("26 aramadan en uzun 10 görüşme")));
 });
 
 test("UDF çoklu kaynakta kaynak bazında analiz içerir", () => {
