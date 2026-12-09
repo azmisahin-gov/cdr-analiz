@@ -1,12 +1,20 @@
 # Yol Haritası
 
 Sürüm numarası tek kaynaktan gelir: `version.js` → `VERSION`. Arayüz etiketi, `version.json`,
-`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.10.1.**
+`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.10.2.**
 
 ## Sürüm kuralı
 - Her değişiklikte `npm run version:set -- x.y.z` çalıştırılır.
 - `CHANGELOG.md` içine `## [x.y.z]` girdisi ve bu dosyadaki ilgili başlık eklenir.
 - `npm run version:check` ve `npm test` yeşil olmadan yayına alınmaz.
+
+## v1.10.2 — 2026-12-09
+- CSV GG/AA/YYYY tarihleri artık takas edilmiyor (ham metin + kendi ayrıştırıcı).
+- Çoklu dosya seçimi her modda açık.
+- Aynı adlı dosyalar `a.csv`, `a.csv (2)` olarak ayrılır.
+- IndexedDB kota/izin hatası kullanıcıya bildirilir.
+- Ek-1 dökümü top5'teki tüm numaraları kapsar ("kriterlere uyan kayıt yok" dahil).
+- UDF künyesine "Dava Adı" eklendi; gece-diğer başlığı düzeltildi.
 
 ## v1.10.1 — 2026-12-09
 - PDF: top5 altında gece-diğer (arama+SMS) tablosu.

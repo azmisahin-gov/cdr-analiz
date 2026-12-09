@@ -1,6 +1,6 @@
 {
   "name": "cdr-analiz",
-  "version": "1.10.1",
+  "version": "1.10.2",
   "private": true,
   "description": "Tarayıcıda çalışan, veriyi cihazdan çıkarmayan CDR/HTS analiz aracı",
   "scripts": {

@@ -4,6 +4,26 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.10.2] - 2026-12-09
+
+### Düzeltildi
+- **CSV tarih takası (kritik)**: `01/10/2023` gibi GG/AA/YYYY metin tarihleri SheetJS tarafından
+  ABD biçimi sanılıp gün/ay yer değiştiriyordu (1 Ekim → 10 Ocak). CSV/metin artık ham okunur,
+  tarih kendi ayrıştırıcımızla GG/AA/YYYY olarak çözülür. Günlük yoğunluk, İlk/Son tarihleri ve
+  rapor dökümü artık doğru.
+- **Çoklu dosya seçimi**: "Basit" modda dosya seçici `multiple` özelliğini kaybediyordu; ekranda
+  yazan "birden fazla dosya birlikte seçilebilir" sözü tutulmuyordu. Seçim artık her modda çoklu.
+- **Aynı adlı dosyalar**: İki farklı klasördeki `a.csv` tek kaynakta birleşiyor, operatör/telefon
+  ve Ek-1 kaynak izlenebilirliği karışıyordu. Dosya listesinde `a.csv`, `a.csv (2)` olarak ayrılır.
+- **IndexedDB hataları sessiz yutuluyordu**: Kota/izin hatasında dava kaydedilmiyor ama kullanıcıya
+  hiçbir şey söylenmiyordu. Artık durum çubuğunda ve tek seferlik uyarıda bildirilir.
+- **Ek-1 PDF dökümü**: İlk 5 numaradan kriterlere uyan kaydı olmayanlar dökümde hiç görünmüyordu;
+  artık "kriterlere uyan kayıt yok" satırıyla birlikte top5 tablosuyla aynı numaralar kapsanır.
+- **UDF künyesi**: "Dava adı" alanı UDF'ye aktarılmıyordu; artık KÜNYE tablosunda yer alır.
+- **UDF başlığı**: "İlk N Dışındaki Gece Aramaları" başlığı SMS'leri de kapsadığı için
+  "İlk N Dışında Gece Yapılan Görüşmeler" olarak düzeltildi.
+- Gece‑diğer listesine numarası boş kayıtlar girebiliyordu; artık hariç tutulur.
+
 ## [1.10.1] - 2026-12-09
 
 ### Eklendi
