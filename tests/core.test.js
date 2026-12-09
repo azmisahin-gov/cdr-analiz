@@ -335,6 +335,7 @@ test("PDF bölüm sırası: özet → ilk N döküm → gece-diğer → yoğunlu
 });
 test("PDF üretimi hata vermeden tamamlanır", () => {
   globalThis.window = globalThis;
+  if (typeof globalThis.navigator === "undefined") globalThis.navigator = { userAgent: "node", platform: "node" };
   const j = require("../vendor/jspdf.umd.min.js");
   const plugin = require("../vendor/jspdf.plugin.autotable.min.js");
   (plugin.applyPlugin || plugin.default || plugin)(j.jsPDF);
