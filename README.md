@@ -38,7 +38,7 @@ Uzun açıklamalar ekranda değil, sağ üstteki **?** düğmesindeki yardım pe
 - **Gece penceresi** (varsayılan 22:00–07:00) → saatler **kırmızı**
 - **Uzun görüşme eşiği** (varsayılan > 100 sn) → satırlar **sarı**
 - **İlk N dışındaki numaralarla gece görüşmeleri** ayrı sekme/döküm — **numaraya göre gruplu**
-- **Sadece işaretli satırlar** (varsayılan açık): tamamen beyaz (ne gece ne uzun) satırlar listeye dahil edilmez; arayüzden kapatılabilir
+- **Sadece işaretli satırlar** (varsayılan açık): gece/uzun olmayan **aramalar** listeye dahil edilmez; **SMS satırları süreye bakılmaksızın her zaman gösterilir** (gündüz SMS'leri dahil). Arayüzden kapatılabilir
 - **Sınır aşan aramalar** doğru yazılır:
   - `05:00'te başlayıp 08:00'de biten` → `05:00:00-08:00:00 (08:00'a kadar)`
   - Gece yarısını aşan → `23:50:00-00:05:00 (+1 gün)`
@@ -50,9 +50,9 @@ Uzun açıklamalar ekranda değil, sağ üstteki **?** düğmesindeki yardım pe
 - **PWA / kurulabilir**: masaüstü veya telefona "uygulama" olarak kurulur, çevrimdışı çalışır
 - **Evrensel operatör formatı**: Turkcell / Vodafone / Türk Telekom / BTK sütun adları ve tarih biçimleri otomatik tanınır
 - **Otomatik + elle sütun eşleme**: tanınmayan sütunları "⚙️ Sütunları düzenle" ile elle eşleyin
-- **Gelen/giden ayrımı**: `MOC/MTC`, `SMS-MO/MT`, `GPRS/veri`, `01/02/31/32` yorumlanır; analiz **karşı taraf** üzerinden yapılır
+- **Gelen/giden ayrımı**: `MOC/MTC`, `SMS-MO/MT`, `GPRS/veri`, `01/02/31/32` yorumlanır; analiz **karşı taraf** üzerinden yapılır. SMS'in görüşme süresi yoktur; "uzun görüşme" ölçütü yalnızca aramalara uygulanır, SMS satırları her zaman listelenir
 - **Baz istasyonu / Hücre / IMEI** sütunları ham kayıtta gösterilir
-- Tüm ayarlar arayüzden değiştirilebilir (N, gece aralığı, eşik, SMS dahil)
+- Tüm ayarlar arayüzden değiştirilebilir (N, gece aralığı, eşik, SMS'in sıralamaya katılması)
 - **Tarih aralığı + numara filtresi**: hedef dönem/numaraya odaklanma
 - **İki numara arası analiz**: seçilen iki hat arasındaki tüm görüşmeler
 - **Baz istasyonu & IMEI özeti**: en sık bağlanılan baz/hücre ve cihaz değişimi

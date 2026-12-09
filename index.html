@@ -100,10 +100,10 @@
                 <input type="number" id="longSeconds" value="100" min="0">
               </label>
               <label class="check" for="includeSms">
-                <input type="checkbox" id="includeSms"> SMS'leri de sırala
+                <input type="checkbox" id="includeSms"> SMS'leri sıralamaya kat
               </label>
               <label class="check" for="onlyHighlighted">
-                <input type="checkbox" id="onlyHighlighted" checked> Sadece işaretli satırlar
+                <input type="checkbox" id="onlyHighlighted" checked> Sadece gece/uzun aramalar (+SMS)
               </label>
             </div>
 
@@ -231,12 +231,14 @@
       <details>
         <summary>Gece ve "uzun" ne demek?</summary>
         <p><b>Gece</b>: varsayılan 22:00–07:00 (ayarlardan değişir) → saat <span class="t-red">kırmızı</span>.
-        <b>Uzun</b>: 100 sn'den uzun (değişir) → satır <span class="t-yellow">sarı</span>.</p>
+        <b>Uzun</b>: 100 sn'den uzun <b>aramalar</b> (değişir) → satır <span class="t-yellow">sarı</span>.
+        SMS'in görüşme süresi olmadığı için "uzun" sayılmaz; gündüz SMS'leri de listede kalır.</p>
       </details>
       <details>
         <summary>En çok konuşulan nasıl bulunur?</summary>
         <p><b>Karşı taraf</b> (görüşülen numara) baz alınır ve arama adedine göre sıralanır. SMS'ler varsayılan
-        olarak sıralamaya katılmaz (ayarlardan açılabilir).</p>
+        olarak sıralamaya katılmaz (ayarlardan açılabilir). Ancak seçilen numaraların <b>SMS satırları süreye
+        bakılmaksızın her zaman dökümde gösterilir</b>; gece SMS'lerinin saati kırmızıdır.</p>
       </details>
       <details>
         <summary>Doğrulama nedir?</summary>

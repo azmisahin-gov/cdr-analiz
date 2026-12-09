@@ -64,10 +64,10 @@ alındı; profesyonel kullanım için bazıları **varsayılan olarak gizlenmeli
 | 3 | Otomatik + elle sütun eşleme | **Kritik** | Tut, arayüzü sadeleştir |
 | 4 | En çok konuşulan N numara | **Kritik** | Tut |
 | 5 | Gece (22:00–07:00) kırmızı | **Kritik** | Tut |
-| 6 | Uzun (>100 sn) sarı | **Kritik** | Tut |
+| 6 | Uzun (>100 sn, yalnızca aramalar) sarı | **Kritik** | Tut |
 | 7 | Sınır aşan arama notu | **Kritik** | Tut |
 | 8 | Gece‑diğer (numaraya göre gruplu) | **Kritik** | Tut |
-| 9 | "Sadece işaretli satırlar" | **Kritik** | Tut (varsayılan açık) |
+| 9 | "Sadece gece/uzun aramalar (+SMS)" | **Kritik** | Tut (varsayılan açık) |
 | 10 | Excel/PDF/CSV çıktı | **Kritik** | Tut |
 | 11 | **Doğrulama paneli** | **Kritik** | Tut; **öne çıkar** (güven için) |
 | 12 | Tarih aralığı + numara filtresi | **Yüksek** | Tut |
@@ -299,8 +299,8 @@ const DEFAULTS = { topN: 5, nightStart: "22:00", nightEnd: "07:00", longSeconds:
 - [ ] "Örnek veriyle dene": 18 kayıt; 17 arama, 1 SMS; 9 gece; 7 uzun.
 - [ ] En çok konuşulan 5 numara listeleniyor; gece saatleri kırmızı; >100 sn satırlar sarı.
 - [ ] Sınır aşan satır: `05:00:00-08:00:00 (08:00'a kadar)` ve `23:50:00-00:05:00 (+1 gün)`.
-- [ ] Her numara bloğunda "X işaretli kayıt (toplam Y)" doğru.
-- [ ] "Sadece işaretli satırlar" aç/kapa davranışı doğru.
+- [ ] Her numara bloğunda "X kayıt (toplam Y) · N arama, M SMS" doğru.
+- [ ] "Sadece gece/uzun aramalar (+SMS)" aç/kapa davranışı doğru; gündüz SMS'leri de görünür.
 - [ ] Tarih aralığı ve numara filtresi sonuçları doğru daraltıyor.
 - [ ] İki numara: doğru kayıt sayısı/süre.
 - [ ] Baz & Cihaz ve Yoğunluk sekmeleri dolu (veri varsa).

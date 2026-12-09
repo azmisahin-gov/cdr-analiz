@@ -602,7 +602,7 @@
     ].map(([l, n]) => '<div class="stat"><div class="n">' + n + '</div><div class="l">' + l + "</div></div>").join("");
 
     let sum = '<div class="table-wrap"><table><thead><tr>' +
-      ["#", "Numara (karşı taraf)", "Kayıt", "Toplam Sn", "Gece", "Uzun", "İlk", "Son"].map((c) => "<th>" + c + "</th>").join("") +
+      ["#", "Numara (karşı taraf)", a.opts.includeSms ? "Arama+SMS" : "Arama", "Toplam Sn", "Gece", "Uzun", "İlk", "Son"].map((c) => "<th>" + c + "</th>").join("") +
       "</tr></thead><tbody>";
     a.tops.forEach((t, i) => {
       sum += "<tr><td>" + (i + 1) + "</td><td>" + esc(t.key) + "</td><td>" + t.count + "</td><td>" + t.totalSec +
@@ -617,8 +617,9 @@
       const sub = a.records.filter((r) => r.numKey === t.key);
       const shown = CDRCore.visibleRecords(sub, a.opts.onlyHighlighted);
       const extra = (a.opts.onlyHighlighted && shown.length !== sub.length) ? " (toplam " + sub.length + ")" : "";
-      const body = shown.length ? tableHtml(shown) : '<div class="msg info">İşaretli (gece/uzun) kayıt yok.</div>';
-      tops += '<div class="num-block"><p class="num-title">' + (i + 1) + ") " + esc(t.key) + " — " + shown.length + " işaretli kayıt" + extra + "</p>" + body + "</div>";
+      const breakdown = " · " + t.calls + " arama" + (t.sms ? ", " + t.sms + " SMS" : "");
+      const body = shown.length ? tableHtml(shown) : '<div class="msg info">Kayıt yok.</div>';
+      tops += '<div class="num-block"><p class="num-title">' + (i + 1) + ") " + esc(t.key) + " — " + shown.length + " kayıt" + extra + breakdown + "</p>" + body + "</div>";
     });
     $("panel-tops").innerHTML = tops || '<div class="msg info">Numara yok.</div>';
 
@@ -626,7 +627,9 @@
     let otherHtml = "";
     if (!groups.length) otherHtml = '<div class="msg info">Kayıt yok.</div>';
     else groups.forEach((g, gi) => {
-      otherHtml += '<div class="num-block"><p class="num-title">' + (gi + 1) + ") " + esc(g.key) + " — " + g.count + " gece görüşmesi, toplam " + g.totalSec + " sn</p>" + tableHtml(g.records) + "</div>";
+      const gc = g.records.filter((r) => r.kind === "call").length;
+      const gs = g.records.filter((r) => r.kind === "sms").length;
+      otherHtml += '<div class="num-block"><p class="num-title">' + (gi + 1) + ") " + esc(g.key) + " — " + g.count + " gece kaydı" + (gs ? " (" + gc + " arama, " + gs + " SMS)" : "") + ", toplam " + g.totalSec + " sn</p>" + tableHtml(g.records) + "</div>";
     });
     $("panel-other").innerHTML = otherHtml;
 
@@ -1027,8 +1030,8 @@
     doc.text("Toplam kayıt: " + a.stats.total + " | Arama: " + a.stats.calls + " | SMS: " + a.stats.sms + " | Veri: " + a.stats.data +
       " | Gece: " + a.stats.night + " | Uzun (>" + a.opts.longSeconds + " sn): " + a.stats.long, margin, y); y += 12;
     doc.setTextColor(120);
-    doc.text("Kural: Gece = " + a.opts.nightStart + "-" + a.opts.nightEnd + " (saat kırmızı) | Uzun = süre > " + a.opts.longSeconds + " sn (sarı)", margin, y); y += 12;
-    if (a.opts.onlyHighlighted) { doc.text("Liste: yalnızca gece (kırmızı) veya uzun (sarı) satırlar gösterilir.", margin, y); y += 12; }
+    doc.text("Kural: Gece = " + a.opts.nightStart + "-" + a.opts.nightEnd + " (saat kırmızı) | Uzun = süre > " + a.opts.longSeconds + " sn (aramalar, sarı)", margin, y); y += 12;
+    if (a.opts.onlyHighlighted) { doc.text("Liste: gece (kırmızı) veya uzun (sarı) aramalar + tüm SMS satırları gösterilir.", margin, y); y += 12; }
     y += 4;
 
     const tableStyle = { font: "DejaVu", fontSize: 8, cellPadding: 3, overflow: "linebreak" };
@@ -1040,19 +1043,20 @@
     doc.text("1) EN ÇOK KONUŞULAN " + a.tops.length + " NUMARA (karşı taraf)", margin, y); y += 8;
     const sumBody = a.tops.map((t, i) => [String(i + 1), t.key, String(t.count), String(t.totalSec), String(t.night), String(t.long),
       CDRCore.fmtDate(t.first) + " " + CDRCore.fmtTime(t.first).slice(0, 5), CDRCore.fmtDate(t.last) + " " + CDRCore.fmtTime(t.last).slice(0, 5)]);
-    doc.autoTable({ startY: y, head: [["#", "Numara", "Kayıt", "Toplam Sn", "Gece", "Uzun", "İlk", "Son"]], body: sumBody, theme: "grid", styles: tableStyle, headStyles: headStyle, alternateRowStyles: { fillColor: [245, 248, 252] }, margin: { left: margin, right: margin } });
+    doc.autoTable({ startY: y, head: [["#", "Numara", a.opts.includeSms ? "Arama+SMS" : "Arama", "Toplam Sn", "Gece", "Uzun", "İlk", "Son"]], body: sumBody, theme: "grid", styles: tableStyle, headStyles: headStyle, alternateRowStyles: { fillColor: [245, 248, 252] }, margin: { left: margin, right: margin } });
     y = doc.lastAutoTable.finalY + 18;
 
     doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-    doc.text("2) NUMARA BAZINDA GÖRÜŞME DÖKÜMÜ", margin, y); y += 8;
+    doc.text("2) NUMARA BAZINDA GÖRÜŞME DÖKÜMÜ" + (a.opts.onlyHighlighted ? " (gece/uzun aramalar + tüm SMS)" : ""), margin, y); y += 8;
     a.tops.forEach((t, i) => {
       const sub = a.records.filter((r) => r.numKey === t.key);
       const shown = CDRCore.visibleRecords(sub, a.opts.onlyHighlighted);
       if (y > pageH - 130) { doc.addPage(); y = 46; }
       doc.setFont("DejaVu", "bold"); doc.setFontSize(9.5); doc.setTextColor(40);
       const extra = (a.opts.onlyHighlighted && shown.length !== sub.length) ? " (toplam " + sub.length + ")" : "";
-      doc.text((i + 1) + ") Numara: " + t.key + "  —  " + shown.length + " işaretli kayıt" + extra, margin, y); y += 4;
-      if (!shown.length) { doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120); doc.text("İşaretli (gece/uzun) kayıt yok.", margin, y + 8); y += 20; }
+      const breakdown = "  ·  " + t.calls + " arama" + (t.sms ? ", " + t.sms + " SMS" : "");
+      doc.text((i + 1) + ") Numara: " + t.key + "  —  " + shown.length + " kayıt" + extra + breakdown, margin, y); y += 4;
+      if (!shown.length) { doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120); doc.text("Kayıt yok.", margin, y + 8); y += 20; }
       else {
         doc.autoTable({
           startY: y, head: [PDF_COLS], body: shown.map(pdfRow), theme: "grid", styles: recStyle, headStyles: recHead,
@@ -1070,13 +1074,15 @@
 
     if (y > pageH - 120) { doc.addPage(); y = 46; }
     doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-    doc.text("3) İLK " + a.tops.length + " DIŞINDAKİ NUMARALARLA GECE GÖRÜŞMELERİ (numaraya göre)", margin, y); y += 8;
+    doc.text("3) İLK " + a.tops.length + " DIŞINDAKİ NUMARALARLA GECE ARAMA/SMS (numaraya göre)", margin, y); y += 8;
     const groups = CDRCore.groupByNumber(a.other);
     if (groups.length) {
       groups.forEach((g, gi) => {
         if (y > pageH - 130) { doc.addPage(); y = 46; }
         doc.setFont("DejaVu", "bold"); doc.setFontSize(9.5); doc.setTextColor(40);
-        doc.text((gi + 1) + ") Numara: " + g.key + "  —  " + g.count + " gece görüşmesi, toplam " + g.totalSec + " sn", margin, y); y += 4;
+        const gc = g.records.filter((r) => r.kind === "call").length;
+        const gs = g.records.filter((r) => r.kind === "sms").length;
+        doc.text((gi + 1) + ") Numara: " + g.key + "  —  " + g.count + " gece kaydı (" + gc + " arama" + (gs ? ", " + gs + " SMS" : "") + "), toplam " + g.totalSec + " sn", margin, y); y += 4;
         doc.autoTable({
           startY: y, head: [PDF_COLS], body: g.records.map(pdfRow), theme: "grid", styles: recStyle, headStyles: recHead,
           margin: { left: margin, right: margin },

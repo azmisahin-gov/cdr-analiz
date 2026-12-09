@@ -162,7 +162,7 @@ def prepare(df):
     df["num_key"] = df["aranan"].map(norm_number)
     df["saat"] = df["dt"].dt.time
     df["gece"] = df["saat"].map(is_night)
-    df["uzun"] = df["sure"] > LONG_SECONDS
+    df["uzun"] = (df["tip"] == CALL_TIP) & (df["sure"] > LONG_SECONDS)
     df["bitis"] = df["dt"] + pd.to_timedelta(df["sure"], unit="s")
     df["bitti_ertesi"] = df["bitis"].dt.date != df["dt"].dt.date
     return df.sort_values("dt").reset_index(drop=True)
@@ -253,7 +253,7 @@ def build_workbook(df, tops, out_path, sources):
     ws.cell(row=2, column=1, value="Kaynak: " + ", ".join(sources))
     ws.cell(row=3, column=1, value="Toplam kayıt: %d | Arama: %d | SMS: %d" % (
         len(df), (df["tip"] == CALL_TIP).sum(), (df["tip"] == SMS_TIP).sum()))
-    ws.cell(row=4, column=1, value="Renk: KIRMIZI saat = gece (22:00-07:00) | SARI satır = süre > %d sn" % LONG_SECONDS)
+    ws.cell(row=4, column=1, value="Renk: KIRMIZI saat = gece (22:00-07:00) | SARI satır = süre > %d sn (aramalar)" % LONG_SECONDS)
     hdr = ["#", "Numara", "Arama", "Toplam Sn", "Gece", "Uzun(>100s)", "İlk", "Son"]
     for j, h in enumerate(hdr, 1):
         ws.cell(row=6, column=j, value=h)
@@ -304,7 +304,7 @@ def build_workbook(df, tops, out_path, sources):
     lines.append("=" * 60)
     lines.append("Oluşturma: %s" % datetime.now().strftime("%d/%m/%Y %H:%M"))
     lines.append("Kaynak dosya(lar): " + ", ".join(sources))
-    lines.append("Kural: Gece = 22:00-07:00 (saat KIRMIZI). Uzun = süre > %d sn (SARI)." % LONG_SECONDS)
+    lines.append("Kural: Gece = 22:00-07:00 (saat KIRMIZI). Uzun = süre > %d sn (SARI, yalnızca aramalar)." % LONG_SECONDS)
     lines.append("")
     lines.append("1) EN ÇOK KONUŞULAN %d NUMARA" % TOP_N)
     for i, (key, row) in enumerate(tops.iterrows(), 1):
