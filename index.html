@@ -212,7 +212,7 @@
             <div id="verifyBanner" class="verify-banner hidden" role="status" aria-live="polite"></div>
             <div class="stat-row" id="stats"></div>
             <div class="row-actions">
-              <button id="btnUdf" class="btn btn-handoff" title="UYAP'ta düzenlenebilir resmî rapor taslağını UDF-JS editöründe açar. Belge bu cihazdan çıkmaz; son kontrol UYAP Editörü'nde yapılmalıdır."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16z"/><path d="M14 6l4 4"/></svg> Raporu editörde aç (UDF) <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H5v14h14v-4"/><path d="M14 4h6v6"/><path d="M20 4l-9 9"/></svg></button>
+              <button id="btnUdf" class="btn btn-handoff" title="UYAP'ta düzenlenebilir resmî raporu UDF-JS editöründe açar. Belge bu cihazdan çıkmaz; son kontrol UYAP Editörü'nde yapılmalıdır."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16z"/><path d="M14 6l4 4"/></svg> Raporu editörde aç (UDF) <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H5v14h14v-4"/><path d="M14 4h6v6"/><path d="M20 4l-9 9"/></svg></button>
               <button id="btnPdf" class="btn btn-ghost" title="Ana raporun ayrıntılı döküm eki (Ek-1). Yeni sekmede açılır."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5"/></svg> Ek-1: Ayrıntılı döküm (PDF)</button>
               <button id="btnExcel" class="btn btn-ghost" data-expert="1" title="Veri eki; resmî rapor yerine geçmez."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg> Excel (veri eki)</button>
               <button id="btnCsv" class="btn btn-ghost" data-expert="1" title="Ham veri eki."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg> CSV</button>
@@ -220,7 +220,7 @@
               <button id="btnNew" class="btn btn-ghost btn-sm">Yeni dosya</button>
               <button id="btnRemap" class="btn btn-ghost btn-sm hidden"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg> Sütunlar</button>
             </div>
-            <p class="hint export-note">Resmî rapor taslağı <b>UDF</b>'dir (editörde düzenlenir, UYAP'ta kontrol edilir). <b>Ek-1</b> ayrıntılı kayıt dökümüdür; <b>Excel/CSV</b> veri ekidir. Uygulama e-imza üretmez ve UYAP'a göndermez.</p>
+            <p class="hint export-note">Resmî rapor <b>UDF</b>'dir (editörde düzenlenir, UYAP'ta kontrol edilir). <b>Ek-1</b> ayrıntılı kayıt dökümüdür; <b>Excel/CSV</b> veri ekidir. Uygulama e-imza üretmez ve UYAP'a göndermez. UDF'ye sayfa numarası/alt bilgi eklenmez; UYAP Editörü kendi sayfa göstergesini gösterebilir. Kesin sayfa düzeni için Ek-1 PDF kullanın.</p>
             <div class="legend">
               <span><span class="sw sw-red"></span>Gece (saat kırmızı)</span>
               <span><span class="sw sw-yellow"></span>Uzun (satır sarı)</span>
@@ -267,7 +267,7 @@
       <span id="statusText" class="status-text">Hazır</span>
       <span class="spacer"></span>
       <span class="status-privacy">Yerel işlem · ağ kapalı</span>
-      <span class="status-version" id="appVersion">v1.11.2</span>
+      <span class="status-version" id="appVersion">v1.11.3</span>
     </footer>
   </div>
 
@@ -280,7 +280,7 @@
       <details open>
         <summary>3 adımda kullanım</summary>
         <p><b>1)</b> Dosyayı yükleyin. <b>2)</b> Doğrulama şeridi yeşilse veri doğru okundu.
-        <b>3)</b> <b>Raporu editörde aç (UDF)</b> ile taslağı UYAP'ta düzenlenebilir olarak açın; kontrol edip kaydedin.
+        <b>3)</b> <b>Raporu editörde aç (UDF)</b> ile raporu UYAP'ta düzenlenebilir olarak açın; kontrol edip kaydedin.
         <b>Ek-1: Ayrıntılı döküm (PDF)</b> ile kişi bazında kayıt listesini ayrı ek olarak açın.</p>
       </details>
       <details>
@@ -307,7 +307,7 @@
       </details>
       <details>
         <summary>Mahkemeye hangi çıktı sunulur?</summary>
-        <p><b>UDF</b>: UYAP Editörü'nde açılıp düzenlenebilen resmî rapor taslağıdır; bilirkişi kontrol edip imzalar.
+        <p><b>UDF</b>: UYAP Editörü'nde açılıp düzenlenebilen resmî rapordur; bilirkişi kontrol edip imzalar.
         <b>Ek-1 (PDF)</b>: kişi bazında ayrıntılı kayıt dökümüdür; ana raporun eki olarak sunulur.
         <b>Excel/CSV</b>: ham veri ekidir, rapor yerine geçmez. Uygulama e-imza üretmez ve UYAP'a belge göndermez;
         bu adımlar kullanıcıda kalır.</p>

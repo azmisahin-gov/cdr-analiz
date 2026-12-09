@@ -1,12 +1,17 @@
 # Yol Haritası
 
 Sürüm numarası tek kaynaktan gelir: `version.js` → `VERSION`. Arayüz etiketi, `version.json`,
-`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.11.2.**
+`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.11.3.**
 
 ## Sürüm kuralı
 - Her değişiklikte `npm run version:set -- x.y.z` çalıştırılır.
 - `CHANGELOG.md` içine `## [x.y.z]` girdisi ve bu dosyadaki ilgili başlık eklenir.
 - `npm run version:check` ve `npm test` yeşil olmadan yayına alınmaz.
+
+## v1.11.3 — 2026-12-09
+- UDF gece-diğer ve en uzun 10 tabloları yeni sayfada başlar.
+- UDF arayüz metinlerinden "taslak" kaldırıldı.
+- Sayfa numarası/alt bilgi eklenmediği ve kesin düzen için PDF kullanılması not edildi.
 
 ## v1.11.2 — 2026-12-09
 - UDF "TASLAK" ibaresi ve taslak uyarısı kaldırıldı.

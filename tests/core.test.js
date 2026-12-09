@@ -307,6 +307,9 @@ test("UDF son rapor biçimi, e-imza sınırı, sürüm ve sonuç bölümü içer
   assert.ok(texts.indexOf("Not: ") >= 0);
   assert.ok(texts.some((t) => t.indexOf("Tüm numaralar") === 0));
   assert.ok(texts.some((t) => t.indexOf("Tüm aramalar") === 0));
+  assert.deepEqual(draft.model.footer, []);
+  assert.deepEqual(draft.model.footerAttributes, {});
+  assert.deepEqual(draft.model.header, []);
 });
 
 test("UDF tablo altı kapsam notları kesilen tabloları belirtir", () => {
@@ -331,6 +334,10 @@ test("UDF tablo altı kapsam notları kesilen tabloları belirtir", () => {
   assert.ok(texts.some((t) => t.includes("21 numaradan en çok konuşulan 5 numara")));
   assert.ok(texts.some((t) => t.includes("16 numaradan ilk 10'u gösterilmiştir")));
   assert.ok(texts.some((t) => t.includes("26 aramadan en uzun 10 görüşme")));
+  const blocks = draft.model.blocks;
+  const otherHeading = blocks.findIndex((b) => b.runs && b.runs[0].text.indexOf("Dışında Gece Yapılan Görüşmeler") >= 0);
+  assert.ok(otherHeading > 0);
+  assert.equal(blocks[otherHeading - 1].type, "pageBreak");
 });
 
 test("UDF çoklu kaynakta kaynak bazında analiz içerir", () => {
