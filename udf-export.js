@@ -71,7 +71,7 @@
 
     blocks.push(p("CDR / HTS ANALİZ RAPORU (TASLAK)", { align: "center", marks: { bold: true, fontFamily: FONT, fontSize: 15 }, spaceAfter: 6 }));
     blocks.push(p("Kaynak dosya: " + (meta.source || "yerel dosya"), { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 2 }));
-    blocks.push(p("Rapor tarihi: " + fmtDate(new Date()) + "  ·  Sürüm: v" + version + "  ·  Kayıt sayısı: " + a.stats.total, { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 6 }));
+    blocks.push(p("Rapor tarihi: " + fmtDate(new Date()) + "  ·  Kayıt sayısı: " + a.stats.total, { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 6 }));
     blocks.push(p("Bu belge bir taslaktır. Bilirkişi tarafından dosya kapsamı, görevlendirme ve kanaat bölümleri tamamlanıp imzalanmalıdır. Uygulama e-imza üretmez ve UYAP'a belge göndermez.", { align: "center", marks: { fontFamily: FONT, fontSize: 8.5, color: "#8a1f1f" }, spaceAfter: 12 }));
 
     // Künye
@@ -137,9 +137,8 @@
       const sa = root.CDRCore.analyze(recs, a.opts);
       const src = sources.find((s) => s.name === key) || {};
       sourceIndex += 1;
-      blocks.push({ type: "pageBreak" });
-      blocks.push(p("KAYNAK " + sourceIndex + " — " + key, { marks: { bold: true, fontFamily: FONT, fontSize: 11, color: "#1f4e78" }, spaceBefore: 10, spaceAfter: 2 }));
-      blocks.push(p("Telefon: " + (src.line || "—") + "  ·  Operatör: " + (src.operator || "—"), { marks: { fontFamily: FONT, fontSize: 9 }, spaceAfter: 4 }));
+      if (sourceIndex > 1) blocks.push({ type: "pageBreak" });
+      blocks.push(p("KAYNAK " + sourceIndex + " — Telefon: " + (src.line || "—") + "  ·  Operatör: " + (src.operator || "—"), { marks: { bold: true, fontFamily: FONT, fontSize: 11, color: "#1f4e78" }, spaceBefore: 10, spaceAfter: 4 }));
 
       blocks.push(table(
         ["Toplam kayıt", "Arama", "SMS", "Veri", "Gece", "Uzun (> " + o.longSeconds + " sn)"],
@@ -195,7 +194,8 @@
         blocks.push(p("Kayıt yok.", { marks: { fontFamily: FONT, fontSize: 9 } }));
       }
 
-      blocks.push(p("Ayrıntılı kişi bazında kayıt listesi Ek-1'dedir.", { marks: smallNote, spaceAfter: 6 }));
+      blocks.push(p("Ayrıntılı kişi bazında kayıt listesi Ek-1'dedir.", { marks: smallNote, spaceAfter: 2 }));
+      blocks.push(p("Dosya: " + key, { marks: smallNote, spaceAfter: 6 }));
     });
 
     blocks.push(heading(num() + "SONUÇ VE KANAAT"));

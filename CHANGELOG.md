@@ -4,6 +4,19 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.9.1] - 2026-12-09
+
+### Değişti
+- UDF kaynak başlığı: **KAYNAK N — Telefon · Operatör**; dosya adı bölümün altına alındı.
+- UDF'de sürüm bilgisi başlıktan kaldırıldı; ilk kaynak boş sayfa bırakmadan başlıyor, diğerleri yeni sayfada.
+- **Ek-1 PDF**:
+  - Her kaynakta önce **En Çok Konuşulan 5 Numara** tablosu, sonra bu 5 numaranın **gece/uzun/SMS** kriterli dökümü.
+  - Sürüm bilgisi ve "resmî/düzenlenebilir UDF" uyarısı kaldırıldı; yalnızca "Bu PDF ana raporun Ek-1 ayrıntılı dökümüdür." kaldı.
+  - İlk kaynak boş sayfa bırakmadan başlıyor; diğer kaynaklar yeni sayfada.
+  - Dosya adı kaynak bölümünün altında.
+- Operatör alanları **açılır liste** oldu (Turkcell / Vodafone / Türk Telekom / Diğer).
+- **"Son çalışma — Geri yükle"** operatör/telefon bilgilerini de geri getiriyor; tekrar yazmanız gerekmez.
+
 ## [1.9.0] - 2026-12-09
 
 ### Eklendi

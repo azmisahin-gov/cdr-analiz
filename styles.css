@@ -165,6 +165,7 @@ body.dark .settings-row textarea { background: #0f1720; color: var(--ink); }
 .source-row .source-name { font-weight: 600; font-size: .84rem; flex: 1 1 240px; }
 .source-row label { display: flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; color: var(--muted); }
 .source-row input { font: inherit; font-size: .84rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 190px; }
+.source-row select, .batch-row select { font: inherit; font-size: .82rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 170px; }
 .source-row .source-meta { font-size: .74rem; color: var(--muted); }
 .source-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 .batch-review { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 14px; }
