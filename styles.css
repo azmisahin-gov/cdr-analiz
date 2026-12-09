@@ -150,6 +150,8 @@ input[type="file"] { font-size: .8rem; }
 .msg.error { background: #fdecea; border: 1px solid #f5c2c0; color: #a12622; }
 .msg.info { background: var(--brand-soft); border: 1px solid #cfe1fb; color: #1c4e8a; }
 .hint { color: var(--muted); font-size: .78rem; }
+.export-note { margin: 8px 0 0; line-height: 1.45; }
+.export-note b { color: var(--brand); }
 
 /* ---------- parola kutusu ---------- */
 .pw-box { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }

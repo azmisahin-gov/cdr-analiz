@@ -43,6 +43,7 @@ Uzun açıklamalar ekranda değil, sağ üstteki **?** düğmesindeki yardım pe
   - `05:00'te başlayıp 08:00'de biten` → `05:00:00-08:00:00 (08:00'a kadar)`
   - Gece yarısını aşan → `23:50:00-00:05:00 (+1 gün)`
 - **Renkli, sekmeli Excel** (`.xlsx`), **PDF** ve **CSV** indirme
+- **Çıktı rolleri**: **UDF** = UYAP'ta düzenlenebilir resmî rapor taslağı; **PDF** = görsel/ek kopya; **Excel/CSV** = veri eki
 - **PDF raporu**: Türkçe karakter destekli, renkli tablolar (gece kırmızı, uzun sarı)
 - **Şifreli Excel desteği**: parolayı tarayıcıda girin; dosya cihazdan çıkmadan çözülür
 - **Dijital PDF desteği**: metin tabanlı PDF'lerde tablo çıkarımı (sütun hizalama ile)
@@ -157,10 +158,13 @@ Aynı analizi ve renkli Excel çıktısını üretir.
 - Web Worker (`cdr-worker.js`) — Excel/CSV ayrıştırmasını ana iş parçacığından ayırır; sanal tablo ile uzun listeler hızlı kaydırılır
 - Saf HTML/CSS/JS; sunucu ve veritabanı yok; service worker ile çevrimdışı
 
-## UDF editöründe düzenleme
+## UDF editöründe düzenleme (resmî rapor taslağı)
 
-Sonuç ekranındaki **Editörde düzenle** düğmesi (mor, dışa devir oku) raporu
-[UDF‑JS](https://azmisahin-gov.github.io/udf-js/editor/) editöründe açar. Rapor şu bölümlerle gelir:
+Sonuç ekranındaki **Raporu editörde aç (UDF)** düğmesi raporu
+[UDF‑JS](https://azmisahin-gov.github.io/udf-js/editor/) editöründe açar. Bu, UYAP'ta
+düzenlenebilir **resmî rapor taslağıdır**; bilirkişi kontrol edip tamamlar ve imzalar.
+PDF görsel/ek kopya, Excel/CSV ise veri ekidir; resmî taslak yerine geçmez.
+Uygulama e-imza üretmez ve UYAP'a belge göndermez. Rapor şu bölümlerle gelir:
 
 1. Özet (kayıt/arama/SMS/veri/gece/uzun) + kurallar
 2. **Gün × Saat yoğunluğu — gömülü görsel** (ısı haritası PNG)
@@ -170,6 +174,7 @@ Sonuç ekranındaki **Editörde düzenle** düğmesi (mor, dışa devir oku) rap
 6. Baz istasyonu ve IMEI (varsa)
 7. İki numara arası (seçildiyse)
 8. Yöntem ve sınırlar
+9. Sonuç ve kanaat (bilirkişi doldurur)
 
 Editörden **PDF**, **Word** veya **.udf** (UYAP) olarak kaydedilir.
 

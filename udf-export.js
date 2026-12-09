@@ -64,9 +64,10 @@
     let sectionNo = 0;
     const num = () => (++sectionNo) + ") ";
 
-    blocks.push(p("CDR / HTS ANALİZ RAPORU", { align: "center", marks: { bold: true, fontFamily: FONT, fontSize: 15 }, spaceAfter: 6 }));
+    blocks.push(p("CDR / HTS ANALİZ RAPORU (TASLAK)", { align: "center", marks: { bold: true, fontFamily: FONT, fontSize: 15 }, spaceAfter: 6 }));
     blocks.push(p("Kaynak dosya: " + (meta.source || "yerel dosya"), { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 2 }));
-    blocks.push(p("Rapor tarihi: " + fmtDate(new Date()) + "  ·  Kayıt sayısı: " + a.stats.total, { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 12 }));
+    blocks.push(p("Rapor tarihi: " + fmtDate(new Date()) + "  ·  Kayıt sayısı: " + a.stats.total, { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 6 }));
+    blocks.push(p("Bu belge bir taslaktır. Bilirkişi tarafından dosya kapsamı, görevlendirme ve kanaat bölümleri tamamlanıp imzalanmalıdır. Uygulama e-imza üretmez ve UYAP'a belge göndermez.", { align: "center", marks: { fontFamily: FONT, fontSize: 8.5, color: "#8a1f1f" }, spaceAfter: 12 }));
 
     // 1) Özet
     blocks.push(heading(num() + "ÖZET"));
@@ -74,7 +75,7 @@
       ["Toplam kayıt", "Arama", "SMS", "Veri", "Gece", "Uzun (> " + o.longSeconds + " sn)"],
       [[a.stats.total, a.stats.calls, a.stats.sms, a.stats.data, a.stats.night, a.stats.long]]
     ));
-    blocks.push(p("Gece: " + o.nightStart + "–" + o.nightEnd + " · Uzun: süre > " + o.longSeconds + " sn · Sıralama: karşı taraf aramasının adedi.", { marks: smallNote, spaceAfter: 4 }));
+    blocks.push(p("Gece: " + o.nightStart + "–" + o.nightEnd + " · Uzun: süre > " + o.longSeconds + " sn (yalnızca aramalar) · Sıralama: karşı taraf aramasının adedi · SMS satırları süreye bakılmaksızın listelenir.", { marks: smallNote, spaceAfter: 4 }));
 
     // 2) Gün × saat yoğunluğu (görsel)
     const heatUrl = heatmapDataUrl(a);
@@ -95,12 +96,12 @@
     blocks.push(heading(num() + "EN ÇOK KONUŞULAN " + a.tops.length + " NUMARA"));
     if (a.tops.length) {
       blocks.push(table(
-        ["#", "Numara (karşı taraf)", "Kayıt", "Toplam sn", "Gece", "Uzun", "İlk", "Son"],
+        ["#", "Numara (karşı taraf)", "Arama", "SMS", "Toplam sn", "Gece", "Uzun", "İlk", "Son"],
         a.tops.map((t, i) => [
-          i + 1, t.key, t.count, t.totalSec, t.night, t.long,
+          i + 1, t.key, t.calls, t.sms, t.totalSec, t.night, t.long,
           fmtDate(t.first), fmtDate(t.last)
         ]),
-        [24, 96, 44, 54, 36, 36, 62, 62]
+        [24, 88, 36, 32, 48, 32, 32, 58, 58]
       ));
     } else {
       blocks.push(p("Numara bulunamadı.", { marks: { fontFamily: FONT, fontSize: 10 } }));
@@ -108,12 +109,16 @@
 
     // 4) Gece-diğer
     const other = root.CDRCore && root.CDRCore.groupByNumber ? root.CDRCore.groupByNumber(a.other) : [];
-    blocks.push(heading(num() + "İLK " + a.tops.length + " DIŞINDAKİ GECE GÖRÜŞMELERİ"));
+    blocks.push(heading(num() + "İLK " + a.tops.length + " DIŞINDAKİ GECE ARAMA/SMS"));
     if (other.length) {
       blocks.push(table(
-        ["#", "Numara", "Gece görüşmesi", "Toplam sn"],
-        other.slice(0, 15).map((g, i) => [i + 1, g.key, g.count, g.totalSec]),
-        [24, 140, 80, 70]
+        ["#", "Numara", "Arama", "SMS", "Toplam sn"],
+        other.slice(0, 15).map((g, i) => {
+          const gc = g.records.filter((r) => r.kind === "call").length;
+          const gs = g.records.filter((r) => r.kind === "sms").length;
+          return [i + 1, g.key, gc, gs, g.totalSec];
+        }),
+        [24, 120, 50, 50, 70]
       ));
       if (other.length > 15) {
         blocks.push(p("(" + other.length + " numaradan ilk 15'i gösterilmiştir.)", { marks: smallNote }));
@@ -173,6 +178,9 @@
       blocks.push(p("• " + line, { marks: { fontFamily: FONT, fontSize: 9 }, spaceAfter: 2 }));
     });
 
+    blocks.push(heading(num() + "SONUÇ VE KANAAT"));
+    blocks.push(p("Bu bölüm bilirkişi tarafından doldurulacaktır. Uygulama hukuki değerlendirme veya bilirkişi kanaati üretmez.", { marks: { fontFamily: FONT, fontSize: 9 } }));
+
     const model = {
       formatId: "1.8",
       page: {
@@ -195,7 +203,7 @@
 
     return {
       version: 1,
-      fileName: "CDR-Analiz-Raporu.udf",
+      fileName: "CDR-Analiz-Raporu-Taslak.udf",
       savedAt: Date.now(),
       model: model
     };

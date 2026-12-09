@@ -619,6 +619,7 @@
     return [
       "Kaynak dosya: " + (meta.source || "yerel dosya"),
       "İşlem yeri: yalnızca bu cihaz/tarayıcı; dosya hiçbir sunucuya gönderilmedi.",
+      "Çıktı rolü: UDF = UYAP'ta düzenlenebilir resmî rapor taslağı; PDF = görsel/ek kopya; Excel/CSV = veri eki.",
       "Okunan kayıt: " + analysis.stats.total + " (arama " + analysis.stats.calls + ", SMS " + analysis.stats.sms + ", veri " + analysis.stats.data + ")",
       "Sütun eşlemesi: " + (map.length ? map.join(" · ") : "otomatik"),
       "Kurallar: gece " + o.nightStart + "-" + o.nightEnd + "; uzun > " + o.longSeconds + " sn (yalnızca aramalar); sıralama karşı taraf aramasının adedine göre; SMS satırları süreye bakılmaksızın listelenir.",
@@ -670,6 +671,8 @@
     ws.getRow(4).getCell(1).value = "Renk: KIRMIZI saat = gece (" + opts.nightStart + "-" + opts.nightEnd + ") | SARI satır = süre > " + opts.longSeconds + " sn (aramalar)";
     ws.getRow(5).getCell(1).value = opts.onlyHighlighted ? "Liste: gece (kırmızı) veya uzun (sarı) aramalar + tüm SMS satırları gösterilir." : "Liste: tüm satırlar gösterilir.";
     ws.getRow(6).getCell(1).value = "Filtre: " + (opts.dateFrom || "-") + " → " + (opts.dateTo || "-") + (opts.filterNumber ? " · Numara: " + opts.filterNumber : "");
+    ws.getRow(7).getCell(1).value = "Bu Excel veri ekidir; resmî rapor taslağı UDF'dir (UYAP'ta düzenlenir).";
+    ws.getRow(7).getCell(1).font = { italic: true, color: { argb: "FF7A1F1F" } };
     styleHeader(ws.addRow(["#", "Numara (karşı taraf)", opts.includeSms ? "Arama+SMS" : "Arama", "Toplam Sn", "Gece", "Uzun(>" + opts.longSeconds + "s)", "İlk", "Son"]));
     tops.forEach((t, i) => {
       const row = ws.addRow([i + 1, t.key, t.count, t.totalSec, t.night, t.long, fmtDate(t.first) + " " + fmtTime(t.first).slice(0, 5), fmtDate(t.last) + " " + fmtTime(t.last).slice(0, 5)]);
