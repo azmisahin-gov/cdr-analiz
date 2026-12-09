@@ -102,7 +102,7 @@
     const m = new Map();
     recs.forEach((r) => {
       const key = r.source || "—";
-      if (!m.has(key)) m.set(key, { name: key, count: 0, first: r.dt, last: r.dt, operator: "" });
+      if (!m.has(key)) m.set(key, { name: key, count: 0, first: r.dt, last: r.dt, operator: "", line: "" });
       const s = m.get(key);
       s.count += 1;
       if (r.dt < s.first) s.first = r.dt;
@@ -129,6 +129,7 @@
     $("sourceRows").innerHTML = sources.map((s, i) =>
       '<div class="source-row"><span class="source-name">' + esc(s.name) + '</span>' +
       '<label>Operatör <input type="text" data-src-op="' + i + '" value="' + esc(s.operator || "") + '" placeholder="Turkcell / Vodafone / Türk Telekom"></label>' +
+      '<label>Telefon <input type="text" data-src-line="' + i + '" value="' + esc(s.line || "") + '" placeholder="Örn. 5321112233"></label>' +
       '<span class="source-meta">' + (s.kind === "info" ? "Bilgi dosyası (analiz edilmedi)" : (s.count || 0) + ' kayıt') + '</span></div>'
     ).join("");
     $("sourceRows").querySelectorAll("[data-src-op]").forEach((el) => {
@@ -138,6 +139,12 @@
           current.sources[i].operator = el.value.trim();
           syncSourceOperators();
         }
+      });
+    });
+    $("sourceRows").querySelectorAll("[data-src-line]").forEach((el) => {
+      el.addEventListener("input", () => {
+        const i = parseInt(el.dataset.srcLine, 10);
+        if (current && current.sources[i]) current.sources[i].line = el.value.trim();
       });
     });
   }
@@ -509,8 +516,8 @@
     let recs = [], own = null;
     data.forEach((r) => { if (!own && r.own) own = r.own; recs = recs.concat(r.records); });
     const sources = [];
-    data.forEach((r) => sources.push({ name: r.sourceName || r.name, operator: "", count: r.records.length, first: r.records[0].dt, last: r.records[r.records.length - 1].dt, kind: "data" }));
-    info.forEach((r) => sources.push({ name: r.name, operator: "", count: 0, first: null, last: null, kind: "info", note: r.reason || "" }));
+    data.forEach((r) => sources.push({ name: r.sourceName || r.name, operator: "", line: "", count: r.records.length, first: r.records[0].dt, last: r.records[r.records.length - 1].dt, kind: "data" }));
+    info.forEach((r) => sources.push({ name: r.name, operator: "", line: "", count: 0, first: null, last: null, kind: "info", note: r.reason || "" }));
     finishCombined(recs, opts, own, data.length, results, sources);
   }
 
@@ -521,6 +528,7 @@
     const a = CDRCore.analyze(filtered, opts);
     current = { analysis: a, source: sourceCount + " veri dosyası", own: own, sources: sourceList || sourceSummary(recs), debug: { headers: [], rows: recs.length, builtCount: recs.length, skipped: 0, mapping: {}, filtered: filtered.length, profile: "" }, fullRange: rangeOf(recs) };
     if (current.sources.length === 1 && opts.subjectOperator && !current.sources[0].operator) current.sources[0].operator = opts.subjectOperator;
+    if (current.sources.length === 1 && own && !current.sources[0].line) current.sources[0].line = own;
     syncSourceOperators();
     lastProfile = "";
     render(a);
@@ -636,6 +644,7 @@
       fullRange: rangeOf(built.records),
     };
     if (current.sources.length === 1 && opts.subjectOperator && !current.sources[0].operator) current.sources[0].operator = opts.subjectOperator;
+    if (current.sources.length === 1 && built.own && !current.sources[0].line) current.sources[0].line = built.own;
     syncSourceOperators();
     render(a);
     $("btnRemap").classList.remove("hidden");
@@ -1141,77 +1150,84 @@
         y = 64;
       } catch (e) {}
     }
+    const info = a.opts || {};
     doc.setFont("DejaVu", "bold"); doc.setFontSize(16); doc.setTextColor(31, 78, 120);
-    doc.text("CDR / HTS ANALİZ RAPORU — EK-1 AYRINTILI DÖKÜM", margin, y); y += 18;
-    const pdfLine = a.opts.subjectLine || (current && current.own) || "";
-    const pdfOp = a.opts.subjectOperator || ((current && current.sources) || []).map((s) => s.operator).find(Boolean) || "";
+    doc.text("EK-1: KAYNAK BAZINDA AYRINTILI DÖKÜM", margin, y); y += 18;
     doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
-    doc.text("İncelenen hat: " + (pdfLine || "—") + " · Operatör: " + (pdfOp || "—") + " · Sürüm: " + VERSION, margin, y); y += 12;
+    doc.text("Mahkeme: " + (info.courtName || "—") + " · Dosya No: " + (info.caseNo || "—") + " · Sürüm: " + VERSION, margin, y); y += 12;
     doc.setFontSize(8.5); doc.setTextColor(150, 20, 20);
-    doc.text("Bu PDF, ana raporun Ek-1 ayrıntılı dökümüdür. Resmî ve düzenlenebilir taslak UDF'dir; bilirkişi kontrolü ve imzası gerekir.", margin, y); y += 12;
-    const pdfSrcs = (current && current.sources) || [];
-    if (pdfSrcs.length) {
-      doc.setFontSize(8.5); doc.setTextColor(90);
-      const srcLines = doc.splitTextToSize("Kaynaklar: " + pdfSrcs.map((s) => s.name).join(" · "), pageW - margin * 2);
-      doc.text(srcLines, margin, y); y += srcLines.length * 10 + 2;
-    }
-    doc.setFontSize(9); doc.setTextColor(90);
-    doc.text("Toplam kayıt: " + a.stats.total + " | Arama: " + a.stats.calls + " | SMS: " + a.stats.sms + " | Veri: " + a.stats.data +
-      " | Gece: " + a.stats.night + " | Uzun (>" + a.opts.longSeconds + " sn): " + a.stats.long, margin, y); y += 12;
-    doc.setTextColor(120);
-    doc.text("Kural: Gece = " + a.opts.nightStart + "-" + a.opts.nightEnd + " (saat kırmızı) | Uzun = süre > " + a.opts.longSeconds + " sn (aramalar, sarı)", margin, y); y += 12;
-    if (a.opts.onlyHighlighted) { doc.text("Liste: gece (kırmızı) veya uzun (sarı) aramalar + tüm SMS satırları gösterilir.", margin, y); y += 12; }
-    y += 4;
+    doc.text("Bu PDF ana raporun Ek-1 ayrıntılı dökümüdür. Resmî ve düzenlenebilir taslak UDF'dir; bilirkişi kontrolü ve imzası gerekir.", margin, y); y += 12;
 
+    const sources = (current && current.sources) || [];
+    const records = a.records || [];
+    const groups = new Map();
+    records.forEach((r) => {
+      const key = r.source || "—";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(r);
+    });
     const tableStyle = { font: "DejaVu", fontSize: 8, cellPadding: 3, overflow: "linebreak" };
     const headStyle = { font: "DejaVu", fontStyle: "bold", fillColor: [31, 78, 120], textColor: 255 };
     const recStyle = { font: "DejaVu", fontSize: 7.5, cellPadding: 2.5, overflow: "linebreak" };
     const recHead = { font: "DejaVu", fontStyle: "bold", fillColor: [31, 78, 120], textColor: 255, fontSize: 7.5 };
 
-    doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-    doc.text("1) EN ÇOK KONUŞULAN " + a.tops.length + " NUMARA (karşı taraf)", margin, y); y += 8;
-    const sumBody = a.tops.map((t, i) => [String(i + 1), t.key, String(t.count), String(t.totalSec), String(t.night), String(t.long),
-      CDRCore.fmtDate(t.first) + " " + CDRCore.fmtTime(t.first).slice(0, 5), CDRCore.fmtDate(t.last) + " " + CDRCore.fmtTime(t.last).slice(0, 5)]);
-    doc.autoTable({ startY: y, head: [["#", "Numara", a.opts.includeSms ? "Arama+SMS" : "Arama", "Toplam Sn", "Gece", "Uzun", "İlk", "Son"]], body: sumBody, theme: "grid", styles: tableStyle, headStyles: headStyle, alternateRowStyles: { fillColor: [245, 248, 252] }, margin: { left: margin, right: margin } });
-    y = doc.lastAutoTable.finalY + 18;
+    if (!groups.size) {
+      doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
+      doc.text("Veri kaynağı bulunamadı.", margin, y); y += 12;
+    }
+    let si = 0;
+    groups.forEach((recs, key) => {
+      const src = sources.find((s) => s.name === key) || {};
+      const sa = CDRCore.analyze(recs, a.opts);
+      si += 1;
+      if (y > pageH - 120) { doc.addPage(); y = 46; }
+      doc.setFont("DejaVu", "bold"); doc.setFontSize(12); doc.setTextColor(31, 78, 120);
+      doc.text("KAYNAK " + si + " — " + (src.operator || "Operatör belirtilmedi"), margin, y); y += 16;
+      doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(70);
+      doc.text("Telefon: " + (src.line || "—") + " · Dosya: " + key, margin, y); y += 10;
+      doc.text("Toplam kayıt: " + sa.stats.total + " · Arama: " + sa.stats.calls + " · SMS: " + sa.stats.sms + " · Gece: " + sa.stats.night + " · Uzun: " + sa.stats.long, margin, y); y += 12;
 
-    doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-    doc.text("2) NUMARA BAZINDA GÖRÜŞME DÖKÜMÜ" + (a.opts.onlyHighlighted ? " (gece/uzun aramalar + tüm SMS)" : ""), margin, y); y += 8;
-    a.tops.forEach((t, i) => {
-      const sub = a.records.filter((r) => r.numKey === t.key);
-      const shown = CDRCore.visibleRecords(sub, a.opts.onlyHighlighted);
-      if (y > pageH - 130) { doc.addPage(); y = 46; }
-      doc.setFont("DejaVu", "bold"); doc.setFontSize(9.5); doc.setTextColor(40);
-      const extra = (a.opts.onlyHighlighted && shown.length !== sub.length) ? " (toplam " + sub.length + ")" : "";
-      const breakdown = "  ·  " + t.calls + " arama" + (t.sms ? ", " + t.sms + " SMS" : "");
-      doc.text((i + 1) + ") Numara: " + t.key + "  —  " + shown.length + " kayıt" + extra + breakdown, margin, y); y += 4;
-      if (!shown.length) { doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120); doc.text("Kayıt yok.", margin, y + 8); y += 20; }
-      else {
-        doc.autoTable({
-          startY: y, head: [PDF_COLS], body: shown.map(pdfRow), theme: "grid", styles: recStyle, headStyles: recHead,
-          margin: { left: margin, right: margin },
-          didParseCell: function (data) {
-            if (data.section !== "body") return;
-            const rec = shown[data.row.index]; if (!rec) return;
-            if (rec.long) data.cell.styles.fillColor = [255, 245, 157];
-            if (data.column.index === PDF_NIGHT_COL && rec.night) { data.cell.styles.textColor = [213, 0, 0]; data.cell.styles.fontStyle = "bold"; }
-          },
+      doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
+      doc.text("En Çok Konuşulan " + sa.tops.length + " Numara", margin, y); y += 6;
+      const topBody = sa.tops.map((t, i) => [String(i + 1), t.key, String(t.calls), String(t.sms), String(t.totalSec), String(t.night), String(t.long)]);
+      doc.autoTable({ startY: y, head: [["#", "Numara", "Arama", "SMS", "Toplam sn", "Gece", "Uzun"]], body: topBody, theme: "grid", styles: tableStyle, headStyles: headStyle, margin: { left: margin, right: margin } });
+      y = doc.lastAutoTable.finalY + 12;
+
+      const other = CDRCore.groupByNumber(sa.other);
+      if (y > pageH - 100) { doc.addPage(); y = 46; }
+      doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
+      doc.text("İlk " + sa.tops.length + " Dışındaki Gece Aramaları", margin, y); y += 6;
+      if (other.length) {
+        const otherBody = other.slice(0, 15).map((g, i) => {
+          const gc = g.records.filter((r) => r.kind === "call").length;
+          const gs = g.records.filter((r) => r.kind === "sms").length;
+          return [String(i + 1), g.key, String(gc), String(gs), String(g.totalSec)];
         });
-        y = doc.lastAutoTable.finalY + 16;
+        doc.autoTable({ startY: y, head: [["#", "Numara", "Arama", "SMS", "Toplam sn"]], body: otherBody, theme: "grid", styles: tableStyle, headStyles: headStyle, margin: { left: margin, right: margin } });
+        y = doc.lastAutoTable.finalY + 12;
+      } else {
+        doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90); doc.text("Kayıt yok.", margin, y + 6); y += 18;
       }
-    });
 
-    if (y > pageH - 120) { doc.addPage(); y = 46; }
-    doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-    doc.text("3) İLK " + a.tops.length + " DIŞINDAKİ NUMARALARLA GECE ARAMA/SMS (numaraya göre)", margin, y); y += 8;
-    const groups = CDRCore.groupByNumber(a.other);
-    if (groups.length) {
-      groups.forEach((g, gi) => {
-        if (y > pageH - 130) { doc.addPage(); y = 46; }
-        doc.setFont("DejaVu", "bold"); doc.setFontSize(9.5); doc.setTextColor(40);
-        const gc = g.records.filter((r) => r.kind === "call").length;
-        const gs = g.records.filter((r) => r.kind === "sms").length;
-        doc.text((gi + 1) + ") Numara: " + g.key + "  —  " + g.count + " gece kaydı (" + gc + " arama" + (gs ? ", " + gs + " SMS" : "") + "), toplam " + g.totalSec + " sn", margin, y); y += 4;
+      if (y > pageH - 100) { doc.addPage(); y = 46; }
+      doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
+      doc.text("En Uzun 10 Görüşme", margin, y); y += 6;
+      if (sa.longest && sa.longest.length) {
+        const longBody = sa.longest.map((r, i) => [String(i + 1), r.contact || r.numKey || "-", CDRCore.fmtDate(r.dt) + " " + CDRCore.fmtTime(r.dt).slice(0, 5), String(r.sure)]);
+        doc.autoTable({ startY: y, head: [["#", "Karşı", "Başlangıç", "Süre (sn)"]], body: longBody, theme: "grid", styles: tableStyle, headStyles: headStyle, margin: { left: margin, right: margin } });
+        y = doc.lastAutoTable.finalY + 12;
+      } else {
+        doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90); doc.text("Kayıt yok.", margin, y + 6); y += 18;
+      }
+
+      if (y > pageH - 120) { doc.addPage(); y = 46; }
+      doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
+      doc.text("Kişi Bazında Ayrıntılı Döküm", margin, y); y += 8;
+      const byNum = CDRCore.groupByNumber(recs);
+      byNum.forEach((g) => {
+        if (y > pageH - 110) { doc.addPage(); y = 46; }
+        doc.setFont("DejaVu", "bold"); doc.setFontSize(9); doc.setTextColor(40);
+        doc.text("Numara: " + g.key + " — " + g.count + " kayıt, " + g.totalSec + " sn", margin, y); y += 4;
         doc.autoTable({
           startY: y, head: [PDF_COLS], body: g.records.map(pdfRow), theme: "grid", styles: recStyle, headStyles: recHead,
           margin: { left: margin, right: margin },
@@ -1219,118 +1235,28 @@
             if (data.section !== "body") return;
             const rec = g.records[data.row.index]; if (!rec) return;
             if (rec.long) data.cell.styles.fillColor = [255, 245, 157];
-            if (data.column.index === PDF_NIGHT_COL) { data.cell.styles.textColor = [213, 0, 0]; data.cell.styles.fontStyle = "bold"; }
-          },
-        });
-        y = doc.lastAutoTable.finalY + 16;
-      });
-    } else {
-      doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
-      doc.text("Kayıt yok.", margin, y + 6); y += 20;
-    }
-
-    // 4) Baz istasyonları
-    if (a.baseSummary && a.baseSummary.length) {
-      if (y > pageH - 140) { doc.addPage(); y = 46; }
-      doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-      doc.text("4) BAZ İSTASYONU / HÜCRE (en sık 20)", margin, y); y += 8;
-      const bb = a.baseSummary.slice(0, 20).map((g, i) => [String(i + 1), g.key, String(g.count), String(g.night), CDRCore.fmtDate(g.first) + " " + CDRCore.fmtTime(g.first).slice(0, 5), CDRCore.fmtDate(g.last) + " " + CDRCore.fmtTime(g.last).slice(0, 5)]);
-      doc.autoTable({ startY: y, head: [["#", "Baz / Hücre", "Kayıt", "Gece", "İlk", "Son"]], body: bb, theme: "grid", styles: tableStyle, headStyles: headStyle, margin: { left: margin, right: margin } });
-      y = doc.lastAutoTable.finalY + 16;
-    }
-    // 5) IMEI
-    if (a.imeiSummary && a.imeiSummary.length) {
-      if (y > pageH - 120) { doc.addPage(); y = 46; }
-      doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-      doc.text("5) IMEI / CİHAZ (en sık 20)", margin, y); y += 8;
-      const ib = a.imeiSummary.slice(0, 20).map((g, i) => [String(i + 1), g.key, String(g.count), CDRCore.fmtDate(g.first) + " " + CDRCore.fmtTime(g.first).slice(0, 5), CDRCore.fmtDate(g.last) + " " + CDRCore.fmtTime(g.last).slice(0, 5)]);
-      doc.autoTable({ startY: y, head: [["#", "IMEI", "Kayıt", "İlk", "Son"]], body: ib, theme: "grid", styles: tableStyle, headStyles: headStyle, margin: { left: margin, right: margin } });
-      y = doc.lastAutoTable.finalY + 16;
-    }
-    // 6) Yoğunluk
-    if (a.density) {
-      if (y > pageH - 140) { doc.addPage(); y = 46; }
-      doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-      doc.text("6) GÜN × SAAT YOĞUNLUĞU", margin, y); y += 8;
-      const heatUrl = window.CDRUdf && window.CDRUdf.heatmapDataUrl ? window.CDRUdf.heatmapDataUrl(a) : null;
-      if (heatUrl) {
-        const imgW = pageW - margin * 2;
-        const imgH = Math.round((imgW * 160) / 500);
-        if (y + imgH > pageH - 40) { doc.addPage(); y = 46; }
-        doc.addImage(heatUrl, "PNG", margin, y, imgW, imgH);
-        y += imgH + 10;
-      }
-      const hb = [];
-      for (let h = 0; h < 24; h += 2) hb.push([String(h).padStart(2, "0") + ":00-" + String(h + 1).padStart(2, "0") + ":00", String((a.density.hours[h] || 0) + (a.density.hours[h + 1] || 0))]);
-      doc.autoTable({ startY: y, head: [["Saat", "Kayıt"]], body: hb, theme: "grid", styles: tableStyle, headStyles: headStyle, margin: { left: margin, right: margin } });
-      y = doc.lastAutoTable.finalY + 16;
-    }
-    // 7) İki numara
-    if (a.pair) {
-      if (y > pageH - 120) { doc.addPage(); y = 46; }
-      doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-      doc.text("7) İKİ NUMARA ARASI: " + a.pair.a + " ↔ " + a.pair.b, margin, y); y += 8;
-      doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(40);
-      doc.text(a.pair.count + " kayıt, toplam " + a.pair.totalSec + " sn, gece " + a.pair.night, margin, y); y += 6;
-      if (a.pair.count) {
-        doc.autoTable({
-          startY: y, head: [PDF_COLS], body: a.pair.records.map(pdfRow), theme: "grid", styles: recStyle, headStyles: recHead,
-          margin: { left: margin, right: margin },
-          didParseCell: function (data) {
-            if (data.section !== "body") return;
-            const rec = a.pair.records[data.row.index]; if (!rec) return;
-            if (rec.long) data.cell.styles.fillColor = [255, 245, 157];
             if (data.column.index === PDF_NIGHT_COL && rec.night) { data.cell.styles.textColor = [213, 0, 0]; data.cell.styles.fontStyle = "bold"; }
           },
         });
-        y = doc.lastAutoTable.finalY + 16;
-      } else {
-        doc.setFontSize(8); doc.setTextColor(120); doc.text("Kayıt yok.", margin, y + 8); y += 20;
-      }
-    }
-
-    // 8) Yöntem ve sınırlar
-    if (y > pageH - 110) { doc.addPage(); y = 46; }
-    doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-    doc.text("8) YÖNTEM VE SINIRLAR", margin, y); y += 10;
-    doc.setFont("DejaVu", "normal"); doc.setFontSize(8.5); doc.setTextColor(70);
-    const dbg = current && current.debug;
-    let mappingText = "otomatik";
-    if (dbg && dbg.mapping && Object.keys(dbg.mapping).length) {
-      const parts = [];
-      ["datetime", "date", "time", "duration", "contact", "caller", "called", "type"].forEach((f) => {
-        if (dbg.mapping[f] == null) return;
-        parts.push(CDRCore.FIELD_LABELS[f].split(" ")[0] + " = " + (dbg.headers[dbg.mapping[f]] || "-"));
-      });
-      if (parts.length) mappingText = parts.join(" · ");
-    }
-    const methodLines = [
-      "Kaynak: " + (current && current.source ? current.source : "yerel dosya") + " · İşlem tamamen bu cihazda yapıldı; dosya hiçbir sunucuya gönderilmedi.",
-      "Sütun eşlemesi: " + mappingText,
-      "Kurallar: gece " + a.opts.nightStart + "-" + a.opts.nightEnd + " · uzun > " + a.opts.longSeconds + " sn (yalnızca aramalar) · sıralama " + (a.opts.includeSms ? "arama + SMS adedine" : "arama adedine") + " göre · SMS satırları süreye bakılmaksızın listelenir.",
-      "Çıktı rolü: UDF = UYAP'ta düzenlenebilir resmî rapor taslağı; PDF = Ek-1 ayrıntılı döküm; Excel/CSV = veri eki.",
-      "Kapsam: Bu rapor bir ön çalışmadır; tek başına hukuki veya mali karar dayanağı değildir. Uygulama e-imza üretmez ve UYAP'a belge göndermez.",
-      "Baz istasyonu / hücre kimliği konum vermez; bölge hakkında fikir verir.",
-      "Doğrulama: Ham satır, okunan/atlanan kayıt ve örnek satırlar için uygulamadaki 'Doğrulama' sekmesine bakın."
-    ];
-    methodLines.forEach((line) => {
-      doc.splitTextToSize(line, pageW - margin * 2).forEach((ln) => {
-        if (y > pageH - 34) { doc.addPage(); y = 46; }
-        doc.text(ln, margin, y); y += 10;
+        y = doc.lastAutoTable.finalY + 12;
       });
     });
-    y += 4;
 
-    if (y > pageH - 40) { doc.addPage(); y = 46; }
-    doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120);
-    doc.text("Not: Gece başlayıp " + a.opts.nightEnd + "'yi veya gece yarısını aşan aramalarda Aralık sütununda bitiş saati", margin, y); y += 11;
-    doc.text("ve '+1 gün' / \"...'a kadar\" notu yazılmıştır.", margin, y);
+    const infoSources = sources.filter((s) => s.kind === "info");
+    if (infoSources.length) {
+      if (y > pageH - 100) { doc.addPage(); y = 46; }
+      doc.setFont("DejaVu", "bold"); doc.setFontSize(10); doc.setTextColor(31, 78, 120);
+      doc.text("Bilgi / Üst Yazı Dosyaları (analiz edilmedi)", margin, y); y += 8;
+      doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(70);
+      infoSources.forEach((s, i) => { doc.text((i + 1) + ") " + s.name + " · Operatör: " + (s.operator || "—"), margin, y); y += 11; });
+    }
 
     const pages = doc.getNumberOfPages();
     for (let p = 1; p <= pages; p++) {
       doc.setPage(p);
-      doc.setFont("DejaVu", "normal"); doc.setFontSize(7.5); doc.setTextColor(150);
-      doc.text("CDR Analiz · " + new Date().toLocaleDateString("tr-TR") + " · Sayfa " + p + "/" + pages, margin, pageH - 18);
+      doc.setFont("DejaVu", "normal"); doc.setFontSize(8); doc.setTextColor(120);
+      doc.text("Sayfa " + p + " / " + pages, pageW - margin, pageH - 20, { align: "right" });
+      doc.text("CDR Analiz · Ek-1", margin, pageH - 20);
     }
     return doc;
   }

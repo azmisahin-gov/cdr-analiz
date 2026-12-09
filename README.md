@@ -12,7 +12,7 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 **https://azmisahin-gov.github.io/cdr-analiz/**
 
-Güncel sürüm: **v1.7.2**
+Güncel sürüm: **v1.8.0**
 
 > **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
 
@@ -50,6 +50,7 @@ Uzun açıklamalar ekranda değil, sağ üstteki **?** düğmesindeki yardım pe
 - **Ek-1 ayrıntılı döküm**: kişi bazında tarih-saat-süre listesi (PDF, ayrı sekmede)
 - **Operatör kolonu**: her kaynak dosya için manuel girilir; raporda aynen kullanılır, tahmin edilmez
 - **Kaynaklar ve operatörler paneli**: her dosya için manuel operatör; tek raporda kaynak bazında ayrı analiz
+- **Kaynak bazında analiz**: her operatör/telefon için ayrı gün×saat yoğunluğu, en çok 5 numara, gece-diğer ve en uzun 10 görüşme
 - **Çoklu dosya kaynak özeti**: dosya, operatör, kayıt sayısı ve tarih aralığı
 - **Çıktı rolleri**: **UDF** = UYAP'ta düzenlenebilir resmî rapor taslağı; **Ek-1 PDF** = ayrıntılı döküm; **Excel/CSV** = veri eki
 - **Ek-1 PDF dökümü**: Türkçe karakter destekli, renkli tablolar (gece kırmızı, uzun sarı)
@@ -182,18 +183,17 @@ Rapor şu bölümlerle gelir:
 
 1. Künye (mahkeme, dosya no, bilirkişi, incelenen hat/operatör)
 2. Görevlendirme ve mahkemenin soruları
-3. İnceleme materyali (dosya/operatör/kayıt/tarih aralığı)
-4. Özet (kayıt/arama/SMS/veri/gece/uzun) + kurallar
-5. **Gün × Saat yoğunluğu — gömülü görsel** (ısı haritası PNG)
-6. En çok konuşulan N numara (arama/SMS kırılımı ile)
-7. İlk N dışındaki gece görüşmeleri
-8. En uzun 10 görüşme
-9. Baz istasyonu ve IMEI (varsa)
-10. İki numara arası (seçildiyse)
-11. Kaynak bazında analiz (her operatör/dosya için ayrı özet ve en çok konuşulanlar)
-12. Yöntem ve sınırlar
-13. Sonuç ve kanaat (bilirkişi doldurur)
-14. Ekler (Ek-1 ayrıntılı döküm, Ek-2 orijinal operatör dosyaları)
+3. İnceleme materyali (dosya/operatör/telefon/kayıt/tarih aralığı)
+4. **Kaynak bazında analiz** — her operatör/telefon için ayrı ayrı:
+   - Kaynak özeti (kayıt/arama/SMS/gece/uzun)
+   - **Gün × Saat yoğunluğu** (o kaynağa özel ısı haritası)
+   - En çok konuşulan 5 numara
+   - İlk 5 dışındaki gece aramaları
+   - En uzun 10 görüşme
+5. Sonuç ve kanaat (bilirkişi doldurur)
+6. Ekler (Ek-1 kaynak bazında ayrıntılı döküm, Ek-2 orijinal operatör dosyaları)
+
+> Toplu/aggregate analiz yoktur; her operatör ve telefon numarası kendi bölümünde analiz edilir.
 
 Editörden **PDF**, **Word** veya **.udf** (UYAP) olarak kaydedilir.
 

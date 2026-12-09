@@ -1,12 +1,19 @@
 # Yol Haritası
 
 Sürüm numarası tek kaynaktan gelir: `version.js` → `VERSION`. Arayüz etiketi, `version.json`,
-`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.7.2.**
+`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.8.0.**
 
 ## Sürüm kuralı
 - Her değişiklikte `npm run version:set -- x.y.z` çalıştırılır.
 - `CHANGELOG.md` içine `## [x.y.z]` girdisi ve bu dosyadaki ilgili başlık eklenir.
 - `npm run version:check` ve `npm test` yeşil olmadan yayına alınmaz.
+
+## v1.8.0 — 2026-12-09
+- UDF ana gövdesi kaynak bazında; toplu analiz kaldırıldı.
+- Her kaynak için yoğunluk, en çok 5, gece-diğer ve en uzun 10.
+- Kaynak panelinde telefon numarası; materyal ve kaynak başlığında gösterim.
+- Ek-1 PDF kaynak/telefon bazında ayrıldı.
+- "Yöntem ve Sınırlar" kaldırıldı.
 
 ## v1.7.2 — 2026-12-09
 - Karışık PDF/Excel/CSV çoklu yükleme düzeltildi.
