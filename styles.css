@@ -159,6 +159,7 @@ input[type="file"] { font-size: .8rem; }
 .settings-row textarea { font: inherit; font-size: .87rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; resize: vertical; }
 body.dark .settings-row textarea { background: #0f1720; color: var(--ink); }
 .source-panel { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.source-panel[open] { max-height: 230px; overflow-y: auto; }
 .source-panel > summary { cursor: pointer; font-weight: 700; color: var(--brand); margin-bottom: 8px; }
 .source-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px dashed var(--line); }
 .source-row .source-name { font-weight: 600; font-size: .84rem; flex: 1 1 240px; }
