@@ -4,6 +4,17 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.11.3] - 2026-12-09
+
+### Değişti
+- **UDF sayfa düzeni**: Gece-diğer ve en uzun 10 görüşme tabloları yeni sayfada başlar; 10 satırlık tabloların sayfa sınırında bölünmesi azaltıldı.
+- **UDF arayüz metinleri**: "taslak" ifadeleri kaldırıldı; UDF'nin sayfa numarası/alt bilgi eklemediği ve kesin sayfa düzeni için Ek-1 PDF kullanılması gerektiği not edildi.
+- **README/yardım**: UDF-JS ile UYAP Editörü arasındaki sayfalama farkı açıklandı.
+
+### Not
+- UDF modeli `header: []`, `footer: []`, `footerAttributes: {}` olarak üretilir; "Sayfa …" yazısı UYAP Editörü'nün kendi göstergesidir.
+- Uygulama e-imza üretmez ve UYAP'a belge göndermez.
+
 ## [1.11.2] - 2026-12-09
 
 ### Değişti

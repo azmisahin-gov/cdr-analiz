@@ -33,6 +33,18 @@ v1.11.1, bağımsız denetim raporundaki (`AUDIT_REPORT.md`) düzeltmeleri de i�
 | UDF gece-diğer başlığı | "Görüşmeler" olarak düzeltildi |
 | Boş numaralı gece kaydı | Gece-diğer listesine girmez |
 
+## Sayfa düzeni ve sayfa numarası
+
+- UDF bir **akış belgesidir**; sayfa sonları UDF-JS ile UYAP Editörü'nde farklı hesaplanabilir.
+  Bu bir veri hatası değil, iki editörün sayfalama motorunun farkıdır.
+- Uygulama UDF'ye **üst bilgi/alt bilgi ve sayfa numarası eklemez**:
+  `header: []`, `footer: []`, `footerAttributes: {}`. UYAP Editörü'nde görülen "Sayfa …"
+  yazısı editörün kendi sayfa göstergesidir; belge içeriğine yazılmaz.
+- Tablo satırının sayfa sınırında bölünmesi UDF formatında engellenemez (satır için
+  `cantSplit` benzeri bir alan yok). Bu nedenle **gece-diğer** ve **en uzun 10** tabloları
+  yeni sayfada başlayacak şekilde açık `pageBreak` eklendi; 10 satırlık tablolar aynı sayfada kalır.
+- Kesin ve her yerde aynı sayfa düzeni için **Ek-1 PDF** kullanılmalıdır.
+
 ## Denetim bulguları
 
 | Alan | Bulgu | Durum |

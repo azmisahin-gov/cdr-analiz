@@ -1634,10 +1634,10 @@
         const draft = window.CDRUdf.buildDraft(a, meta);
         const win = window.CDRUdf.openInEditor(draft);
         if (!win) alert("Açılır pencere engellendi. Bu site için açılır pencerelere izin verip tekrar deneyin.");
-        else setStatus("UDF taslağı editörde açılıyor…");
+        else setStatus("UDF raporu editörde açılıyor…");
       } catch (e) {
         console.error(e);
-        alert("UDF taslağı editöre aktarılamadı: " + (e && e.message ? e.message : e));
+        alert("UDF raporu editöre aktarılamadı: " + (e && e.message ? e.message : e));
       }
     });
     if ($("step1")) $("step1").addEventListener("click", () => {

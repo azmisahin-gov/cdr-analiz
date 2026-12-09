@@ -12,7 +12,7 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 **https://azmisahin-gov.github.io/cdr-analiz/**
 
-Güncel sürüm: **v1.11.2**
+Güncel sürüm: **v1.11.3**
 
 > **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
 
@@ -185,6 +185,9 @@ düzenlenebilir **resmî rapordur**; bilirkişi kontrol eder ve imzalar.
 PDF ayrıntılı döküm eki (Ek-1), Excel/CSV ise veri ekidir; resmî rapor yerine geçmez.
 Her dosya için operatör bilgisini sonuç ekranındaki **Kaynaklar ve operatörler** panelinden girin;
 rapor bu bilgiyi aynen kullanır, tahmin etmez. Uygulama e-imza üretmez ve UYAP'a belge göndermez.
+UDF bir akış belgesidir; sayfa sonları UDF-JS ve UYAP Editörü'nde farklı hesaplanabilir. Uygulama
+UDF'ye sayfa numarası/alt bilgi eklemez; UYAP Editörü kendi sayfa göstergesini gösterebilir.
+Gece-diğer ve en uzun görüşme tabloları yeni sayfada başlar. Kesin sayfa düzeni için Ek-1 PDF kullanın.
 Rapor şu bölümlerle gelir:
 
 1. Künye (mahkeme, dosya no, bilirkişi, incelenen hat/operatör)

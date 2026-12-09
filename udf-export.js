@@ -181,6 +181,9 @@
       }
 
       const other = root.CDRCore.groupByNumber(sa.other);
+      // 10 satırlık gece-diğer ve en uzun görüşme tabloları aynı sayfada kalsın;
+      // böylece editörler arası satır bölünmesi azalır.
+      if (other.length) blocks.push({ type: "pageBreak" });
       blocks.push(p("İlk " + sa.tops.length + " Dışında Gece Yapılan Görüşmeler", { marks: { bold: true, fontFamily: FONT, fontSize: 9.5 }, spaceBefore: 6, spaceAfter: 2 }));
       if (other.length) {
         blocks.push(table(

@@ -1,6 +1,6 @@
 # CDR / HTS Analiz Aracı — Devir‑Teslim ve Bakım Talimatnamesi
 
-> **Sürüm:** 1.11.2 · **Tarih:** 2026‑12‑09 · **Durum:** Çoklu dava + kaynak bazında rapor + gece-diğer/saatlik yoğunluk PDF
+> **Sürüm:** 1.11.3 · **Tarih:** 2026‑12‑09 · **Durum:** Çoklu dava + kaynak bazında rapor + gece-diğer/saatlik yoğunluk PDF
 > **Kapsam:** Bu belge, projeyi devralacak kişiye/ekibe **her şeyi kontrol etme, yeniden düzenleme,
 > sadeleştirme, silme ve ekleme** yetkisi ve yol haritası vermek için yazılmıştır.
 > Kod bilmeyen bir yönetici de, geliştirici de bu belgeden yararlanabilir.
