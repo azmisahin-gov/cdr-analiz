@@ -167,6 +167,22 @@ body.dark .settings-row textarea { background: #0f1720; color: var(--ink); }
 .source-row input { font: inherit; font-size: .84rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 190px; }
 .source-row .source-meta { font-size: .74rem; color: var(--muted); }
 .source-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.batch-review { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 14px; }
+.batch-review-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.batch-review-head h2 { margin: 0; font-size: 1rem; color: var(--ink); }
+.batch-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.batch-row .batch-check { display: flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 700; color: var(--brand); }
+.batch-row .batch-name { font-weight: 600; font-size: .84rem; flex: 1 1 260px; word-break: break-all; }
+.batch-row .batch-type { font-size: .72rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+.batch-row .batch-type.info { background: #fff3cd; color: #7a5a00; }
+.batch-row .batch-type.error { background: #fdecea; color: #a12622; }
+.batch-row label { display: flex; align-items: center; gap: 6px; font-size: .76rem; font-weight: 600; color: var(--muted); }
+.batch-row input[type=text] { font: inherit; font-size: .82rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 170px; }
+.batch-row .batch-meta { font-size: .72rem; color: var(--muted); }
+.batch-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+body.dark .batch-row input[type=text] { background: #0f1720; }
+.ws-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ws-banner .ws-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* ---------- parola kutusu ---------- */
 .pw-box { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }

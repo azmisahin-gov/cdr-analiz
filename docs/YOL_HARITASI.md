@@ -1,12 +1,21 @@
 # Yol Haritası
 
 Sürüm numarası tek kaynaktan gelir: `version.js` → `VERSION`. Arayüz etiketi, `version.json`,
-`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.8.1.**
+`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.9.0.**
 
 ## Sürüm kuralı
 - Her değişiklikte `npm run version:set -- x.y.z` çalıştırılır.
 - `CHANGELOG.md` içine `## [x.y.z]` girdisi ve bu dosyadaki ilgili başlık eklenir.
 - `npm run version:check` ve `npm test` yeşil olmadan yayına alınmaz.
+
+## v1.9.0 — 2026-12-09
+- Dosya listesi inceleme: checkbox, Veri/Bilgi etiketi, operatör/telefon, "Seçili dosyaları uygula".
+- Son çalışma IndexedDB'de saklanır; "Geri yükle" ile tekrar yükleme yok.
+- UDF materyal/kaynak başlığında telefon + operatör yan yana.
+- UDF gece-diğer 10 numara.
+- UDF her kaynak yeni sayfada.
+- Ek-1 PDF yalnızca gece/uzun/SMS kriterli kayıtlar; her kaynak yeni sayfada.
+- PDF'te top5/gece-diğer/en uzun 10 tabloları kaldırıldı.
 
 ## v1.8.1 — 2026-12-09
 - Kaynak paneli kapalı/kaydırmalı; sonuç alanı küçülmüyor.
