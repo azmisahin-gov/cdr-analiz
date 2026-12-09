@@ -12,7 +12,7 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 **https://azmisahin-gov.github.io/cdr-analiz/**
 
-Güncel sürüm: **v1.6.0**
+Güncel sürüm: **v1.7.0**
 
 > **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
 
@@ -36,7 +36,7 @@ Uzun açıklamalar ekranda değil, sağ üstteki **?** düğmesindeki yardım pe
 - **Adım göstergesi**: Dosya yükle → Doğrula → Raporla
 - **Erişilebilirlik**: klavyeyle sekme gezinme (← →), "İçeriğe geç" bağlantısı, görünür odak halkaları, ekran okuyucu etiketleri
 - **Yöntem notu**: Excel'de ayrı **"Yöntem"** sayfası, PDF'te **"Yöntem ve sınırlar"** bölümü (kaynak, eşleme, kurallar, kapsam)
-- **En çok konuşulan N numara** (varsayılan 5) — arama adedine göre
+- **En çok konuşulan N numara** (varsayılan 5) — varsayılan olarak arama + SMS adedine göre (SMS kapatılabilir)
 - **Gece penceresi** (varsayılan 22:00–07:00) → saatler **kırmızı**
 - **Uzun görüşme eşiği** (varsayılan > 100 sn) → satırlar **sarı**
 - **İlk N dışındaki numaralarla gece görüşmeleri** ayrı sekme/döküm — **numaraya göre gruplu**
@@ -45,8 +45,13 @@ Uzun açıklamalar ekranda değil, sağ üstteki **?** düğmesindeki yardım pe
   - `05:00'te başlayıp 08:00'de biten` → `05:00:00-08:00:00 (08:00'a kadar)`
   - Gece yarısını aşan → `23:50:00-00:05:00 (+1 gün)`
 - **Renkli, sekmeli Excel** (`.xlsx`), **PDF** ve **CSV** indirme
-- **Çıktı rolleri**: **UDF** = UYAP'ta düzenlenebilir resmî rapor taslağı; **PDF** = görsel/ek kopya; **Excel/CSV** = veri eki
-- **PDF raporu**: Türkçe karakter destekli, renkli tablolar (gece kırmızı, uzun sarı)
+- **Rapor bilgileri paneli**: mahkeme, dosya no, bilirkişi, görevlendirme tarihi, incelenen hat, operatör ve mahkeme soruları
+- **UDF rapor iskeleti**: künye, görevlendirme/sorular, inceleme materyali, bulgular, yöntem, sonuç ve ekler
+- **Ek-1 ayrıntılı döküm**: kişi bazında tarih-saat-süre listesi (PDF, ayrı sekmede)
+- **Operatör kolonu**: numara prefix'inden tahmini; manuel operatör girişi desteklenir
+- **Çoklu dosya kaynak özeti**: dosya, operatör, kayıt sayısı ve tarih aralığı
+- **Çıktı rolleri**: **UDF** = UYAP'ta düzenlenebilir resmî rapor taslağı; **Ek-1 PDF** = ayrıntılı döküm; **Excel/CSV** = veri eki
+- **Ek-1 PDF dökümü**: Türkçe karakter destekli, renkli tablolar (gece kırmızı, uzun sarı)
 - **Şifreli Excel desteği**: parolayı tarayıcıda girin; dosya cihazdan çıkmadan çözülür
 - **Dijital PDF desteği**: metin tabanlı PDF'lerde tablo çıkarımı (sütun hizalama ile)
 - **Taranmış PDF için OCR** (tesseract.js, Türkçe): "OCR ile oku" düğmesi; yavaş ve hata yapabilir, Doğrulama ile kontrol edin
@@ -154,7 +159,7 @@ Aynı analizi ve renkli Excel çıktısını üretir.
 - [SheetJS](https://sheetjs.com/) — Excel/CSV okuma
 - [ExcelJS](https://github.com/exceljs/exceljs) — renkli Excel yazma
 - [officecrypto-tool](https://github.com/zurmokeeper/officecrypto-tool) — şifreli Office dosyalarını parola ile çözme (tarayıcı paketi)
-- [jsPDF](https://github.com/parallax/jsPDF) + [jspdf-autotable](https://github.com/simonbengtsson/jsPDF-AutoTable) — PDF raporu (Türkçe için DejaVu fontu gömülü)
+- [jsPDF](https://github.com/parallax/jsPDF) + [jspdf-autotable](https://github.com/simonbengtsson/jsPDF-AutoTable) — Ek-1 ayrıntılı döküm PDF'i (Türkçe için DejaVu fontu gömülü)
 - [pdf.js](https://mozilla.github.io/pdf.js/) — dijital PDF'lerden metin/tablo çıkarma (tarayıcı-içi)
 - [tesseract.js](https://tesseract.projectnaptha.com/) — taranmış PDF için OCR (Türkçe, tarayıcı-içi)
 - Web Worker (`cdr-worker.js`) — Excel/CSV ayrıştırmasını ana iş parçacığından ayırır; sanal tablo ile uzun listeler hızlı kaydırılır
@@ -165,18 +170,22 @@ Aynı analizi ve renkli Excel çıktısını üretir.
 Sonuç ekranındaki **Raporu editörde aç (UDF)** düğmesi raporu
 [UDF‑JS](https://azmisahin-gov.github.io/udf-js/editor/) editöründe açar. Bu, UYAP'ta
 düzenlenebilir **resmî rapor taslağıdır**; bilirkişi kontrol edip tamamlar ve imzalar.
-PDF görsel/ek kopya, Excel/CSV ise veri ekidir; resmî taslak yerine geçmez.
+PDF ayrıntılı döküm eki (Ek-1), Excel/CSV ise veri ekidir; resmî taslak yerine geçmez.
 Uygulama e-imza üretmez ve UYAP'a belge göndermez. Rapor şu bölümlerle gelir:
 
-1. Özet (kayıt/arama/SMS/veri/gece/uzun) + kurallar
-2. **Gün × Saat yoğunluğu — gömülü görsel** (ısı haritası PNG)
-3. En çok konuşulan N numara
-4. İlk N dışındaki gece görüşmeleri
-5. En uzun 10 görüşme
-6. Baz istasyonu ve IMEI (varsa)
-7. İki numara arası (seçildiyse)
-8. Yöntem ve sınırlar
-9. Sonuç ve kanaat (bilirkişi doldurur)
+1. Künye (mahkeme, dosya no, bilirkişi, incelenen hat/operatör)
+2. Görevlendirme ve mahkemenin soruları
+3. İnceleme materyali (dosya/operatör/kayıt/tarih aralığı)
+4. Özet (kayıt/arama/SMS/veri/gece/uzun) + kurallar
+5. **Gün × Saat yoğunluğu — gömülü görsel** (ısı haritası PNG)
+6. En çok konuşulan N numara (operatör kolonu ile)
+7. İlk N dışındaki gece görüşmeleri
+8. En uzun 10 görüşme
+9. Baz istasyonu ve IMEI (varsa)
+10. İki numara arası (seçildiyse)
+11. Yöntem ve sınırlar
+12. Sonuç ve kanaat (bilirkişi doldurur)
+13. Ekler (Ek-1 ayrıntılı döküm, Ek-2 orijinal operatör dosyaları)
 
 Editörden **PDF**, **Word** veya **.udf** (UYAP) olarak kaydedilir.
 
@@ -206,7 +215,7 @@ Bağımlılık gerekmez; Node 18+ yeterli:
 
 ```bash
 npm run check   # sürüm denetimi + sözdizimi kontrolü
-npm test        # cdr-core birim testleri (20 test)
+npm test        # cdr-core birim testleri (23 test)
 ```
 
 Testler `cdr-core.js`'i doğrudan Node'da çalıştırır: CSV kodlaması, sütun eşleme, tarih/süre

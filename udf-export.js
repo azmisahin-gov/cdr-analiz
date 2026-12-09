@@ -59,6 +59,10 @@
     const a = analysis;
     const o = a.opts || {};
     const version = meta.version || root.CDR_VERSION || "?";
+    const info = meta.reportInfo || {};
+    const line = info.line || meta.line || "";
+    const lineOp = info.operator || (line && root.CDRCore && root.CDRCore.operatorOf ? root.CDRCore.operatorOf(line) : "") || "";
+    const sources = meta.sources || [];
     const blocks = [];
     const assets = [];
     const smallNote = { fontFamily: FONT, fontSize: 8, color: "#666666" };
@@ -70,13 +74,52 @@
     blocks.push(p("Rapor tarihi: " + fmtDate(new Date()) + "  ·  Sürüm: v" + version + "  ·  Kayıt sayısı: " + a.stats.total, { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 6 }));
     blocks.push(p("Bu belge bir taslaktır. Bilirkişi tarafından dosya kapsamı, görevlendirme ve kanaat bölümleri tamamlanıp imzalanmalıdır. Uygulama e-imza üretmez ve UYAP'a belge göndermez.", { align: "center", marks: { fontFamily: FONT, fontSize: 8.5, color: "#8a1f1f" }, spaceAfter: 12 }));
 
-    // 1) Özet
+    // Künye
+    blocks.push(heading(num() + "KÜNYE"));
+    blocks.push(table(
+      ["Alan", "Bilgi"],
+      [
+        ["Mahkeme", info.courtName || "—"],
+        ["Dosya No", info.caseNo || "—"],
+        ["Bilirkişi", info.expertName || "—"],
+        ["Görevlendirme Tarihi", info.assignmentDate || "—"],
+        ["Rapor Tarihi", fmtDate(new Date())],
+        ["İncelenen Hat", line || "—"],
+        ["Operatör", lineOp || "—"],
+      ],
+      [130, 350]
+    ));
+
+    // Görevlendirme ve mahkemenin soruları
+    blocks.push(heading(num() + "GÖREVLENDİRME VE MAHKEMENİN SORULARI"));
+    blocks.push(p(info.questions || "Mahkemenin talebi ve inceleme soruları bu bölüme yazılmalıdır.", { marks: { fontFamily: FONT, fontSize: 9 } }));
+
+    // İnceleme materyali
+    blocks.push(heading(num() + "İNCELEME MATERYALİ"));
+    if (sources.length) {
+      blocks.push(table(
+        ["#", "Kaynak / Dosya", "Operatör", "Kayıt", "İlk", "Son"],
+        sources.map((s, i) => [
+          i + 1,
+          s.name || "—",
+          s.operator || "—",
+          s.count == null ? "—" : s.count,
+          s.first ? fmtDate(s.first) : "—",
+          s.last ? fmtDate(s.last) : "—",
+        ]),
+        [24, 230, 80, 50, 60, 60]
+      ));
+    } else {
+      blocks.push(p("Kaynak: " + (meta.source || "yerel dosya"), { marks: { fontFamily: FONT, fontSize: 9 } }));
+    }
+
+    // Özet
     blocks.push(heading(num() + "ÖZET"));
     blocks.push(table(
       ["Toplam kayıt", "Arama", "SMS", "Veri", "Gece", "Uzun (> " + o.longSeconds + " sn)"],
       [[a.stats.total, a.stats.calls, a.stats.sms, a.stats.data, a.stats.night, a.stats.long]]
     ));
-    blocks.push(p("Gece: " + o.nightStart + "–" + o.nightEnd + " · Uzun: süre > " + o.longSeconds + " sn (yalnızca aramalar) · Sıralama: karşı taraf aramasının adedi · SMS satırları süreye bakılmaksızın listelenir.", { marks: smallNote, spaceAfter: 4 }));
+    blocks.push(p("Gece: " + o.nightStart + "–" + o.nightEnd + " · Uzun: süre > " + o.longSeconds + " sn (yalnızca aramalar) · Sıralama: " + (o.includeSms ? "arama + SMS adedi" : "arama adedi") + " · SMS satırları süreye bakılmaksızın listelenir.", { marks: smallNote, spaceAfter: 4 }));
 
     // 2) Gün × saat yoğunluğu (görsel)
     const heatUrl = heatmapDataUrl(a);
@@ -97,12 +140,13 @@
     blocks.push(heading(num() + "EN ÇOK KONUŞULAN " + a.tops.length + " NUMARA"));
     if (a.tops.length) {
       blocks.push(table(
-        ["#", "Numara (karşı taraf)", "Arama", "SMS", "Toplam sn", "Gece", "Uzun", "İlk", "Son"],
+        ["#", "Numara (karşı taraf)", "Operatör", "Arama", "SMS", "Toplam sn", "Gece", "Uzun", "İlk", "Son"],
         a.tops.map((t, i) => [
-          i + 1, t.key, t.calls, t.sms, t.totalSec, t.night, t.long,
+          i + 1, t.key, (root.CDRCore && root.CDRCore.operatorLabel ? root.CDRCore.operatorLabel(t.key) : ""),
+          t.calls, t.sms, t.totalSec, t.night, t.long,
           fmtDate(t.first), fmtDate(t.last)
         ]),
-        [24, 88, 36, 32, 48, 32, 32, 58, 58]
+        [24, 78, 68, 32, 28, 46, 28, 28, 54, 54]
       ));
     } else {
       blocks.push(p("Numara bulunamadı.", { marks: { fontFamily: FONT, fontSize: 10 } }));
@@ -181,6 +225,11 @@
 
     blocks.push(heading(num() + "SONUÇ VE KANAAT"));
     blocks.push(p("Bu bölüm bilirkişi tarafından doldurulacaktır. Uygulama hukuki değerlendirme veya bilirkişi kanaati üretmez.", { marks: { fontFamily: FONT, fontSize: 9 } }));
+
+    blocks.push(heading(num() + "EKLER"));
+    blocks.push(p("Ek-1: Kişi bazında ayrıntılı döküm (PDF) — uygulamadaki 'Ek-1: Ayrıntılı döküm (PDF)' düğmesiyle açılır.", { marks: { fontFamily: FONT, fontSize: 9 } }));
+    blocks.push(p("Ek-2: Orijinal operatör dosyaları (bilirkişi tarafından eklenir).", { marks: { fontFamily: FONT, fontSize: 9 } }));
+    blocks.push(p("Ana raporun ayrıntılı kayıt listesi ekte sunulmuştur.", { marks: smallNote }));
 
     const model = {
       formatId: "1.8",

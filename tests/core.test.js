@@ -95,7 +95,9 @@ test("istatistikler ve sıralama", () => {
   assert.deepEqual(a.stats, { total: 3, calls: 2, sms: 1, data: 0, night: 2, long: 2 });
   assert.equal(a.tops[0].key, "5321112233");
   assert.equal(a.tops[0].count, 2);
-  assert.equal(a.topKeys.length, 1);
+  assert.equal(a.tops[1].key, "8881234");
+  assert.equal(a.tops[1].count, 1);
+  assert.equal(a.topKeys.length, 2);
   assert.equal(a.density.hours[23], 1);
   assert.equal(a.density.hours[5], 1);
   assert.equal(a.density.hours[12], 1);
@@ -109,12 +111,25 @@ test("iki numara arası analiz", () => {
   assert.equal(a.pair.count, 2);
   assert.equal(a.pair.totalSec, 11700);
 });
-test("SMS varsayılan olarak sıralamaya katılmaz", () => {
+test("SMS varsayılan olarak sıralamaya katılır", () => {
   const { built } = build();
   const a = core.analyze(built.records, core.DEFAULTS);
-  assert.equal(a.tops.some((t) => t.key === "8881234"), false);
-  const a2 = core.analyze(built.records, Object.assign({}, core.DEFAULTS, { includeSms: true }));
-  assert.equal(a2.tops.some((t) => t.key === "8881234"), true);
+  assert.equal(a.tops.some((t) => t.key === "8881234"), true);
+  const a2 = core.analyze(built.records, Object.assign({}, core.DEFAULTS, { includeSms: false }));
+  assert.equal(a2.tops.some((t) => t.key === "8881234"), false);
+});
+test("operatör prefix tahmini", () => {
+  assert.equal(core.operatorOf("5321112233"), "Turkcell");
+  assert.equal(core.operatorOf("5421112233"), "Vodafone");
+  assert.equal(core.operatorOf("5551112233"), "Türk Telekom");
+  assert.equal(core.operatorOf("2123334455"), "Sabit hat");
+  assert.equal(core.operatorLabel("5321112233"), "Turkcell (tahmini)");
+});
+test("satır çıktısında operatör kolonu", () => {
+  const { built } = build();
+  const vals = core.rowValues(built.records[0]);
+  assert.equal(core.DISPLAY_COLS[6], "Operatör");
+  assert.equal(vals[6], "Turkcell (tahmini)");
 });
 test("SMS süresi uzun eşiğini aşsa da 'uzun' sayılmaz", () => {
   const csv = [
@@ -159,7 +174,7 @@ test("gece SMS'i ilk N dışındaki numaralarda görünür", () => {
     "2,31,5551234,8881234,2023-09-17 23:30:00,0",
   ].join("\n");
   const { built } = build(csv);
-  const a = core.analyze(built.records, core.DEFAULTS);
+  const a = core.analyze(built.records, Object.assign({}, core.DEFAULTS, { includeSms: false }));
   assert.equal(a.other.some((r) => r.kind === "sms" && r.numKey === "8881234"), true);
 });
 
@@ -196,11 +211,35 @@ require("../udf-export.js");
 test("UDF taslağı taslak/e-imza uyarısı, sürüm ve sonuç bölümü içerir", () => {
   const { built } = build();
   const a = core.analyze(built.records, core.DEFAULTS);
-  const draft = globalThis.CDRUdf.buildDraft(a, { source: "test.csv", version: versionInfo.version });
-  const texts = draft.model.blocks.flatMap((b) => (b.runs || []).map((r) => r.text));
+  const draft = globalThis.CDRUdf.buildDraft(a, {
+    source: "test.csv",
+    version: versionInfo.version,
+    sources: [{ name: "test.csv", operator: "Turkcell", count: 3, first: new Date(2023, 8, 17), last: new Date(2023, 8, 19) }],
+    reportInfo: {
+      courtName: "Test Mahkemesi",
+      caseNo: "2026/1",
+      expertName: "Uzman",
+      assignmentDate: "2026-12-09",
+      line: "5321112233",
+      operator: "Turkcell",
+      questions: "En çok konuşulan numaralar hangileridir?",
+    },
+  });
+  const texts = [];
+  const walk = (b) => {
+    if (b && b.runs) b.runs.forEach((r) => texts.push(r.text));
+    if (b && b.rows) b.rows.forEach((row) => (row.cells || []).forEach((c) => (c.blocks || []).forEach(walk)));
+  };
+  draft.model.blocks.forEach(walk);
   assert.ok(texts.some((t) => t.includes("TASLAK")));
   assert.ok(texts.some((t) => t.includes("e-imza üretmez")));
+  assert.ok(texts.some((t) => t.includes("KÜNYE")));
+  assert.ok(texts.some((t) => t.includes("GÖREVLENDİRME VE MAHKEMENİN SORULARI")));
+  assert.ok(texts.some((t) => t.includes("İNCELEME MATERYALİ")));
   assert.ok(texts.some((t) => t.includes("SONUÇ VE KANAAT")));
+  assert.ok(texts.some((t) => t.includes("EKLER")));
+  assert.ok(texts.some((t) => t.includes("Test Mahkemesi")));
+  assert.ok(texts.some((t) => t.includes("Turkcell")));
   assert.ok(texts.some((t) => t.includes("Sürüm: v" + versionInfo.version)));
   assert.ok(draft.fileName.includes("Taslak-v" + versionInfo.version));
 });

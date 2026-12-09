@@ -1,12 +1,20 @@
 # Yol Haritası
 
 Sürüm numarası tek kaynaktan gelir: `version.js` → `VERSION`. Arayüz etiketi, `version.json`,
-`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.6.0.**
+`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.7.0.**
 
 ## Sürüm kuralı
 - Her değişiklikte `npm run version:set -- x.y.z` çalıştırılır.
 - `CHANGELOG.md` içine `## [x.y.z]` girdisi ve bu dosyadaki ilgili başlık eklenir.
 - `npm run version:check` ve `npm test` yeşil olmadan yayına alınmaz.
+
+## v1.7.0 — 2026-12-09
+- Rapor bilgileri paneli: mahkeme, dosya no, bilirkişi, görevlendirme, incelenen hat, operatör, sorular.
+- UDF rapor iskeleti: künye, görev/sorular, materyal, bulgular, yöntem, sonuç, ekler.
+- Operatör kolonu ve prefix tahmini; manuel operatör girişi.
+- Ek-1 ayrıntılı döküm PDF'i ayrı sekmede açılır.
+- Çoklu dosya kaynak özeti ve inceleme materyali tablosu.
+- SMS sıralamaya katılımı varsayılan açık; Excel/CSV temel modda yardımcı çıktı.
 
 ## v1.6.0 — 2026-12-09
 - UDF resmî rapor taslağı ana çıktı; PDF görsel/ek, Excel/CSV veri eki.
