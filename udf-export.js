@@ -98,17 +98,18 @@
     blocks.push(heading(num() + "İNCELEME MATERYALİ"));
     if (sources.length) {
       blocks.push(table(
-        ["#", "Kaynak / Dosya", "Tür", "Operatör", "Kayıt", "İlk", "Son"],
+        ["#", "Kaynak / Dosya", "Tür", "Operatör", "Telefon", "Kayıt", "İlk", "Son"],
         sources.map((s, i) => [
           i + 1,
           s.name || "—",
           s.kind === "info" ? "Bilgi" : "Veri",
           s.operator || "—",
+          s.line || "—",
           s.count == null ? "—" : s.count,
           s.first ? fmtDate(s.first) : "—",
           s.last ? fmtDate(s.last) : "—",
         ]),
-        [24, 200, 55, 70, 45, 55, 55]
+        [24, 180, 50, 65, 70, 40, 50, 50]
       ));
       if (sources.some((s) => s.kind === "info")) {
         blocks.push(p("Bilgi/üst yazı dosyaları analiz edilmedi; yalnızca materyal listesinde yer alır.", { marks: smallNote, spaceAfter: 4 }));
@@ -120,142 +121,80 @@
       blocks.push(p("Bu rapor, aynı davaya ait " + sources.length + " kaynak dosyayı birlikte kapsar.", { marks: smallNote, spaceAfter: 4 }));
     }
 
-    // Özet
-    blocks.push(heading(num() + "ÖZET"));
-    blocks.push(table(
-      ["Toplam kayıt", "Arama", "SMS", "Veri", "Gece", "Uzun (> " + o.longSeconds + " sn)"],
-      [[a.stats.total, a.stats.calls, a.stats.sms, a.stats.data, a.stats.night, a.stats.long]]
-    ));
-    blocks.push(p("Gece: " + o.nightStart + "–" + o.nightEnd + " · Uzun: süre > " + o.longSeconds + " sn (yalnızca aramalar) · Sıralama: " + (o.includeSms ? "arama + SMS adedi" : "arama adedi") + " · SMS satırları süreye bakılmaksızın listelenir.", { marks: smallNote, spaceAfter: 4 }));
-
-    // 2) Gün × saat yoğunluğu (görsel)
-    const heatUrl = heatmapDataUrl(a);
-    if (heatUrl) {
-      blocks.push(heading(num() + "GÜN × SAAT YOĞUNLUĞU"));
-      blocks.push({
-        type: "image",
-        assetId: "heatmap",
-        alt: "Gün × saat kayıt yoğunluğu",
-        width: 500,
-        height: 160
-      });
-      blocks.push(p("Hücre içindeki sayı o gün/saatteki kayıt adedidir; koyu renk yoğunluğu gösterir.", { marks: smallNote, spaceAfter: 4 }));
-      assets.push({ id: "heatmap", mediaType: "image/png", data: heatUrl.slice(heatUrl.indexOf(",") + 1) });
-    }
-
-    // 3) En çok konuşulan
-    blocks.push(heading(num() + "EN ÇOK KONUŞULAN " + a.tops.length + " NUMARA"));
-    if (a.tops.length) {
-      blocks.push(table(
-        ["#", "Numara (karşı taraf)", "Arama", "SMS", "Toplam sn", "Gece", "Uzun", "İlk", "Son"],
-        a.tops.map((t, i) => [
-          i + 1, t.key, t.calls, t.sms, t.totalSec, t.night, t.long,
-          fmtDate(t.first), fmtDate(t.last)
-        ]),
-        [24, 96, 36, 32, 48, 32, 32, 58, 58]
-      ));
-    } else {
-      blocks.push(p("Numara bulunamadı.", { marks: { fontFamily: FONT, fontSize: 10 } }));
-    }
-
-    // 4) Gece-diğer
-    const other = root.CDRCore && root.CDRCore.groupByNumber ? root.CDRCore.groupByNumber(a.other) : [];
-    blocks.push(heading(num() + "İLK " + a.tops.length + " DIŞINDAKİ GECE ARAMA/SMS"));
-    if (other.length) {
-      blocks.push(table(
-        ["#", "Numara", "Arama", "SMS", "Toplam sn"],
-        other.slice(0, 15).map((g, i) => {
-          const gc = g.records.filter((r) => r.kind === "call").length;
-          const gs = g.records.filter((r) => r.kind === "sms").length;
-          return [i + 1, g.key, gc, gs, g.totalSec];
-        }),
-        [24, 120, 50, 50, 70]
-      ));
-      if (other.length > 15) {
-        blocks.push(p("(" + other.length + " numaradan ilk 15'i gösterilmiştir.)", { marks: smallNote }));
-      }
-    } else {
-      blocks.push(p("Kayıt yok.", { marks: { fontFamily: FONT, fontSize: 10 } }));
-    }
-
-    // 5) En uzun görüşmeler
-    if (a.longest && a.longest.length) {
-      blocks.push(heading(num() + "EN UZUN " + a.longest.length + " GÖRÜŞME"));
-      blocks.push(table(
-        ["#", "Karşı", "Başlangıç", "Süre (sn)"],
-        a.longest.map((r, i) => [i + 1, r.contact || r.numKey || "-", fmtDate(r.dt) + " " + root.CDRCore.fmtTime(r.dt).slice(0, 5), r.sure]),
-        [24, 120, 120, 70]
-      ));
-    }
-
-    // 6) Baz & cihaz
-    const bases = (a.baseSummary || []).slice(0, 10);
-    const imeis = (a.imeiSummary || []).slice(0, 5);
-    if (bases.length || imeis.length) {
-      blocks.push(heading(num() + "BAZ İSTASYONU VE CİHAZ"));
-      if (bases.length) {
-        blocks.push(table(
-          ["#", "Baz / Hücre", "Kayıt", "Gece"],
-          bases.map((g, i) => [i + 1, g.key, g.count, g.night]),
-          [24, 220, 60, 50]
-        ));
-      }
-      if (imeis.length) {
-        blocks.push(p("IMEI / cihaz (ilk " + imeis.length + ")", { marks: { bold: true, fontFamily: FONT, fontSize: 9 }, spaceBefore: 6 }));
-        blocks.push(table(
-          ["#", "IMEI", "Kayıt"],
-          imeis.map((g, i) => [i + 1, g.key, g.count]),
-          [24, 180, 60]
-        ));
-      }
-      blocks.push(p("Baz/hücre kimliği konum vermez; bölge hakkında fikir verir.", { marks: smallNote }));
-    }
-
-    // 7) İki numara
-    if (a.pair) {
-      blocks.push(heading(num() + "İKİ NUMARA ARASI"));
-      blocks.push(p(
-        a.pair.a + " ↔ " + a.pair.b + " — " + a.pair.count + " kayıt, toplam " + a.pair.totalSec + " sn, gece " + a.pair.night,
-        { marks: { fontFamily: FONT, fontSize: 9 } }
-      ));
-    }
-
-    // Kaynak bazında analiz
+    // Kaynak bazında analiz (ana gövde)
     const sourceGroups = new Map();
     (a.records || []).forEach((r) => {
       const key = r.source || "—";
       if (!sourceGroups.has(key)) sourceGroups.set(key, []);
       sourceGroups.get(key).push(r);
     });
-    if (sourceGroups.size > 1) {
-      blocks.push(heading(num() + "KAYNAK BAZINDA ANALİZ"));
-      sourceGroups.forEach((recs, key) => {
-        const sa = root.CDRCore.analyze(recs, a.opts);
-        const src = sources.find((s) => s.name === key) || {};
-        blocks.push(p("Kaynak: " + key + "  ·  Operatör: " + (src.operator || "—"), { marks: { bold: true, fontFamily: FONT, fontSize: 9.5 }, spaceBefore: 8 }));
-        blocks.push(table(
-          ["Kayıt", "Arama", "SMS", "Gece", "Uzun", "En çok konuşulan"],
-          [[sa.stats.total, sa.stats.calls, sa.stats.sms, sa.stats.night, sa.stats.long, sa.tops.slice(0, 3).map((t) => t.key).join(", ") || "—"]],
-          [50, 45, 40, 40, 40, 280]
-        ));
-        if (sa.tops.length) {
-          blocks.push(table(
-            ["#", "Numara", "Arama", "SMS", "Toplam sn"],
-            sa.tops.map((t, i) => [i + 1, t.key, t.calls, t.sms, t.totalSec]),
-            [24, 120, 50, 50, 60]
-          ));
-        }
-      });
-      blocks.push(p("Ayrıntılı kayıt listesi Ek-1'de sunulmuştur.", { marks: smallNote }));
+    blocks.push(heading(num() + "KAYNAK BAZINDA ANALİZ"));
+    if (!sourceGroups.size) {
+      blocks.push(p("Analiz edilecek veri kaynağı bulunamadı.", { marks: { fontFamily: FONT, fontSize: 10 } }));
     }
+    let sourceIndex = 0;
+    sourceGroups.forEach((recs, key) => {
+      const sa = root.CDRCore.analyze(recs, a.opts);
+      const src = sources.find((s) => s.name === key) || {};
+      sourceIndex += 1;
+      blocks.push(p("KAYNAK " + sourceIndex + " — " + (src.operator || "Operatör belirtilmedi"), { marks: { bold: true, fontFamily: FONT, fontSize: 11, color: "#1f4e78" }, spaceBefore: 10, spaceAfter: 2 }));
+      blocks.push(p("Telefon: " + (src.line || "—") + "  ·  Dosya: " + key, { marks: { fontFamily: FONT, fontSize: 9 }, spaceAfter: 4 }));
 
-    // 8) Yöntem ve sınırlar
-    blocks.push(heading(num() + "YÖNTEM VE SINIRLAR"));
-    const lines = root.CDRCore && root.CDRCore.methodLines
-      ? root.CDRCore.methodLines(a, meta)
-      : ["Bu rapor CDR Analiz tarafından yerel olarak üretilmiştir."];
-    lines.forEach((line) => {
-      blocks.push(p("• " + line, { marks: { fontFamily: FONT, fontSize: 9 }, spaceAfter: 2 }));
+      blocks.push(table(
+        ["Toplam kayıt", "Arama", "SMS", "Veri", "Gece", "Uzun (> " + o.longSeconds + " sn)"],
+        [[sa.stats.total, sa.stats.calls, sa.stats.sms, sa.stats.data, sa.stats.night, sa.stats.long]]
+      ));
+      blocks.push(p("Gece: " + o.nightStart + "–" + o.nightEnd + " · Uzun: süre > " + o.longSeconds + " sn (yalnızca aramalar) · Sıralama: " + (o.includeSms ? "arama + SMS adedi" : "arama adedi") + ".", { marks: smallNote, spaceAfter: 6 }));
+
+      const heatUrl = heatmapDataUrl(sa);
+      if (heatUrl) {
+        blocks.push(p("Gün × Saat Yoğunluğu", { marks: { bold: true, fontFamily: FONT, fontSize: 9.5 }, spaceBefore: 6, spaceAfter: 2 }));
+        const assetId = "heatmap-" + sourceIndex;
+        blocks.push({ type: "image", assetId: assetId, alt: "Gün × saat kayıt yoğunluğu", width: 500, height: 160 });
+        blocks.push(p("Hücre içindeki sayı o gün/saatteki kayıt adedidir; koyu renk yoğunluğu gösterir.", { marks: smallNote, spaceAfter: 6 }));
+        assets.push({ id: assetId, mediaType: "image/png", data: heatUrl.slice(heatUrl.indexOf(",") + 1) });
+      }
+
+      blocks.push(p("En Çok Konuşulan " + sa.tops.length + " Numara", { marks: { bold: true, fontFamily: FONT, fontSize: 9.5 }, spaceBefore: 6, spaceAfter: 2 }));
+      if (sa.tops.length) {
+        blocks.push(table(
+          ["#", "Numara", "Arama", "SMS", "Toplam sn", "Gece", "Uzun", "İlk", "Son"],
+          sa.tops.map((t, i) => [i + 1, t.key, t.calls, t.sms, t.totalSec, t.night, t.long, fmtDate(t.first), fmtDate(t.last)]),
+          [24, 90, 36, 32, 48, 32, 32, 56, 56]
+        ));
+      } else {
+        blocks.push(p("Numara bulunamadı.", { marks: { fontFamily: FONT, fontSize: 9 } }));
+      }
+
+      const other = root.CDRCore.groupByNumber(sa.other);
+      blocks.push(p("İlk " + sa.tops.length + " Dışındaki Gece Aramaları", { marks: { bold: true, fontFamily: FONT, fontSize: 9.5 }, spaceBefore: 6, spaceAfter: 2 }));
+      if (other.length) {
+        blocks.push(table(
+          ["#", "Numara", "Arama", "SMS", "Toplam sn"],
+          other.slice(0, 15).map((g, i) => {
+            const gc = g.records.filter((r) => r.kind === "call").length;
+            const gs = g.records.filter((r) => r.kind === "sms").length;
+            return [i + 1, g.key, gc, gs, g.totalSec];
+          }),
+          [24, 120, 50, 50, 70]
+        ));
+        if (other.length > 15) blocks.push(p("(" + other.length + " numaradan ilk 15'i gösterilmiştir.)", { marks: smallNote }));
+      } else {
+        blocks.push(p("Kayıt yok.", { marks: { fontFamily: FONT, fontSize: 9 } }));
+      }
+
+      blocks.push(p("En Uzun 10 Görüşme", { marks: { bold: true, fontFamily: FONT, fontSize: 9.5 }, spaceBefore: 6, spaceAfter: 2 }));
+      if (sa.longest && sa.longest.length) {
+        blocks.push(table(
+          ["#", "Karşı", "Başlangıç", "Süre (sn)"],
+          sa.longest.map((r, i) => [i + 1, r.contact || r.numKey || "-", fmtDate(r.dt) + " " + root.CDRCore.fmtTime(r.dt).slice(0, 5), r.sure]),
+          [24, 120, 120, 70]
+        ));
+      } else {
+        blocks.push(p("Kayıt yok.", { marks: { fontFamily: FONT, fontSize: 9 } }));
+      }
+
+      blocks.push(p("Ayrıntılı kişi bazında kayıt listesi Ek-1'dedir.", { marks: smallNote, spaceAfter: 6 }));
     });
 
     blocks.push(heading(num() + "SONUÇ VE KANAAT"));

@@ -4,6 +4,15 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.8.0] - 2026-12-09
+
+### Değişti
+- UDF raporunun ana gövdesi artık **kaynak bazında analiz**; toplu/aggregate analiz bölümleri kaldırıldı.
+- Her kaynak için ayrı ayrı: özet, **gün × saat yoğunluğu**, en çok konuşulan 5 numara, ilk 5 dışındaki gece aramaları, en uzun 10 görüşme.
+- "Kaynaklar ve operatörler" panelinde **telefon numarası** alanı eklendi; UDF materyal tablosunda ve kaynak başlığında gösteriliyor.
+- **Ek-1 PDF** kaynak/telefon bazında ayrıldı; kişi bazında ayrıntılı döküm her kaynağın altında.
+- **"Yöntem ve Sınırlar"** bölümü kaldırıldı.
+
 ## [1.7.2] - 2026-12-09
 
 ### Düzeltildi
