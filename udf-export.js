@@ -53,7 +53,7 @@
     return p2(d.getDate()) + "." + p2(d.getMonth() + 1) + "." + d.getFullYear();
   }
 
-  /** Analizden UDF-JS taslak zarfı üretir: { version, fileName, savedAt, model }. */
+  /** Analizden UDF-JS belge zarfı üretir: { version, fileName, savedAt, model }. */
   function buildDraft(analysis, meta) {
     meta = meta || {};
     const a = analysis;
@@ -66,13 +66,21 @@
     const blocks = [];
     const assets = [];
     const smallNote = { fontFamily: FONT, fontSize: 8, color: "#666666" };
+    const noteMarks = { fontFamily: FONT, fontSize: 9, color: "#2f3a46" };
+    const note = (text) => ({
+      type: "paragraph",
+      runs: [
+        { type: "text", text: "Not: ", marks: Object.assign({ bold: true }, noteMarks) },
+        { type: "text", text: String(text), marks: noteMarks },
+      ],
+      spaceAfter: 6,
+    });
     let sectionNo = 0;
     const num = () => (++sectionNo) + ") ";
 
-    blocks.push(p("CDR / HTS ANALİZ RAPORU (TASLAK)", { align: "center", marks: { bold: true, fontFamily: FONT, fontSize: 15 }, spaceAfter: 6 }));
+    blocks.push(p("CDR / HTS ANALİZ RAPORU", { align: "center", marks: { bold: true, fontFamily: FONT, fontSize: 15 }, spaceAfter: 6 }));
     blocks.push(p("Kaynak dosya: " + (meta.source || "yerel dosya"), { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 2 }));
-    blocks.push(p("Rapor tarihi: " + fmtDate(new Date()) + "  ·  Kayıt sayısı: " + a.stats.total, { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 6 }));
-    blocks.push(p("Bu belge bir taslaktır. Bilirkişi tarafından dosya kapsamı, görevlendirme ve kanaat bölümleri tamamlanıp imzalanmalıdır. Uygulama e-imza üretmez ve UYAP'a belge göndermez.", { align: "center", marks: { fontFamily: FONT, fontSize: 8.5, color: "#8a1f1f" }, spaceAfter: 12 }));
+    blocks.push(p("Rapor tarihi: " + fmtDate(new Date()) + "  ·  Kayıt sayısı: " + a.stats.total, { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 12 }));
 
     // Künye
     blocks.push(heading(num() + "KÜNYE"));
@@ -157,6 +165,7 @@
         assets.push({ id: assetId, mediaType: "image/png", data: heatUrl.slice(heatUrl.indexOf(",") + 1) });
       }
 
+      const ranked = new Set(recs.filter((r) => r.numKey && (r.kind === "call" || (sa.opts.includeSms !== false && r.kind === "sms"))).map((r) => r.numKey)).size;
       blocks.push(p("En Çok Konuşulan " + sa.tops.length + " Numara", { marks: { bold: true, fontFamily: FONT, fontSize: 9.5 }, spaceBefore: 6, spaceAfter: 2 }));
       if (sa.tops.length) {
         blocks.push(table(
@@ -164,6 +173,9 @@
           sa.tops.map((t, i) => [i + 1, t.key, t.calls, t.sms, t.totalSec, t.night, t.long, fmtDate(t.first), fmtDate(t.last)]),
           [24, 90, 36, 32, 48, 32, 32, 56, 56]
         ));
+        blocks.push(note(ranked > sa.tops.length
+          ? ranked + " numaradan en çok konuşulan " + sa.tops.length + " numara gösterilmiştir."
+          : "Tüm numaralar (" + ranked + ") gösterilmiştir."));
       } else {
         blocks.push(p("Numara bulunamadı.", { marks: { fontFamily: FONT, fontSize: 9 } }));
       }
@@ -180,7 +192,9 @@
           }),
           [24, 120, 50, 50, 70]
         ));
-        if (other.length > 10) blocks.push(p("(" + other.length + " numaradan ilk 10'u gösterilmiştir.)", { marks: smallNote }));
+        blocks.push(note(other.length > 10
+          ? other.length + " numaradan ilk 10'u gösterilmiştir. Tamamı Ek-1 PDF'te yer alır."
+          : "Tüm numaralar (" + other.length + ") gösterilmiştir."));
       } else {
         blocks.push(p("Kayıt yok.", { marks: { fontFamily: FONT, fontSize: 9 } }));
       }
@@ -192,6 +206,9 @@
           sa.longest.map((r, i) => [i + 1, r.contact || r.numKey || "-", fmtDate(r.dt) + " " + root.CDRCore.fmtTime(r.dt).slice(0, 5), r.sure]),
           [24, 120, 120, 70]
         ));
+        blocks.push(note(sa.stats.calls > sa.longest.length
+          ? sa.stats.calls + " aramadan en uzun " + sa.longest.length + " görüşme gösterilmiştir."
+          : "Tüm aramalar (" + sa.stats.calls + ") gösterilmiştir."));
       } else {
         blocks.push(p("Kayıt yok.", { marks: { fontFamily: FONT, fontSize: 9 } }));
       }
@@ -200,12 +217,13 @@
     });
 
     blocks.push(heading(num() + "SONUÇ VE KANAAT"));
-    blocks.push(p("Bu bölüm bilirkişi tarafından doldurulacaktır. Uygulama hukuki değerlendirme veya bilirkişi kanaati üretmez.", { marks: { fontFamily: FONT, fontSize: 9 } }));
+    blocks.push(p("Sonuç ve kanaat bölümü, dosya kapsamı ve inceleme sonuçlarına göre düzenlenir. Uygulama hukuki değerlendirme veya bilirkişi kanaati üretmez.", { marks: { fontFamily: FONT, fontSize: 9 } }));
 
     blocks.push(heading(num() + "EKLER"));
     blocks.push(p("Ek-1: Kişi bazında ayrıntılı döküm (PDF) — uygulamadaki 'Ek-1: Ayrıntılı döküm (PDF)' düğmesiyle açılır.", { marks: { fontFamily: FONT, fontSize: 9 } }));
     blocks.push(p("Ek-2: Orijinal operatör dosyaları (bilirkişi tarafından eklenir).", { marks: { fontFamily: FONT, fontSize: 9 } }));
     blocks.push(p("Ana raporun ayrıntılı kayıt listesi ekte sunulmuştur.", { marks: smallNote }));
+    blocks.push(p("Uygulama e-imza üretmez ve UYAP'a belge göndermez.", { marks: smallNote, spaceBefore: 8 }));
 
     const model = {
       formatId: "1.8",
@@ -229,7 +247,7 @@
 
     return {
       version: 1,
-      fileName: "CDR-Analiz-Raporu-Taslak-v" + version + ".udf",
+      fileName: "CDR-Analiz-Raporu-v" + version + ".udf",
       savedAt: Date.now(),
       model: model
     };

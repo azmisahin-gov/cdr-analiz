@@ -17,7 +17,7 @@
 6. GitHub Pages build `built` olunca canlıyı doğrula.
 
 ## Çıktı rolleri
-- UDF: UYAP'ta düzenlenebilir resmî rapor taslağı.
+- UDF: UYAP'ta düzenlenebilir resmî rapor.
 - PDF: Ek-1 ayrıntılı döküm.
 - Excel/CSV: veri eki.
 - Uygulama e-imza üretmez ve UYAP'a belge göndermez.

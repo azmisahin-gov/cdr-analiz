@@ -4,6 +4,18 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.11.2] - 2026-12-09
+
+### Değişti
+- **UDF son rapor biçimi**: "TASLAK" ibaresi ve taslak uyarısı kaldırıldı; rapor doğrudan son rapor gibi hazırlanır.
+- **UDF dosya adı**: `CDR-Analiz-Raporu-Taslak-vX.Y.Z.udf` → `CDR-Analiz-Raporu-vX.Y.Z.udf`.
+- **UDF tablo altı kapsam notları**: En çok konuşulan N, ilk N dışındaki gece görüşmeleri ve en uzun 10 görüşme tablolarının altına
+  "X numaradan ... gösterilmiştir" biçiminde, daha okunur **Not:** satırı eklendi.
+- **Sonuç ve Kanaat** metni son rapor diline uyarlandı.
+
+### Korundu
+- Uygulama e-imza üretmez ve UYAP'a belge göndermez sınırı korunur.
+
 ## [1.11.1] - 2026-12-09
 
 ### Düzeltildi
