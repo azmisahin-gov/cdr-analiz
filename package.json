@@ -1,10 +1,10 @@
 {
   "name": "cdr-analiz",
-  "version": "1.10.1",
+  "version": "1.11.0",
   "private": true,
   "description": "Tarayıcıda çalışan, veriyi cihazdan çıkarmayan CDR/HTS analiz aracı",
   "scripts": {
-    "check": "node tools/version.mjs check && node --check version.js && node --check app.js && node --check cdr-core.js && node --check cdr-worker.js && node --check udf-export.js && node --check sw.js",
+    "check": "node tools/version.mjs check && node --check version.js && node --check app.js && node --check cdr-core.js && node --check cdr-worker.js && node --check udf-export.js && node --check pdf-export.js && node --check sw.js",
     "test": "node tests/core.test.js",
     "version:check": "node tools/version.mjs check",
     "version:set": "node tools/version.mjs set"

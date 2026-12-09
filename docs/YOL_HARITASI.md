@@ -1,12 +1,23 @@
 # Yol Haritası
 
 Sürüm numarası tek kaynaktan gelir: `version.js` → `VERSION`. Arayüz etiketi, `version.json`,
-`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.10.1.**
+`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.11.0.**
 
 ## Sürüm kuralı
 - Her değişiklikte `npm run version:set -- x.y.z` çalıştırılır.
 - `CHANGELOG.md` içine `## [x.y.z]` girdisi ve bu dosyadaki ilgili başlık eklenir.
 - `npm run version:check` ve `npm test` yeşil olmadan yayına alınmaz.
+
+## v1.11.0 — 2026-12-09
+- Ek-1 PDF: ilk N dışındaki tüm numaralar için tam gece dökümü; 10 numara sınırı yok.
+- PDF bölüm sırası: top N özet → top N döküm → gece-diğer → gün saat yoğunluğu.
+- PDF döküm tablolarından operatör sütunu kaldırıldı; operatör kaynak başlığında.
+- PDF'te dosya adı kaynak başlığının altında; istatistik/bilgi dosyaları tablo.
+- PDF künyesine bilirkişi ve rapor tarihi eklendi.
+- Yoğunluk tablosunda gece saatleri kırmızı.
+- PDF üretimi `pdf-export.js` modülüne alındı ve test edildi.
+- Çoklu dava: seçilmeyen dosyalar davada kalmıyor; dava geçişinde son hâl kaydedilir.
+- Ölü "Son çalışma" bandı kaldırıldı.
 
 ## v1.10.1 — 2026-12-09
 - PDF: top5 altında gece-diğer (arama+SMS) tablosu.

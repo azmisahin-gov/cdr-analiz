@@ -272,6 +272,84 @@ test("UDF çoklu kaynakta kaynak bazında analiz içerir", () => {
   assert.ok(texts.some((t) => t.includes("KAYNAK 2 — Telefon:") && t.includes("Operatör: Vodafone")));
   assert.ok(texts.some((t) => t.includes("Dosya: turkcell.csv:Sheet1")));
   assert.ok(texts.some((t) => t.includes("Dosya: vodafone.csv:Sheet1")));
+  const blocks = draft.model.blocks;
+  const header1 = blocks.findIndex((b) => b.runs && /^KAYNAK 1 —/.test(b.runs[0].text));
+  const header2 = blocks.findIndex((b) => b.runs && /^KAYNAK 2 —/.test(b.runs[0].text));
+  const breakIdx = blocks.findIndex((b) => b.type === "pageBreak");
+  assert.ok(header1 > 0);
+  assert.ok(breakIdx > header1 && header2 > breakIdx);
+  assert.equal(blocks[header1 + 1].runs[0].text, "Dosya: turkcell.csv:Sheet1");
+});
+
+group("Ek-1 PDF yerleşimi");
+test("PDF sütunlarında operatör tekrarı yok, gece sütunu Saat", () => {
+  assert.equal(core.PDF_COLS.indexOf("Operatör"), -1);
+  assert.equal(core.PDF_COLS[core.PDF_NIGHT_COL], "Saat");
+  const { built } = build();
+  built.records[0].sourceOperator = "Turkcell";
+  const vals = core.pdfRowValues(built.records[0]);
+  assert.equal(vals.length, core.PDF_COLS.length);
+  assert.equal(vals.indexOf("Turkcell"), -1);
+});
+test("ilk N dışındaki gece dökümü 10 numarayla sınırlı değil", () => {
+  const rows = ["Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre"];
+  for (let i = 0; i < 6; i++) rows.push((i + 1) + ",01,5551234,5321112233,2023-09-17 10:0" + i + ":00,10");
+  for (let i = 0; i < 20; i++) rows.push((100 + i) + ",01,5551234,555000" + (1000 + i) + ",2023-09-18 23:" + String(10 + i) + ":00,5");
+  const { built } = build(rows.join("\n"));
+  const a = core.analyze(built.records, core.DEFAULTS);
+  assert.equal(a.other.length, 16);
+  const plan = core.pdfGroups(a);
+  assert.equal(plan.other.length, 16);
+  assert.equal(plan.other.reduce((n, g) => n + g.count, 0), 16);
+  assert.ok(plan.other.every((g) => g.records.every((r) => r.night)));
+});
+test("ilk N dökümü yalnızca gece/uzun/SMS kriterli kayıtları içerir", () => {
+  const csv = [
+    "Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre",
+    "1,01,5551234,5321112233,2023-09-17 10:00:00,60",
+    "2,01,5551234,5321112233,2023-09-17 23:00:00,60",
+    "3,31,5551234,5321112233,2023-09-18 12:00:00,0",
+  ].join("\n");
+  const { built } = build(csv);
+  const a = core.analyze(built.records, core.DEFAULTS);
+  const plan = core.pdfGroups(a);
+  assert.equal(plan.top.length, 1);
+  assert.equal(plan.top[0].count, 2);
+  assert.ok(plan.top[0].records.every((r) => r.night || r.kind === "sms"));
+});
+
+globalThis.CDRCore = core;
+const pdfExport = require("../pdf-export.js");
+test("PDF bölüm sırası: özet → ilk N döküm → gece-diğer → yoğunluk", () => {
+  const rows = ["Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre"];
+  for (let i = 0; i < 6; i++) rows.push((i + 1) + ",01,5551234,5321112233,2023-09-17 23:0" + i + ":00,10");
+  for (let i = 0; i < 20; i++) rows.push((100 + i) + ",01,5551234,555000" + (1000 + i) + ",2023-09-18 23:" + String(10 + i) + ":00,5");
+  const { built } = build(rows.join("\n"));
+  const a = core.analyze(built.records, core.DEFAULTS);
+  const plan = pdfExport.buildPlan(a, [{ name: built.records[0].source, line: "5551234", operator: "Turkcell" }]);
+  assert.equal(plan.length, 1);
+  assert.deepEqual(plan[0].sections.map((s) => s.type), ["summary", "topDetails", "otherDetails", "density"]);
+  assert.equal(plan[0].sections[1].groups.length, 5);
+  assert.equal(plan[0].sections[2].groups.length, 16);
+  assert.equal(plan[0].sections[3].hours.length, 24);
+});
+test("PDF üretimi hata vermeden tamamlanır", () => {
+  globalThis.window = globalThis;
+  const j = require("../vendor/jspdf.umd.min.js");
+  const plugin = require("../vendor/jspdf.plugin.autotable.min.js");
+  (plugin.applyPlugin || plugin.default || plugin)(j.jsPDF);
+  require("../vendor/pdf-fonts.js");
+  const { built } = build();
+  const a = core.analyze(built.records, core.DEFAULTS);
+  const doc = pdfExport.buildPdfDoc(a, {
+    jsPDF: j.jsPDF,
+    fonts: globalThis.PDF_FONTS,
+    sources: [{ name: built.records[0].source, line: "5551234", operator: "Turkcell" }],
+    reportDate: "09.12.2026",
+  });
+  assert.ok(doc.getNumberOfPages() >= 1);
+  const out = Buffer.from(doc.output("arraybuffer"));
+  assert.ok(out.length > 5000);
 });
 
 group("Sürüm");
