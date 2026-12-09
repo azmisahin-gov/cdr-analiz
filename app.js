@@ -20,6 +20,14 @@
   const $ = (id) => document.getElementById(id);
 
   const WS_DB = "cdr-analiz-workspace", WS_STORE = "last", CASES_STORE = "cases";
+  let storageWarned = false;
+  function storageFailed(err) {
+    console.error("Depolama hatası:", err);
+    setStatus("Dava kaydedilemedi");
+    if (storageWarned) return;
+    storageWarned = true;
+    alert(CDRCore.storageErrorText(err));
+  }
   function wsOpen() {
     return new Promise((resolve, reject) => {
       if (!window.indexedDB) { reject(new Error("IndexedDB desteklenmiyor")); return; }
@@ -93,8 +101,8 @@
     try {
       const files = (items || []).filter((it) => it && it.buf).map((it) => ({ name: it.name, buf: it.buf }));
       if (!files.length) return;
-      wsPut({ files: files, savedAt: Date.now() }).catch(() => {});
-    } catch (e) { /* kota/izin hatasında sessiz geç */ }
+      wsPut({ files: files, savedAt: Date.now() }).catch(storageFailed);
+    } catch (e) { storageFailed(e); }
   }
   async function saveWorkspaceMeta(sources) {
     try {
@@ -103,7 +111,7 @@
       rec.sources = (sources || []).map((s) => ({ name: s.name, operator: s.operator || "", line: s.line || "" }));
       rec.savedAt = Date.now();
       await wsPut(rec);
-    } catch (e) { /* sessiz geç */ }
+    } catch (e) { storageFailed(e); }
   }
 
   function currentReportInfo() {
@@ -136,7 +144,7 @@
     const now = Date.now();
     currentCaseId = "case-" + now.toString(36) + "-" + Math.random().toString(36).slice(2, 7);
     const obj = { id: currentCaseId, name: defaultCaseName(info), files: files || [], sources: [], reportInfo: info, createdAt: now, updatedAt: now };
-    return casePut(obj).then(() => { renderCaseList(); return currentCaseId; }).catch(() => currentCaseId);
+    return casePut(obj).then(() => { renderCaseList(); return currentCaseId; }).catch((e) => { storageFailed(e); return currentCaseId; });
   }
   function saveCurrentCase(sources) {
     if (!currentCaseId) return ensureCase(activeFiles);
@@ -154,7 +162,7 @@
         updatedAt: now,
       };
       return casePut(obj).then(() => { renderCaseList(); });
-    }).catch(() => {});
+    }).catch(storageFailed);
   }
   function renderCaseList() {
     caseAll().then((cases) => {
@@ -215,7 +223,7 @@
         }
       }
       renderCaseList();
-    }).catch(() => renderCaseList());
+    }).catch((e) => { storageFailed(e); renderCaseList(); });
   }
   function showWorkspaceBanner(rec) {
     const el = $("workspaceBanner");
@@ -694,54 +702,58 @@
 
   async function parseFileForBatch(item, opts) {
     let buf = item.buf;
+    const label = item.label || item.name;
     try {
-      if (CDRCore.looksEncrypted(buf)) buf = await askPassword(buf, item.name);
+      if (CDRCore.looksEncrypted(buf)) buf = await askPassword(buf, label);
     } catch (e) {
-      return { name: item.name, status: "skipped", reason: "Parola girilmediği için atlandı." };
+      return { name: label, status: "skipped", reason: "Parola girilmediği için atlandı." };
     }
     if (isPdf(buf)) {
       let rows;
       try { rows = await extractPdfRows(buf); }
       catch (e) {
-        return { name: item.name, status: "error", reason: "PDF okunamadı: " + ((e && e.message) || e) };
+        return { name: label, status: "error", reason: "PDF okunamadı: " + ((e && e.message) || e) };
       }
       const totalChars = rows.reduce((n, r) => n + r.join("").length, 0);
       if (!rows.length || totalChars < 20) {
-        return { name: item.name, status: "info", reason: "Metin katmanı yok/taranmış PDF; bilgi dosyası olarak eklendi." };
+        return { name: label, status: "info", reason: "Metin katmanı yok/taranmış PDF; bilgi dosyası olarak eklendi." };
       }
-      const g = CDRCore.readGridFromRows(rows, item.name);
-      if (!g) return { name: item.name, status: "info", reason: "CDR tablosu bulunamadı; bilgi/üst yazı dosyası." };
+      const g = CDRCore.readGridFromRows(rows, label);
+      if (!g) return { name: label, status: "info", reason: "CDR tablosu bulunamadı; bilgi/üst yazı dosyası." };
       const m = loadMapping(g.headers) || CDRCore.autoMap(g.headers);
       if (!CDRCore.isMappingComplete(m)) {
-        return { name: item.name, status: "info", reason: "CDR sütunları tanınamadı; bilgi/üst yazı dosyası." };
+        return { name: label, status: "info", reason: "CDR sütunları tanınamadı; bilgi/üst yazı dosyası." };
       }
       const built = CDRCore.buildRecords(g, m, opts);
-      if (!built.records.length) return { name: item.name, status: "info", reason: "Tarih okunamadı; bilgi dosyası." };
-      return { name: item.name, sourceName: g.name, status: "data", records: built.records, own: built.own, reason: "" };
+      if (!built.records.length) return { name: label, status: "info", reason: "Tarih okunamadı; bilgi dosyası." };
+      return { name: label, sourceName: g.name, status: "data", records: built.records, own: built.own, reason: "" };
     }
     let gs;
-    try { gs = await readGridsAsync(buf, item.name); }
-    catch (e) { return { name: item.name, status: "error", reason: "Dosya okunamadı: " + ((e && e.message) || e) }; }
-    if (!gs || !gs.length) return { name: item.name, status: "info", reason: "Veri sayfası bulunamadı; bilgi dosyası." };
+    try { gs = await readGridsAsync(buf, label); }
+    catch (e) { return { name: label, status: "error", reason: "Dosya okunamadı: " + ((e && e.message) || e) }; }
+    if (!gs || !gs.length) return { name: label, status: "info", reason: "Veri sayfası bulunamadı; bilgi dosyası." };
     for (const g of gs) {
       const m = loadMapping(g.headers) || CDRCore.autoMap(g.headers);
       if (!CDRCore.isMappingComplete(m)) continue;
       const built = CDRCore.buildRecords(g, m, opts);
       if (!built.records.length) continue;
-      return { name: item.name, sourceName: g.name, status: "data", records: built.records, own: built.own, reason: "" };
+      return { name: label, sourceName: g.name, status: "data", records: built.records, own: built.own, reason: "" };
     }
-    return { name: item.name, status: "info", reason: "CDR sütunları tanınamadı; bilgi dosyası." };
+    return { name: label, status: "info", reason: "CDR sütunları tanınamadı; bilgi dosyası." };
   }
 
   function processBatch(items, metaSources) {
     const opts = readSettings();
     const results = [];
+    // Aynı adlı dosyalar tek kaynakta birleşmesin: a.csv, a.csv (2) ...
+    const labels = CDRCore.uniqueLabels(items.map((it) => it.name));
     (async () => {
-      for (const item of items) {
-        showMsg("info", "Dosyalar işleniyor… " + (results.length + 1) + "/" + items.length + " · " + esc(item.name));
+      for (let i = 0; i < items.length; i++) {
+        const item = Object.assign({}, items[i], { label: labels[i] });
+        showMsg("info", "Dosyalar işleniyor… " + (results.length + 1) + "/" + items.length + " · " + esc(item.label));
         let res;
         try { res = await parseFileForBatch(item, opts); }
-        catch (e) { res = { name: item.name, status: "error", reason: (e && e.message) || String(e) }; }
+        catch (e) { res = { name: item.label, status: "error", reason: (e && e.message) || String(e) }; }
         results.push(res);
       }
       renderBatchReview(results, opts, metaSources);
@@ -1543,10 +1555,10 @@
         doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
         doc.text("Kriterlere uyan kayıt yok.", margin, y + 6); y += 18;
       } else {
-        const byNum = CDRCore.groupByNumber(shown);
-        byNum.forEach((g) => {
+        CDRCore.topBreakdown(shown, sa.tops).forEach((g) => {
           if (y > pageH - 110) { doc.addPage(); y = 46; }
           doc.setFont("DejaVu", "bold"); doc.setFontSize(9); doc.setTextColor(40);
+          if (!g.count) { doc.text("Numara: " + g.key + " — kriterlere uyan kayıt yok", margin, y); y += 14; return; }
           doc.text("Numara: " + g.key + " — " + g.count + " kayıt, " + g.totalSec + " sn", margin, y); y += 4;
           doc.autoTable({
             startY: y, head: [PDF_COLS], body: g.records.map(pdfRow), theme: "grid", styles: recStyle, headStyles: recHead,
@@ -1661,7 +1673,7 @@
       b.title = basic ? "Gelişmiş seçenekleri aç" : "Basit görünüme dön";
     }
     const fi = $("fileInput");
-    if (fi) fi.multiple = !basic;
+    if (fi) fi.multiple = true;
     if (basic) {
       const act = document.querySelector(".tab-btn.active");
       if (act && act.dataset.expert) switchTab("summary");
@@ -1759,6 +1771,7 @@
           version: VERSION,
           sources: current.sources || [],
           reportInfo: {
+            caseName: live.caseName || "",
             courtName: live.courtName || "",
             caseNo: live.caseNo || "",
             expertName: live.expertName || "",
