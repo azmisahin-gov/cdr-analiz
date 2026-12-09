@@ -12,7 +12,7 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 **https://azmisahin-gov.github.io/cdr-analiz/**
 
-Güncel sürüm: **v1.9.1**
+Güncel sürüm: **v1.10.0**
 
 > **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
 
@@ -50,8 +50,9 @@ Uzun açıklamalar ekranda değil, sağ üstteki **?** düğmesindeki yardım pe
 - **Ek-1 ayrıntılı döküm**: kişi bazında tarih-saat-süre listesi (PDF, ayrı sekmede)
 - **Operatör kolonu**: her kaynak dosya için manuel girilir; raporda aynen kullanılır, tahmin edilmez
 - **Kaynaklar ve operatörler paneli**: her dosya için manuel operatör; tek raporda kaynak bazında ayrı analiz
+- **Çoklu dava yönetimi**: her dava kendi dosyaları + operatör/telefon + mahkeme künyesiyle saklanır; **Yeni dava / Aç / Sil**
+- **Dava adı**: boşsa dosya no / mahkeme / tarih ile otomatik adlandırılır
 - **Dosya listesi inceleme**: her dosya için checkbox, otomatik Veri/Bilgi etiketi, operatör + telefon; "Seçili dosyaları uygula"
-- **Son çalışma (IndexedDB)**: dosyalar cihazda saklanır; "Geri yükle" ile tekrar yükleme yok
 - **Kaynak bazında analiz**: her operatör/telefon için ayrı gün×saat yoğunluğu, en çok 5 numara, gece-diğer ve en uzun 10 görüşme
 - **Çoklu dosya kaynak özeti**: dosya, operatör, kayıt sayısı ve tarih aralığı
 - **Çıktı rolleri**: **UDF** = UYAP'ta düzenlenebilir resmî rapor taslağı; **Ek-1 PDF** = ayrıntılı döküm; **Excel/CSV** = veri eki
@@ -95,8 +96,8 @@ Tarih+saat **ayrı veya birleşik**, tarih biçimi `GG.AA.YYYY` / `GG/AA/YYYY` /
 
 ## Kullanım
 
-1. Sayfayı açın (canlı demo veya `index.html`).
-2. **Rapor bilgileri** panelini doldurun: mahkeme, dosya no, bilirkişi, görevlendirme tarihi, incelenen hat, operatör ve mahkemenin soruları.
+1. Sayfayı açın. **Davalar** panelinden **Yeni dava** ile başlayın; kayıtlı bir dava varsa **Aç** ile dosyaları tekrar yüklemeden açın.
+2. **Rapor bilgileri** panelini doldurun: dava adı, mahkeme, dosya no, bilirkişi, görevlendirme tarihi, incelenen hat, operatör ve mahkemenin soruları.
 3. `.xlsx`, `.xls`, `.csv` veya **dijital `.pdf`** dosyalarınızı sürükleyip bırakın — **birden fazla dosya** seçebilirsiniz.
    Aynı davaya ait Turkcell/Vodafone/Türk Telekom dosyalarını birlikte yükleyin; her dosya ayrı kaynak olarak listelenir.
    Sütunlar otomatik eşlenir; tanınmazsa **Sütunları eşle** ekranından elle seçip **Analiz et**'e basın.
@@ -108,7 +109,7 @@ Tarih+saat **ayrı veya birleşik**, tarih biçimi `GG.AA.YYYY` / `GG/AA/YYYY` /
 5. Sonuç ekranındaki **Kaynaklar ve operatörler** panelinde gerekirse bilgileri düzeltip **Bilgileri uygula**'ya basın.
 6. **Raporu editörde aç (UDF)** ile ana raporu, **Ek-1: Ayrıntılı döküm (PDF)** ile kriterlere uyan kayıt listesini açın.
    Excel/CSV yalnızca yardımcı veri ekidir (Uzman modunda).
-   Sayfa yenilenirse **"Son çalışma — Geri yükle"** ile dosyalar ve operatör/telefon bilgileri tekrar yüklenmeden açılır.
+   Dava otomatik kaydedilir; sonra **Davalar** panelinden **Aç** ile devam edebilirsiniz.
 
 ### Basit Mod / Uzman Modu
 

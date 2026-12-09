@@ -1,12 +1,19 @@
 # Yol Haritası
 
 Sürüm numarası tek kaynaktan gelir: `version.js` → `VERSION`. Arayüz etiketi, `version.json`,
-`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.9.1.**
+`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.10.0.**
 
 ## Sürüm kuralı
 - Her değişiklikte `npm run version:set -- x.y.z` çalıştırılır.
 - `CHANGELOG.md` içine `## [x.y.z]` girdisi ve bu dosyadaki ilgili başlık eklenir.
 - `npm run version:check` ve `npm test` yeşil olmadan yayına alınmaz.
+
+## v1.10.0 — 2026-12-09
+- Çoklu dava: Davalar paneli, Yeni dava, Aç, Sil.
+- Dava bazında dosya + operatör/telefon + rapor künyesi saklanır.
+- Dava adı alanı.
+- Eski son çalışma "Önceki çalışma" davasına taşınır.
+- Şifre saklanmaz.
 
 ## v1.9.1 — 2026-12-09
 - UDF kaynak başlığı telefon+operatör; dosya adı altta.

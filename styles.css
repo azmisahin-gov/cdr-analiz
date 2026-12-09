@@ -184,6 +184,13 @@ body.dark .settings-row textarea { background: #0f1720; color: var(--ink); }
 body.dark .batch-row input[type=text] { background: #0f1720; }
 .ws-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ws-banner .ws-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.case-panel { margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 12px 14px; }
+.case-panel > summary { cursor: pointer; font-weight: 700; color: var(--brand); }
+.case-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.case-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px dashed var(--line); }
+.case-row .case-name { font-weight: 600; font-size: .86rem; }
+.case-row .case-meta { font-size: .74rem; color: var(--muted); }
+.case-row .case-btns { display: flex; gap: 6px; }
 
 /* ---------- parola kutusu ---------- */
 .pw-box { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }

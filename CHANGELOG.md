@@ -4,6 +4,18 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.10.0] - 2026-12-09
+
+### Eklendi
+- **Çoklu dava yönetimi**: "Davalar" paneli; **Yeni dava**, **Aç**, **Sil**.
+- Her dava kendi dosyalarını, operatör/telefon bilgilerini ve rapor künyesini (mahkeme, dosya no, bilirkişi, sorular) saklar.
+- "Dava adı" alanı; boşsa dosya no / mahkeme / tarih ile otomatik adlandırılır.
+- Eski "son çalışma" kaydı ilk açılışta **"Önceki çalışma"** adlı davaya taşınır.
+
+### Değişti
+- "Son çalışma" hızlı geri yükleme yerine **Davalar listesi** kullanılıyor.
+- Şifreli dosyalar orijinal haliyle saklanır; **parola kaydedilmez**, açarken tekrar sorulur.
+
 ## [1.9.1] - 2026-12-09
 
 ### Değişti
