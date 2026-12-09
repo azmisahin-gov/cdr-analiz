@@ -12,7 +12,7 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 **https://azmisahin-gov.github.io/cdr-analiz/**
 
-Güncel sürüm: **v1.8.1**
+Güncel sürüm: **v1.9.0**
 
 > **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
 
@@ -50,6 +50,8 @@ Uzun açıklamalar ekranda değil, sağ üstteki **?** düğmesindeki yardım pe
 - **Ek-1 ayrıntılı döküm**: kişi bazında tarih-saat-süre listesi (PDF, ayrı sekmede)
 - **Operatör kolonu**: her kaynak dosya için manuel girilir; raporda aynen kullanılır, tahmin edilmez
 - **Kaynaklar ve operatörler paneli**: her dosya için manuel operatör; tek raporda kaynak bazında ayrı analiz
+- **Dosya listesi inceleme**: her dosya için checkbox, otomatik Veri/Bilgi etiketi, operatör + telefon; "Seçili dosyaları uygula"
+- **Son çalışma (IndexedDB)**: dosyalar cihazda saklanır; "Geri yükle" ile tekrar yükleme yok
 - **Kaynak bazında analiz**: her operatör/telefon için ayrı gün×saat yoğunluğu, en çok 5 numara, gece-diğer ve en uzun 10 görüşme
 - **Çoklu dosya kaynak özeti**: dosya, operatör, kayıt sayısı ve tarih aralığı
 - **Çıktı rolleri**: **UDF** = UYAP'ta düzenlenebilir resmî rapor taslağı; **Ek-1 PDF** = ayrıntılı döküm; **Excel/CSV** = veri eki
@@ -101,9 +103,12 @@ Tarih+saat **ayrı veya birleşik**, tarih biçimi `GG.AA.YYYY` / `GG/AA/YYYY` /
    (Taranmış/resim PDF'te metin katmanı yoktur; OCR gerekir — en iyisi operatörden Excel/CSV istemek.)
    **Üst yazı/bilgi PDF'leri** analiz edilmez; İnceleme Materyali'nde "Bilgi" olarak listelenir. İhtiyaç yoksa hiç yüklemeyin.
    **Şifreli Excel** dosyaları için sırayla parola sorulur; istenirse "Bu dosyayı atla" ile geçilir.
-4. Sonuç ekranındaki **Kaynaklar ve operatörler** panelinde her dosya için **operatör + telefon numarası** yazın ve **Bilgileri uygula**'ya basın.
-5. **Raporu editörde aç (UDF)** ile ana raporu, **Ek-1: Ayrıntılı döküm (PDF)** ile kişi bazında kayıt listesini açın.
+4. Açılan **Dosya listesi** ekranında her dosya için **Veri/Bilgi** etiketini ve **operatör + telefon** alanlarını kontrol edin.
+   Üst yazıları istemiyorsanız checkbox'larını kaldırın; **"Seçili dosyaları uygula"**ya basın.
+5. Sonuç ekranındaki **Kaynaklar ve operatörler** panelinde gerekirse bilgileri düzeltip **Bilgileri uygula**'ya basın.
+6. **Raporu editörde aç (UDF)** ile ana raporu, **Ek-1: Ayrıntılı döküm (PDF)** ile kriterlere uyan kayıt listesini açın.
    Excel/CSV yalnızca yardımcı veri ekidir (Uzman modunda).
+   Sayfa yenilenirse **"Son çalışma — Geri yükle"** ile dosyalar tekrar yüklenmeden açılır.
 
 ### Basit Mod / Uzman Modu
 
@@ -194,6 +199,7 @@ Rapor şu bölümlerle gelir:
 6. Ekler (Ek-1 kaynak bazında ayrıntılı döküm, Ek-2 orijinal operatör dosyaları)
 
 > Toplu/aggregate analiz yoktur; her operatör ve telefon numarası kendi bölümünde analiz edilir.
+> Ek-1 PDF'te yalnızca **gece + uzun + SMS** kriterlerine uyan kayıtlar yer alır; en çok 5 / gece-diğer / en uzun 10 tabloları UDF'dedir, PDF'te yoktur.
 
 Editörden **PDF**, **Word** veya **.udf** (UYAP) olarak kaydedilir.
 

@@ -98,18 +98,18 @@
     blocks.push(heading(num() + "İNCELEME MATERYALİ"));
     if (sources.length) {
       blocks.push(table(
-        ["#", "Kaynak / Dosya", "Tür", "Operatör", "Telefon", "Kayıt", "İlk", "Son"],
+        ["#", "Kaynak / Dosya", "Telefon", "Operatör", "Tür", "Kayıt", "İlk", "Son"],
         sources.map((s, i) => [
           i + 1,
           s.name || "—",
-          s.kind === "info" ? "Bilgi" : "Veri",
-          s.operator || "—",
           s.line || "—",
+          s.operator || "—",
+          s.kind === "info" ? "Bilgi" : "Veri",
           s.count == null ? "—" : s.count,
           s.first ? fmtDate(s.first) : "—",
           s.last ? fmtDate(s.last) : "—",
         ]),
-        [24, 180, 50, 65, 70, 40, 50, 50]
+        [24, 180, 75, 70, 50, 40, 50, 50]
       ));
       if (sources.some((s) => s.kind === "info")) {
         blocks.push(p("Bilgi/üst yazı dosyaları analiz edilmedi; yalnızca materyal listesinde yer alır.", { marks: smallNote, spaceAfter: 4 }));
@@ -137,8 +137,9 @@
       const sa = root.CDRCore.analyze(recs, a.opts);
       const src = sources.find((s) => s.name === key) || {};
       sourceIndex += 1;
-      blocks.push(p("KAYNAK " + sourceIndex + " — " + (src.operator || "Operatör belirtilmedi"), { marks: { bold: true, fontFamily: FONT, fontSize: 11, color: "#1f4e78" }, spaceBefore: 10, spaceAfter: 2 }));
-      blocks.push(p("Telefon: " + (src.line || "—") + "  ·  Dosya: " + key, { marks: { fontFamily: FONT, fontSize: 9 }, spaceAfter: 4 }));
+      blocks.push({ type: "pageBreak" });
+      blocks.push(p("KAYNAK " + sourceIndex + " — " + key, { marks: { bold: true, fontFamily: FONT, fontSize: 11, color: "#1f4e78" }, spaceBefore: 10, spaceAfter: 2 }));
+      blocks.push(p("Telefon: " + (src.line || "—") + "  ·  Operatör: " + (src.operator || "—"), { marks: { fontFamily: FONT, fontSize: 9 }, spaceAfter: 4 }));
 
       blocks.push(table(
         ["Toplam kayıt", "Arama", "SMS", "Veri", "Gece", "Uzun (> " + o.longSeconds + " sn)"],
@@ -171,14 +172,14 @@
       if (other.length) {
         blocks.push(table(
           ["#", "Numara", "Arama", "SMS", "Toplam sn"],
-          other.slice(0, 15).map((g, i) => {
+          other.slice(0, 10).map((g, i) => {
             const gc = g.records.filter((r) => r.kind === "call").length;
             const gs = g.records.filter((r) => r.kind === "sms").length;
             return [i + 1, g.key, gc, gs, g.totalSec];
           }),
           [24, 120, 50, 50, 70]
         ));
-        if (other.length > 15) blocks.push(p("(" + other.length + " numaradan ilk 15'i gösterilmiştir.)", { marks: smallNote }));
+        if (other.length > 10) blocks.push(p("(" + other.length + " numaradan ilk 10'u gösterilmiştir.)", { marks: smallNote }));
       } else {
         blocks.push(p("Kayıt yok.", { marks: { fontFamily: FONT, fontSize: 9 } }));
       }

@@ -269,10 +269,10 @@ test("UDF çoklu kaynakta kaynak bazında analiz içerir", () => {
   };
   draft.model.blocks.forEach(walk);
   assert.ok(texts.some((t) => t.includes("KAYNAK BAZINDA ANALİZ")));
-  assert.ok(texts.some((t) => t.includes("turkcell.csv:Sheet1")));
-  assert.ok(texts.some((t) => t.includes("vodafone.csv:Sheet1")));
-  assert.ok(texts.some((t) => t.includes("KAYNAK 1 — Turkcell")));
-  assert.ok(texts.some((t) => t.includes("KAYNAK 2 — Vodafone")));
+  assert.ok(texts.some((t) => t.includes("KAYNAK 1 — turkcell.csv:Sheet1")));
+  assert.ok(texts.some((t) => t.includes("KAYNAK 2 — vodafone.csv:Sheet1")));
+  assert.ok(texts.some((t) => t.includes("Operatör: Turkcell")));
+  assert.ok(texts.some((t) => t.includes("Operatör: Vodafone")));
 });
 
 group("Sürüm");

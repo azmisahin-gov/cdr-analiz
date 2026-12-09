@@ -1,6 +1,6 @@
 # CDR / HTS Analiz Aracı — Devir‑Teslim ve Bakım Talimatnamesi
 
-> **Sürüm:** 1.8.1 · **Tarih:** 2026‑12‑09 · **Durum:** Kaynak bazında analiz + telefon numarası + kaynak bazında Ek-1 + panel düzeni
+> **Sürüm:** 1.9.0 · **Tarih:** 2026‑12‑09 · **Durum:** Kaynak bazında analiz + dosya listesi + IndexedDB son çalışma + kriterli Ek-1
 > **Kapsam:** Bu belge, projeyi devralacak kişiye/ekibe **her şeyi kontrol etme, yeniden düzenleme,
 > sadeleştirme, silme ve ekleme** yetkisi ve yol haritası vermek için yazılmıştır.
 > Kod bilmeyen bir yönetici de, geliştirici de bu belgeden yararlanabilir.

@@ -4,6 +4,23 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.9.0] - 2026-12-09
+
+### Eklendi
+- **Dosya listesi inceleme ekranı**: her dosya için checkbox, otomatik **Veri / Bilgi** etiketi, operatör ve telefon alanı; **"Seçili dosyaları uygula"** ile sadece seçilenler işlenir.
+- **Son çalışma (IndexedDB)**: dosyalar cihazda saklanır; sayfa yenilense bile "Geri yükle" ile tekrar yüklemeye gerek kalmaz. "Sil" ile temizlenir.
+
+### Değişti
+- UDF İnceleme Materyali tablosunda **Kaynak / Dosya → Telefon → Operatör** sırası; telefon artık ayrı altta değil.
+- UDF kaynak başlığı: **Kaynak adı → Telefon → Operatör**.
+- UDF "İlk 5 dışındaki gece aramaları" listesi **15 → 10** numara.
+- UDF'de **her kaynak yeni sayfada** başlıyor.
+- **Ek-1 PDF**:
+  - En çok konuşulan 5 / gece-diğer / en uzun 10 tabloları kaldırıldı.
+  - Yalnızca **gece + uzun + SMS** kriterlerine uyan kayıtlar gösteriliyor; beyaz (kriter dışı) satırlar yok.
+  - Kriter satırı (gece aralığı, uzun eşiği, SMS dahil) PDF başında yazıyor.
+  - Her kaynak **yeni sayfada** başlıyor.
+
 ## [1.8.1] - 2026-12-09
 
 ### Düzeltildi
