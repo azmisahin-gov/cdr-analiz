@@ -126,6 +126,10 @@
     const sources = (current && current.sources) || [];
     if (!sources.length) { panel.classList.add("hidden"); return; }
     panel.classList.remove("hidden");
+    const dataCount = sources.filter((s) => s.kind !== "info").length;
+    const infoCount = sources.filter((s) => s.kind === "info").length;
+    const sum = panel.querySelector("summary");
+    if (sum) sum.textContent = "Kaynaklar ve operatörler (" + dataCount + " veri" + (infoCount ? ", " + infoCount + " bilgi" : "") + ")";
     $("sourceRows").innerHTML = sources.map((s, i) =>
       '<div class="source-row"><span class="source-name">' + esc(s.name) + '</span>' +
       '<label>Operatör <input type="text" data-src-op="' + i + '" value="' + esc(s.operator || "") + '" placeholder="Turkcell / Vodafone / Türk Telekom"></label>' +

@@ -4,6 +4,13 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.8.1] - 2026-12-09
+
+### Düzeltildi
+- "Kaynaklar ve operatörler" paneli varsayılan kapalı ve kaydırmalı; alt sonuç alanı artık küçülmüyor.
+- Panel başlığında **kaç veri, kaç bilgi dosyası** olduğu gösteriliyor.
+- Üst yazılara ihtiyaç yoksa hiç yüklenmemesi gerektiği yardım metnine eklendi.
+
 ## [1.8.0] - 2026-12-09
 
 ### Değişti
