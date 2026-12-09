@@ -104,7 +104,9 @@ analiz → UDF modeli
                                     └─ Yazdır
 ```
 
-- Rapor içeriği: başlık, özet tablosu, en çok konuşulan N, gece‑diğer, yöntem/sınırlar.
+- Rapor içeriği (v1.5): başlık, özet + kurallar, **gün×saat ısı haritası (gömülü PNG)**,
+  en çok konuşulan N, gece‑diğer, en uzun 10 görüşme, baz & IMEI, iki numara, yöntem/sınırlar.
+- PDF raporuna da aynı ısı haritası gömülüyor (bölüm 6).
 - Boyut: örnek raporda **17 KB JSON** (URL yolu ~23 KB base64) — sınırların çok altında.
 - Doğrulama: editörde 1 sayfa, 251 kelime, tablolar ve başlıklar doğru; düzenleme etkin.
 - Editör tarafındaki değişiklik: `apps/web-editor/src/App.tsx` içinde ~40 satır

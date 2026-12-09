@@ -1,6 +1,6 @@
 # CDR / HTS Analiz Aracı — Devir‑Teslim ve Bakım Talimatnamesi
 
-> **Sürüm:** 1.4 · **Tarih:** 2026‑12‑08 · **Durum:** P0 + P1 uygulandı; UDF‑JS editör aktarımı eklendi (v1.4)
+> **Sürüm:** 1.5 · **Tarih:** 2026‑12‑08 · **Durum:** P0 + P1 + editör aktarımı; rapora ısı haritası gömüldü (v1.5)
 > **Kapsam:** Bu belge, projeyi devralacak kişiye/ekibe **her şeyi kontrol etme, yeniden düzenleme,
 > sadeleştirme, silme ve ekleme** yetkisi ve yol haritası vermek için yazılmıştır.
 > Kod bilmeyen bir yönetici de, geliştirici de bu belgeden yararlanabilir.
@@ -316,6 +316,8 @@ const DEFAULTS = { topN: 5, nightStart: "22:00", nightEnd: "07:00", longSeconds:
 - [ ] PDF'te "8) Yöntem ve sınırlar" bölümü; Excel'de "Yöntem" sayfası var.
 - [ ] "Editörde düzenle": UDF‑JS editörü yeni sekmede açılıyor, rapor düzenlenebilir geliyor
       (aynı kaynakta `?import`, farklı kaynakta `#udf`); bkz. `ENTEGRASYON.md`.
+- [ ] Raporda **Gün × Saat ısı haritası görseli** var (bölüm 2); PDF'te de bölüm 6'da gömülü.
+- [ ] Editör açılırken ayrıca dosya indirilmiyor (noopener düzeltmesi).
 - [ ] Excel açılıyor; renkler ve sekmeler yerinde; Türkçe karakterler doğru.
 - [ ] PDF açılıyor; gece kırmızı, uzun sarı; sayfa numarası var.
 - [ ] CSV Türkçe karakterlerle açılıyor (Excel'de).
