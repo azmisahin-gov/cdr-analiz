@@ -1,12 +1,20 @@
 # Yol Haritası
 
 Sürüm numarası tek kaynaktan gelir: `version.js` → `VERSION`. Arayüz etiketi, `version.json`,
-`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.9.0.**
+`package.json` ve raporlardaki sürüm aynı değeri kullanır. **Güncel sürüm: v1.9.1.**
 
 ## Sürüm kuralı
 - Her değişiklikte `npm run version:set -- x.y.z` çalıştırılır.
 - `CHANGELOG.md` içine `## [x.y.z]` girdisi ve bu dosyadaki ilgili başlık eklenir.
 - `npm run version:check` ve `npm test` yeşil olmadan yayına alınmaz.
+
+## v1.9.1 — 2026-12-09
+- UDF kaynak başlığı telefon+operatör; dosya adı altta.
+- UDF/PDF sürüm bilgisi başlıktan kaldırıldı.
+- PDF önce top5 tablosu, sonra top5 kriterli döküm.
+- PDF ilk sayfa boş değil; diğer kaynaklar yeni sayfa.
+- Operatör açılır listesi.
+- Geri yüklemede operatör/telefon bilgileri de geri gelir.
 
 ## v1.9.0 — 2026-12-09
 - Dosya listesi inceleme: checkbox, Veri/Bilgi etiketi, operatör/telefon, "Seçili dosyaları uygula".

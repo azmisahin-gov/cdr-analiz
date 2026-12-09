@@ -234,7 +234,6 @@ test("UDF taslağı taslak/e-imza uyarısı, sürüm ve sonuç bölümü içerir
   assert.ok(texts.some((t) => t.includes("EKLER")));
   assert.ok(texts.some((t) => t.includes("Test Mahkemesi")));
   assert.ok(texts.some((t) => t.includes("Turkcell")));
-  assert.ok(texts.some((t) => t.includes("Sürüm: v" + versionInfo.version)));
   assert.ok(draft.fileName.includes("Taslak-v" + versionInfo.version));
 });
 
@@ -269,10 +268,10 @@ test("UDF çoklu kaynakta kaynak bazında analiz içerir", () => {
   };
   draft.model.blocks.forEach(walk);
   assert.ok(texts.some((t) => t.includes("KAYNAK BAZINDA ANALİZ")));
-  assert.ok(texts.some((t) => t.includes("KAYNAK 1 — turkcell.csv:Sheet1")));
-  assert.ok(texts.some((t) => t.includes("KAYNAK 2 — vodafone.csv:Sheet1")));
-  assert.ok(texts.some((t) => t.includes("Operatör: Turkcell")));
-  assert.ok(texts.some((t) => t.includes("Operatör: Vodafone")));
+  assert.ok(texts.some((t) => t.includes("KAYNAK 1 — Telefon:") && t.includes("Operatör: Turkcell")));
+  assert.ok(texts.some((t) => t.includes("KAYNAK 2 — Telefon:") && t.includes("Operatör: Vodafone")));
+  assert.ok(texts.some((t) => t.includes("Dosya: turkcell.csv:Sheet1")));
+  assert.ok(texts.some((t) => t.includes("Dosya: vodafone.csv:Sheet1")));
 });
 
 group("Sürüm");

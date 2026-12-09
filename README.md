@@ -12,7 +12,7 @@ ve yazılı döküm raporu otomatik oluşsun.
 
 **https://azmisahin-gov.github.io/cdr-analiz/**
 
-Güncel sürüm: **v1.9.0**
+Güncel sürüm: **v1.9.1**
 
 > **Devir‑teslim / bakım talimatnamesi:** [TALIMATNAME.md](TALIMATNAME.md) — özellik denetimi, UI/UX önerileri, mimari, geliştirme ve test rehberi.
 
@@ -108,7 +108,7 @@ Tarih+saat **ayrı veya birleşik**, tarih biçimi `GG.AA.YYYY` / `GG/AA/YYYY` /
 5. Sonuç ekranındaki **Kaynaklar ve operatörler** panelinde gerekirse bilgileri düzeltip **Bilgileri uygula**'ya basın.
 6. **Raporu editörde aç (UDF)** ile ana raporu, **Ek-1: Ayrıntılı döküm (PDF)** ile kriterlere uyan kayıt listesini açın.
    Excel/CSV yalnızca yardımcı veri ekidir (Uzman modunda).
-   Sayfa yenilenirse **"Son çalışma — Geri yükle"** ile dosyalar tekrar yüklenmeden açılır.
+   Sayfa yenilenirse **"Son çalışma — Geri yükle"** ile dosyalar ve operatör/telefon bilgileri tekrar yüklenmeden açılır.
 
 ### Basit Mod / Uzman Modu
 
@@ -199,7 +199,7 @@ Rapor şu bölümlerle gelir:
 6. Ekler (Ek-1 kaynak bazında ayrıntılı döküm, Ek-2 orijinal operatör dosyaları)
 
 > Toplu/aggregate analiz yoktur; her operatör ve telefon numarası kendi bölümünde analiz edilir.
-> Ek-1 PDF'te yalnızca **gece + uzun + SMS** kriterlerine uyan kayıtlar yer alır; en çok 5 / gece-diğer / en uzun 10 tabloları UDF'dedir, PDF'te yoktur.
+> Ek-1 PDF'te her kaynak için önce **En Çok Konuşulan 5 Numara** tablosu, ardından bu 5 numaranın **gece + uzun + SMS** kriterli dökümü yer alır.
 
 Editörden **PDF**, **Word** veya **.udf** (UYAP) olarak kaydedilir.
 
