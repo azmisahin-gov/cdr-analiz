@@ -343,7 +343,8 @@
       }
       const startMin = dt.getHours() * 60 + dt.getMinutes();
       const night = isNightMin(startMin, ns, ne);
-      const long = sure > opts.longSeconds;
+      // SMS/veri kaydında görüşme süresi yoktur (0 sn); "uzun görüşme" yalnızca aramalara uygulanır.
+      const long = ct.kind === "call" && sure > opts.longSeconds;
       const end = new Date(dt.getTime() + sure * 1000);
       const endMin = end.getHours() * 60 + end.getMinutes();
       const endNight = isNightMin(endMin, ns, ne);
@@ -385,7 +386,22 @@
 
     const topKeys = tops.map((t) => t.key);
     const topSet = new Set(topKeys);
-    const other = rankSource.filter((r) => r.night && !topSet.has(r.numKey));
+    // Gece listesinde aramaların yanı sıra gece SMS'leri de gösterilir.
+    const other = records.filter((r) => r.night && !topSet.has(r.numKey) && (isCall(r) || r.kind === "sms"));
+
+    // Üst numaralarda arama/SMS dağılımı (sıralamaya SMS yalnızca includeSms ile girer)
+    const commByKey = new Map();
+    records.forEach((r) => {
+      if (!r.numKey || (r.kind !== "call" && r.kind !== "sms")) return;
+      let c = commByKey.get(r.numKey);
+      if (!c) { c = { calls: 0, sms: 0 }; commByKey.set(r.numKey, c); }
+      if (r.kind === "call") c.calls += 1; else c.sms += 1;
+    });
+    tops.forEach((t) => {
+      const c = commByKey.get(t.key) || { calls: 0, sms: 0 };
+      t.calls = c.calls;
+      t.sms = c.sms;
+    });
 
     const stats = {
       total: records.length,
@@ -461,7 +477,9 @@
   }
 
   function visibleRecords(recs, onlyHighlighted) {
-    return onlyHighlighted ? recs.filter((r) => r.night || r.long) : recs;
+    // SMS'in süresi olmadığı için "gece/uzun" filtresine hiçbir zaman takılmaz;
+    // gündüz SMS'leri de görünür kalır (gece olanlar arayüzde kırmızı saatle işaretlenir).
+    return onlyHighlighted ? recs.filter((r) => r.kind === "sms" || r.night || r.long) : recs;
   }
 
   function groupByNumber(recs) {
@@ -528,7 +546,8 @@
     const L = [];
     L.push("DÖKÜM RAPORU");
     L.push("=".repeat(60));
-    L.push("Kural: Gece = " + opts.nightStart + "-" + opts.nightEnd + " (saat KIRMIZI). Uzun = süre > " + opts.longSeconds + " sn (SARI).");
+    L.push("Kural: Gece = " + opts.nightStart + "-" + opts.nightEnd + " (saat KIRMIZI). Uzun = süre > " + opts.longSeconds + " sn (SARI, yalnızca aramalar).");
+    L.push("SMS: görüşme süresi yoktur; SMS satırları süreye bakılmaksızın listelenir (gece saati kırmızı).");
     L.push("Toplam kayıt: " + stats.total + " | Arama: " + stats.calls + " | SMS: " + stats.sms + " | Veri: " + stats.data);
     L.push("Filtre: " + (opts.dateFrom || "-") + " → " + (opts.dateTo || "-") + (opts.filterNumber ? " · Numara: " + opts.filterNumber : ""));
     if (analysis.baseSummary && analysis.baseSummary.length) L.push("Baz/hücre: " + analysis.baseSummary.length + " farklı nokta");
@@ -541,30 +560,32 @@
     L.push("");
     L.push("1) EN ÇOK KONUŞULAN " + tops.length + " NUMARA (karşı taraf)");
     tops.forEach((t, i) => {
-      L.push("   " + (i + 1) + ". " + t.key + " — " + t.count + " kayıt, toplam " + t.totalSec + " sn, gece " + t.night + ", uzun " + t.long + ", ilk " + fmtDate(t.first) + " " + fmtTime(t.first).slice(0, 5) + ", son " + fmtDate(t.last) + " " + fmtTime(t.last).slice(0, 5));
+      L.push("   " + (i + 1) + ". " + t.key + " — " + t.count + " kayıt (" + t.calls + " arama, " + t.sms + " SMS), toplam " + t.totalSec + " sn, gece " + t.night + ", uzun " + t.long + ", ilk " + fmtDate(t.first) + " " + fmtTime(t.first).slice(0, 5) + ", son " + fmtDate(t.last) + " " + fmtTime(t.last).slice(0, 5));
     });
     L.push("");
-    L.push("2) NUMARA BAZINDA GÖRÜŞME DÖKÜMÜ" + (opts.onlyHighlighted ? " (yalnızca gece/uzun satırlar)" : ""));
+    L.push("2) NUMARA BAZINDA GÖRÜŞME DÖKÜMÜ" + (opts.onlyHighlighted ? " (gece/uzun aramalar + tüm SMS)" : ""));
     analysis.topKeys.forEach((key, i) => {
       const sub = records.filter((r) => r.numKey === key);
       const shown = visibleRecords(sub, opts.onlyHighlighted);
       L.push("");
       L.push("   [" + (i + 1) + "] " + key + " — " + shown.length + " kayıt" + (opts.onlyHighlighted && shown.length !== sub.length ? " (toplam " + sub.length + ")" : ""));
-      if (!shown.length) { L.push("      İşaretli (gece/uzun) kayıt yok."); return; }
+      if (!shown.length) { L.push("      Kayıt yok."); return; }
       shown.forEach((r) => {
         const flags = [];
         if (r.night) flags.push("GECE");
         if (r.long) flags.push(">" + opts.longSeconds + "s");
-        L.push("      " + fmtDate(r.dt) + "  " + rangeNote(r) + "  " + r.sure + " sn  " + dirLabel(r.dir) + "  " + (flags.length ? "[" + flags.join(",") + "]" : ""));
+        L.push("      " + (r.kind === "sms" ? "SMS  " : "") + fmtDate(r.dt) + "  " + rangeNote(r) + "  " + r.sure + " sn  " + dirLabel(r.dir) + "  " + (flags.length ? "[" + flags.join(",") + "]" : ""));
       });
     });
     L.push("");
-    L.push("3) İLK " + tops.length + " DIŞINDAKİ NUMARALARLA GECE GÖRÜŞMELERİ (numaraya göre)");
+    L.push("3) İLK " + tops.length + " DIŞINDAKİ NUMARALARLA GECE ARAMA/SMS (numaraya göre)");
     if (other.length) {
       groupByNumber(other).forEach((g, gi) => {
+        const gc = g.records.filter((r) => r.kind === "call").length;
+        const gs = g.records.filter((r) => r.kind === "sms").length;
         L.push("");
-        L.push("   [" + (gi + 1) + "] " + g.key + " — " + g.count + " gece görüşmesi, toplam " + g.totalSec + " sn");
-        g.records.forEach((r) => { L.push("      " + fmtDate(r.dt) + "  " + rangeNote(r) + "  " + r.sure + " sn"); });
+        L.push("   [" + (gi + 1) + "] " + g.key + " — " + g.count + " gece kaydı (" + gc + " arama" + (gs ? ", " + gs + " SMS" : "") + "), toplam " + g.totalSec + " sn");
+        g.records.forEach((r) => { L.push("      " + (r.kind === "sms" ? "SMS  " : "") + fmtDate(r.dt) + "  " + rangeNote(r) + "  " + r.sure + " sn"); });
       });
     } else {
       L.push("      Kayıt yok.");
@@ -600,7 +621,7 @@
       "İşlem yeri: yalnızca bu cihaz/tarayıcı; dosya hiçbir sunucuya gönderilmedi.",
       "Okunan kayıt: " + analysis.stats.total + " (arama " + analysis.stats.calls + ", SMS " + analysis.stats.sms + ", veri " + analysis.stats.data + ")",
       "Sütun eşlemesi: " + (map.length ? map.join(" · ") : "otomatik"),
-      "Kurallar: gece " + o.nightStart + "-" + o.nightEnd + "; uzun > " + o.longSeconds + " sn; sıralama karşı taraf aramasının adedine göre.",
+      "Kurallar: gece " + o.nightStart + "-" + o.nightEnd + "; uzun > " + o.longSeconds + " sn (yalnızca aramalar); sıralama karşı taraf aramasının adedine göre; SMS satırları süreye bakılmaksızın listelenir.",
       "Kapsam: Bu rapor bir ön çalışmadır; tek başına hukuki veya mali karar dayanağı değildir.",
       "Baz istasyonu / hücre kimliği konum vermez; bölge hakkında fikir verir.",
       "Doğrulama: Ham satır, okunan/atlanan kayıt ve örnek satırlar için uygulamadaki 'Doğrulama' sekmesini kullanın.",
@@ -646,10 +667,10 @@
     ws.getRow(1).getCell(1).font = { bold: true, size: 14 };
     ws.getRow(2).getCell(1).value = "Kaynak: " + (meta.source || "yerel dosya");
     ws.getRow(3).getCell(1).value = "Toplam kayıt: " + analysis.stats.total + " | Arama: " + analysis.stats.calls + " | SMS: " + analysis.stats.sms + " | Veri: " + analysis.stats.data;
-    ws.getRow(4).getCell(1).value = "Renk: KIRMIZI saat = gece (" + opts.nightStart + "-" + opts.nightEnd + ") | SARI satır = süre > " + opts.longSeconds + " sn";
-    ws.getRow(5).getCell(1).value = opts.onlyHighlighted ? "Liste: yalnızca gece (kırmızı) veya uzun (sarı) satırlar gösterilir." : "Liste: tüm satırlar gösterilir.";
+    ws.getRow(4).getCell(1).value = "Renk: KIRMIZI saat = gece (" + opts.nightStart + "-" + opts.nightEnd + ") | SARI satır = süre > " + opts.longSeconds + " sn (aramalar)";
+    ws.getRow(5).getCell(1).value = opts.onlyHighlighted ? "Liste: gece (kırmızı) veya uzun (sarı) aramalar + tüm SMS satırları gösterilir." : "Liste: tüm satırlar gösterilir.";
     ws.getRow(6).getCell(1).value = "Filtre: " + (opts.dateFrom || "-") + " → " + (opts.dateTo || "-") + (opts.filterNumber ? " · Numara: " + opts.filterNumber : "");
-    styleHeader(ws.addRow(["#", "Numara (karşı taraf)", "Kayıt", "Toplam Sn", "Gece", "Uzun(>" + opts.longSeconds + "s)", "İlk", "Son"]));
+    styleHeader(ws.addRow(["#", "Numara (karşı taraf)", opts.includeSms ? "Arama+SMS" : "Arama", "Toplam Sn", "Gece", "Uzun(>" + opts.longSeconds + "s)", "İlk", "Son"]));
     tops.forEach((t, i) => {
       const row = ws.addRow([i + 1, t.key, t.count, t.totalSec, t.night, t.long, fmtDate(t.first) + " " + fmtTime(t.first).slice(0, 5), fmtDate(t.last) + " " + fmtTime(t.last).slice(0, 5)]);
       row.eachCell((c) => { c.border = BORDER; });
@@ -661,22 +682,24 @@
       const sub = records.filter((x) => x.numKey === t.key);
       const shown = visibleRecords(sub, opts.onlyHighlighted);
       ws2.addRow([]);
-      const tr = ws2.addRow([(i + 1) + ") Numara: " + t.key + "  —  " + shown.length + " işaretli kayıt" + (opts.onlyHighlighted && shown.length !== sub.length ? " (toplam " + sub.length + ")" : "")]);
+      const tr = ws2.addRow([(i + 1) + ") Numara: " + t.key + "  —  " + shown.length + " kayıt" + (opts.onlyHighlighted && shown.length !== sub.length ? " (toplam " + sub.length + ")" : "") + "  ·  " + t.calls + " arama" + (t.sms ? ", " + t.sms + " SMS" : "")]);
       tr.getCell(1).font = { bold: true, size: 12 };
       styleHeader(ws2.addRow(DISPLAY_COLS));
-      if (!shown.length) ws2.addRow(["İşaretli (gece/uzun) kayıt yok."]);
+      if (!shown.length) ws2.addRow(["Kayıt yok."]);
       else appendRows(ws2, shown);
     });
     REC_WIDTHS.forEach((w, i) => { ws2.getColumn(i + 1).width = w; });
 
     const ws3 = wb.addWorksheet("Gece-Diğer Numaralar");
     const groups3 = groupByNumber(other);
-    const t3 = ws3.addRow(["Gece (" + opts.nightStart + "-" + opts.nightEnd + ") yapılan, ilk " + tops.length + " dışındaki numaralar — " + other.length + " kayıt, " + groups3.length + " numara"]);
+    const t3 = ws3.addRow(["Gece (" + opts.nightStart + "-" + opts.nightEnd + ") yapılan arama/SMS, ilk " + tops.length + " dışındaki numaralar — " + other.length + " kayıt, " + groups3.length + " numara"]);
     t3.getCell(1).font = { bold: true, size: 12 };
     if (!other.length) ws3.addRow(["Kayıt yok."]);
     else groups3.forEach((g, gi) => {
       ws3.addRow([]);
-      const gt = ws3.addRow([(gi + 1) + ") Numara: " + g.key + "  —  " + g.count + " gece görüşmesi, toplam " + g.totalSec + " sn"]);
+      const gc = g.records.filter((r) => r.kind === "call").length;
+      const gs = g.records.filter((r) => r.kind === "sms").length;
+      const gt = ws3.addRow([(gi + 1) + ") Numara: " + g.key + "  —  " + g.count + " gece kaydı (" + gc + " arama" + (gs ? ", " + gs + " SMS" : "") + "), toplam " + g.totalSec + " sn"]);
       gt.getCell(1).font = { bold: true, size: 12 };
       styleHeader(ws3.addRow(DISPLAY_COLS));
       appendRows(ws3, g.records);

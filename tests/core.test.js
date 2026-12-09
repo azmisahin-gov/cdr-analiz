@@ -113,6 +113,52 @@ test("SMS varsayılan olarak sıralamaya katılmaz", () => {
   const a2 = core.analyze(built.records, Object.assign({}, core.DEFAULTS, { includeSms: true }));
   assert.equal(a2.tops.some((t) => t.key === "8881234"), true);
 });
+test("SMS süresi uzun eşiğini aşsa da 'uzun' sayılmaz", () => {
+  const csv = [
+    "Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre",
+    "1,31,5551234,5321112233,2023-09-17 12:00:00,500",
+  ].join("\n");
+  const { built } = build(csv);
+  assert.equal(built.records[0].kind, "sms");
+  assert.equal(built.records[0].sure, 500);
+  assert.equal(built.records[0].long, false);
+});
+test("gündüz SMS'i 'sadece işaretli' filtresinde görünür", () => {
+  const { built } = build();
+  const sms = built.records.find((r) => r.kind === "sms");
+  assert.ok(sms);
+  assert.equal(sms.night, false);
+  const shown = core.visibleRecords(built.records, true);
+  assert.ok(shown.indexOf(sms) >= 0);
+});
+test("en çok konuşulan numaranın gündüz SMS'i dökümde kalır", () => {
+  const csv = [
+    "Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre",
+    "1,01,5551234,5321112233,2023-09-17 10:00:00,60",
+    "2,31,5551234,5321112233,2023-09-17 12:00:00,0",
+  ].join("\n");
+  const { built } = build(csv);
+  const a = core.analyze(built.records, core.DEFAULTS);
+  const t = a.tops.find((x) => x.key === "5321112233");
+  assert.ok(t);
+  assert.equal(t.calls, 1);
+  assert.equal(t.sms, 1);
+  const sub = a.records.filter((r) => r.numKey === t.key);
+  assert.equal(sub.length, 2);
+  const shown = core.visibleRecords(sub, true);
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].kind, "sms");
+});
+test("gece SMS'i ilk N dışındaki numaralarda görünür", () => {
+  const csv = [
+    "Sıra,Tip,Arayan,Aranan,Tarih-zaman,Süre",
+    "1,01,5551234,5321112233,2023-09-17 10:00:00,60",
+    "2,31,5551234,8881234,2023-09-17 23:30:00,0",
+  ].join("\n");
+  const { built } = build(csv);
+  const a = core.analyze(built.records, core.DEFAULTS);
+  assert.equal(a.other.some((r) => r.kind === "sms" && r.numKey === "8881234"), true);
+});
 
 group("Filtreler");
 test("tarih aralığı ve numara filtresi", () => {
