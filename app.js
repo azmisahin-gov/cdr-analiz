@@ -98,25 +98,49 @@
     });
   }
 
-  function detectOperatorFromText(s) {
-    const t = CDRCore.normalizeText(s || "");
-    if (t.indexOf("turkcell") >= 0) return "Turkcell";
-    if (t.indexOf("vodafone") >= 0) return "Vodafone";
-    if (t.indexOf("turk telekom") >= 0 || t.indexOf("turktelekom") >= 0 || t.indexOf("ttnet") >= 0) return "Türk Telekom";
-    return "";
-  }
-
   function sourceSummary(recs) {
     const m = new Map();
     recs.forEach((r) => {
       const key = r.source || "—";
-      if (!m.has(key)) m.set(key, { name: key, count: 0, first: r.dt, last: r.dt, operator: detectOperatorFromText(key) });
+      if (!m.has(key)) m.set(key, { name: key, count: 0, first: r.dt, last: r.dt, operator: "" });
       const s = m.get(key);
       s.count += 1;
       if (r.dt < s.first) s.first = r.dt;
       if (r.dt > s.last) s.last = r.dt;
     });
     return Array.from(m.values()).sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  }
+
+  function syncSourceOperators() {
+    if (!current) return;
+    const sources = current.sources || [];
+    const map = new Map(sources.map((s) => [s.name, s.operator || ""]));
+    const fallback = sources.map((s) => s.operator).find(Boolean) || "";
+    (current.analysis.records || []).forEach((r) => {
+      r.sourceOperator = map.get(r.source) || fallback;
+    });
+  }
+
+  function renderSources() {
+    const panel = $("sourcePanel");
+    if (!panel) return;
+    const sources = (current && current.sources) || [];
+    if (!sources.length) { panel.classList.add("hidden"); return; }
+    panel.classList.remove("hidden");
+    $("sourceRows").innerHTML = sources.map((s, i) =>
+      '<div class="source-row"><span class="source-name">' + esc(s.name) + '</span>' +
+      '<label>Operatör <input type="text" data-src-op="' + i + '" value="' + esc(s.operator || "") + '" placeholder="Turkcell / Vodafone / Türk Telekom"></label>' +
+      '<span class="source-meta">' + (s.count || 0) + ' kayıt</span></div>'
+    ).join("");
+    $("sourceRows").querySelectorAll("[data-src-op]").forEach((el) => {
+      el.addEventListener("input", () => {
+        const i = parseInt(el.dataset.srcOp, 10);
+        if (current && current.sources[i]) {
+          current.sources[i].operator = el.value.trim();
+          syncSourceOperators();
+        }
+      });
+    });
   }
 
   // ---- eşleme hatırlama (localStorage) ----
@@ -419,10 +443,27 @@
   function combineItems(items, opts) {
     const valid = items.filter((it) => it.grids && it.grids.length);
     if (!valid.length) { showMsg("error", "Dosyalardan veri okunamadı."); return; }
+    const prepared = valid.map((it) => {
+      const g = it.grids[0];
+      const m = loadMapping(g.headers) || CDRCore.autoMap(g.headers);
+      return { it: it, g: g, m: m, ok: CDRCore.isMappingComplete(m) };
+    });
+    const allOk = prepared.every((p) => p.ok);
+    if (allOk) {
+      let recs = [], own = null;
+      prepared.forEach((p) => {
+        const b = CDRCore.buildRecords(p.g, p.m, opts);
+        if (!own && b.own) own = b.own;
+        recs = recs.concat(b.records);
+      });
+      finishCombined(recs, opts, own, valid.length, []);
+      return;
+    }
     const sig = (g) => (g.headers || []).map(CDRCore.normalizeText).join("|");
     const sigs = valid.map((it) => sig(it.grids[0]));
     const same = sigs.every((s) => s === sigs[0]);
     if (same) {
+      // Eşlemesi eksik dosyalarda birleşik tabloyu gösterip elle eşleme iste.
       const base = valid[0].grids[0];
       const rows = [];
       valid.forEach((it) => it.grids[0].rows.forEach((r) => rows.push(r)));
@@ -437,39 +478,42 @@
           count = b.records.length;
           if (b.records.length) { first = b.records[0].dt; last = b.records[b.records.length - 1].dt; }
         }
-        return { name: it.name, count: count, operator: detectOperatorFromText(it.name), first: first, last: last };
+        return { name: it.name, count: count, operator: "", first: first, last: last };
       });
       processGrids([merged], merged.name, sources);
       return;
     }
-    // Farklı formatlar: her dosyayı otomatik/kayıtlı eşlemeyle ayrı işle
-    let recs = [];
-    let own = null;
+    // Farklı formatlar: eşlemesi tamam olanları ayrı ayrı işle
+    let recs = [], own = null;
     const skipped = [];
-    valid.forEach((it) => {
-      const g = it.grids[0];
-      const m = loadMapping(g.headers) || CDRCore.autoMap(g.headers);
-      if (!CDRCore.isMappingComplete(m)) { skipped.push(it.name); return; }
-      const built = CDRCore.buildRecords(g, m, opts);
-      if (!own && built.own) own = built.own;
-      recs = recs.concat(built.records);
+    prepared.forEach((p) => {
+      if (!p.ok) { skipped.push(p.it.name); return; }
+      const b = CDRCore.buildRecords(p.g, p.m, opts);
+      if (!own && b.own) own = b.own;
+      recs = recs.concat(b.records);
     });
     if (!recs.length) {
       showMsg("error", "Dosyalar farklı formatlarda ve otomatik eşlenemedi. Lütfen tek tek yükleyip <strong>Sütunları düzenle</strong> kullanın." + (skipped.length ? " Atlanan: " + esc(skipped.join(", ")) : ""));
       return;
     }
+    finishCombined(recs, opts, own, valid.length, skipped);
+  }
+
+  function finishCombined(recs, opts, own, sourceCount, skipped) {
     recs.sort((a, b) => a.dt - b.dt);
     const filtered = CDRCore.applyFilters(recs, opts);
     if (!filtered.length) { showMsg("error", "Filtreye uyan kayıt yok."); return; }
     const a = CDRCore.analyze(filtered, opts);
-    current = { analysis: a, source: valid.length + " dosya", own: own, sources: sourceSummary(recs), debug: { headers: valid[0].grids[0].headers.slice(), rows: recs.length, builtCount: recs.length, skipped: 0, mapping: {}, filtered: filtered.length, profile: "" }, fullRange: rangeOf(recs) };
+    current = { analysis: a, source: sourceCount + " dosya", own: own, sources: sourceSummary(recs), debug: { headers: [], rows: recs.length, builtCount: recs.length, skipped: 0, mapping: {}, filtered: filtered.length, profile: "" }, fullRange: rangeOf(recs) };
+    if (current.sources.length === 1 && opts.subjectOperator && !current.sources[0].operator) current.sources[0].operator = opts.subjectOperator;
+    syncSourceOperators();
     lastProfile = "";
     render(a);
     $("btnRemap").classList.add("hidden");
     showScreen("results");
     openResultsTab();
     setStatus(filtered.length + " kayıt analiz edildi");
-    showMsg("info", valid.length + " dosya birleştirildi — " + filtered.length + " kayıt" + (skipped.length ? " · Atlanan (elle eşleme gerekli): " + esc(skipped.join(", ")) : "") + ".");
+    showMsg("info", sourceCount + " dosya birleştirildi — " + filtered.length + " kayıt" + (skipped.length ? " · Atlanan (elle eşleme gerekli): " + esc(skipped.join(", ")) : "") + ".");
   }
 
   function unlock() {
@@ -564,8 +608,6 @@
     saveMapping(g.headers, mapping);
     if (built.own && $("subjectLine") && !$("subjectLine").value) {
       $("subjectLine").value = built.own;
-      const op = CDRCore.operatorOf(built.own);
-      if ($("subjectOperator") && !$("subjectOperator").value && op) $("subjectOperator").placeholder = "Tahmini: " + op;
     }
     current = {
       analysis: a, source: g.name, own: built.own,
@@ -573,6 +615,8 @@
       debug: { headers: g.headers.slice(), rows: g.rows.length, rawRows: g.rows.slice(0, 10), builtCount: built.records.length, skipped: built.skipped || 0, mapping: Object.assign({}, mapping), filtered: filtered.length, profile: lastProfile },
       fullRange: rangeOf(built.records),
     };
+    if (current.sources.length === 1 && opts.subjectOperator && !current.sources[0].operator) current.sources[0].operator = opts.subjectOperator;
+    syncSourceOperators();
     render(a);
     $("btnRemap").classList.remove("hidden");
     showScreen("results");
@@ -646,6 +690,7 @@
 
   function render(a) {
     const s = a.stats;
+    syncSourceOperators();
     vtRegistry.clear(); vtSeq = 0;
     $("stats").innerHTML = [
       ["Toplam kayıt", s.total], ["Arama", s.calls], ["SMS", s.sms], ["Veri", s.data],
@@ -690,6 +735,7 @@
     renderDensity(a);
     renderPair(a);
     renderVerify(a);
+    renderSources();
     updateVerifyBanner();
     mountVtables($("results"));
     bindRangeBar();
@@ -1053,7 +1099,7 @@
 
   function pdfRow(rec) {
     return [rec.sira, CDRCore.kindLabel(rec.kind), CDRCore.dirLabel(rec.dir), rec.contact,
-      CDRCore.operatorLabel(rec.contact),
+      rec.sourceOperator || "",
       CDRCore.fmtDate(rec.dt), CDRCore.fmtTime(rec.dt), rec.sure, CDRCore.rangeNote(rec),
       rec.night ? "Evet" : "", rec.long ? "Evet" : ""];
   }
@@ -1078,7 +1124,7 @@
     doc.setFont("DejaVu", "bold"); doc.setFontSize(16); doc.setTextColor(31, 78, 120);
     doc.text("CDR / HTS ANALİZ RAPORU — EK-1 AYRINTILI DÖKÜM", margin, y); y += 18;
     const pdfLine = a.opts.subjectLine || (current && current.own) || "";
-    const pdfOp = a.opts.subjectOperator || (pdfLine ? CDRCore.operatorOf(pdfLine) : "") || "";
+    const pdfOp = a.opts.subjectOperator || ((current && current.sources) || []).map((s) => s.operator).find(Boolean) || "";
     doc.setFont("DejaVu", "normal"); doc.setFontSize(9); doc.setTextColor(90);
     doc.text("İncelenen hat: " + (pdfLine || "—") + " · Operatör: " + (pdfOp || "—") + " · Sürüm: " + VERSION, margin, y); y += 12;
     doc.setFontSize(8.5); doc.setTextColor(150, 20, 20);
@@ -1390,6 +1436,12 @@
     $("pwInput").addEventListener("keydown", (e) => { if (e.key === "Enter") unlock(); });
     $("btnAnalyze").addEventListener("click", () => runAnalysis(true));
     $("btnRemap").addEventListener("click", showMapping);
+    if ($("btnApplySourceOps")) $("btnApplySourceOps").addEventListener("click", () => {
+      if (!current) return;
+      syncSourceOperators();
+      render(current.analysis);
+      setStatus("Operatör bilgileri uygulandı");
+    });
     const startOver = () => {
       $("message").innerHTML = "";
       showScreen("upload");
@@ -1403,8 +1455,9 @@
       try {
         const a = current.analysis;
         const live = readSettings();
+        const firstSrcOp = (current.sources || []).map((s) => s.operator).find(Boolean) || "";
         const line = (live.subjectLine || current.own || "");
-        const operator = (live.subjectOperator || (line ? CDRCore.operatorOf(line) : "") || "");
+        const operator = (live.subjectOperator || firstSrcOp || "");
         const meta = {
           source: current.source,
           debug: current.debug,

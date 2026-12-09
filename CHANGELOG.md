@@ -4,6 +4,15 @@ Bu proje [SemVer](https://semver.org/) kullanır. Tek sürüm kaynağı `version
 değeridir. Her sürümde `npm run version:set -- x.y.z` çalıştırılır; `CHANGELOG.md` ve
 `docs/YOL_HARITASI.md` birlikte güncellenir.
 
+## [1.7.1] - 2026-12-09
+
+### Değişti
+- Operatör bilgisi artık **tahmin edilmez**; her kaynak dosya için "Kaynaklar ve operatörler" panelinden manuel girilir.
+- Kayıt listelerindeki **Operatör** kolonu, kaydın geldiği kaynak dosyanın operatörünü gösterir.
+- Çoklu dosya yüklemede her dosya **ayrı kaynak** olarak işlenir; tek ana raporda kaynak bazında ayrı analiz eklenir.
+- UDF'de **"Kaynak Bazında Analiz"** bölümü ve "Bu rapor N kaynak dosyayı birlikte kapsar" notu eklendi.
+- "Tahmini operatör / prefix" ifadeleri tüm rapor ve arayüzden kaldırıldı.
+
 ## [1.7.0] - 2026-12-09
 
 ### Eklendi

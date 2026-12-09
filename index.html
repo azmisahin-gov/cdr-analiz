@@ -199,6 +199,14 @@
               <span><span class="sw sw-red"></span>Gece (saat kırmızı)</span>
               <span><span class="sw sw-yellow"></span>Uzun (satır sarı)</span>
             </div>
+            <details id="sourcePanel" class="source-panel hidden" open>
+              <summary>Kaynaklar ve operatörler</summary>
+              <div id="sourceRows"></div>
+              <div class="source-actions">
+                <button id="btnApplySourceOps" class="btn btn-ghost btn-sm" type="button">Operatörleri uygula</button>
+                <span class="hint">Her dosya için operatörü yazın; rapor bu bilgiyi aynen kullanır. Tahmin edilmez.</span>
+              </div>
+            </details>
           </div>
 
           <div class="results-main">
@@ -233,7 +241,7 @@
       <span id="statusText" class="status-text">Hazır</span>
       <span class="spacer"></span>
       <span class="status-privacy">Yerel işlem · ağ kapalı</span>
-      <span class="status-version" id="appVersion">v1.7.0</span>
+      <span class="status-version" id="appVersion">v1.7.1</span>
     </footer>
   </div>
 

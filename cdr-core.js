@@ -34,24 +34,6 @@
     return d.length > 10 ? d.slice(-10) : d;
   }
 
-  // Operatör bilgisi numara prefix'inden YALNIZCA tahmin olarak üretilir.
-  // Numara taşınabilirliği nedeniyle prefix aktif operatörü göstermez.
-  function operatorOf(v) {
-    const d = normNumber(v);
-    if (d.length !== 10) return "";
-    const n = parseInt(d.slice(0, 3), 10);
-    if ((n >= 530 && n <= 539) || n === 516 || n === 561) return "Turkcell";
-    if (n >= 540 && n <= 549) return "Vodafone";
-    if ((n >= 500 && n <= 509) || (n >= 550 && n <= 559)) return "Türk Telekom";
-    if (n >= 200 && n <= 499) return "Sabit hat";
-    return "";
-  }
-
-  function operatorLabel(v) {
-    const op = operatorOf(v);
-    return op ? op + " (tahmini)" : "";
-  }
-
   const DEFAULTS = {
     topN: 5,
     nightStart: "22:00",
@@ -553,7 +535,7 @@
   function rowValues(rec) {
     return [
       rec.sira, kindLabel(rec.kind), dirLabel(rec.dir), rec.arayan == null ? "" : rec.arayan, rec.aranan == null ? "" : rec.aranan, rec.contact,
-      operatorLabel(rec.contact),
+      rec.sourceOperator || "",
       fmtDate(rec.dt), fmtTime(rec.dt), rec.sure, rangeNote(rec),
       rec.night ? "Evet" : "", rec.long ? "Evet" : "",
       rec.base == null ? "" : rec.base, rec.cell == null ? "" : rec.cell, rec.imei == null ? "" : rec.imei,
@@ -642,7 +624,7 @@
       "Okunan kayıt: " + analysis.stats.total + " (arama " + analysis.stats.calls + ", SMS " + analysis.stats.sms + ", veri " + analysis.stats.data + ")",
       "Sütun eşlemesi: " + (map.length ? map.join(" · ") : "otomatik"),
       "Kurallar: gece " + o.nightStart + "-" + o.nightEnd + "; uzun > " + o.longSeconds + " sn (yalnızca aramalar); sıralama " + (o.includeSms ? "arama + SMS adedine" : "arama adedine") + " göre; SMS satırları süreye bakılmaksızın listelenir.",
-      "Operatör: numara prefix'inden tahmin edilir; numara taşınabilirliği nedeniyle kesin operatör bilgisi değildir.",
+      "Operatör: kaynak dosya/manuel girişten gelir; tahmin edilmez.",
       "Kapsam: Bu rapor bir ön çalışmadır; tek başına hukuki veya mali karar dayanağı değildir.",
       "Baz istasyonu / hücre kimliği konum vermez; bölge hakkında fikir verir.",
       "Doğrulama: Ham satır, okunan/atlanan kayıt ve örnek satırlar için uygulamadaki 'Doğrulama' sekmesini kullanın.",
@@ -838,7 +820,7 @@
 
   return {
     DEFAULTS, DISPLAY_COLS, COLS: DISPLAY_COLS, FIELD_ORDER, FIELD_LABELS, ALIASES,
-    normalizeText, normNumber, operatorOf, operatorLabel, autoMap, isMappingComplete, readGrids, readGridFromRows, detectProfile, buildRecords,
+    normalizeText, normNumber, autoMap, isMappingComplete, readGrids, readGridFromRows, detectProfile, buildRecords,
     parseDateTimeSmart, parseDuration, classifyType, analyze, applyFilters, visibleRecords, groupByNumber,
     fmtDate, fmtTime, kindLabel, dirLabel, rangeNote, rowValues, reportText, methodLines, buildWorkbook,
     toCSV, looksEncrypted,
