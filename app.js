@@ -1116,7 +1116,15 @@
     if (a.density) {
       if (y > pageH - 140) { doc.addPage(); y = 46; }
       doc.setFont("DejaVu", "bold"); doc.setFontSize(11); doc.setTextColor(31, 78, 120);
-      doc.text("6) SAATLİK YOĞUNLUK", margin, y); y += 8;
+      doc.text("6) GÜN × SAAT YOĞUNLUĞU", margin, y); y += 8;
+      const heatUrl = window.CDRUdf && window.CDRUdf.heatmapDataUrl ? window.CDRUdf.heatmapDataUrl(a) : null;
+      if (heatUrl) {
+        const imgW = pageW - margin * 2;
+        const imgH = Math.round((imgW * 160) / 500);
+        if (y + imgH > pageH - 40) { doc.addPage(); y = 46; }
+        doc.addImage(heatUrl, "PNG", margin, y, imgW, imgH);
+        y += imgH + 10;
+      }
       const hb = [];
       for (let h = 0; h < 24; h += 2) hb.push([String(h).padStart(2, "0") + ":00-" + String(h + 1).padStart(2, "0") + ":00", String((a.density.hours[h] || 0) + (a.density.hours[h + 1] || 0))]);
       doc.autoTable({ startY: y, head: [["Saat", "Kayıt"]], body: hb, theme: "grid", styles: tableStyle, headStyles: headStyle, margin: { left: margin, right: margin } });

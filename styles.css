@@ -368,3 +368,9 @@ body.dark .update-toast { background: #22303f; }
 /* ---------- adım 1 geri dönüş ---------- */
 #step1 { cursor: pointer; }
 #step1:hover { background: var(--surface-2); }
+
+/* ---------- dışa devir (editör) düğmesi ---------- */
+.btn-handoff { background: #eef0ff; border-color: #d9dbff; color: #4a3ad0; font-weight: 700; }
+.btn-handoff:hover { background: #e5e7ff; border-color: #bdbef6; }
+body.dark .btn-handoff { background: #1b1f3a; border-color: #2c3260; color: #bfc4ff; }
+body.dark .btn-handoff:hover { background: #232a4d; border-color: #3b4378; }

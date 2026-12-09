@@ -59,18 +59,40 @@
     const a = analysis;
     const o = a.opts || {};
     const blocks = [];
+    const assets = [];
+    const smallNote = { fontFamily: FONT, fontSize: 8, color: "#666666" };
+    let sectionNo = 0;
+    const num = () => (++sectionNo) + ") ";
 
     blocks.push(p("CDR / HTS ANALİZ RAPORU", { align: "center", marks: { bold: true, fontFamily: FONT, fontSize: 15 }, spaceAfter: 6 }));
     blocks.push(p("Kaynak dosya: " + (meta.source || "yerel dosya"), { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 2 }));
     blocks.push(p("Rapor tarihi: " + fmtDate(new Date()) + "  ·  Kayıt sayısı: " + a.stats.total, { align: "center", marks: { fontFamily: FONT, fontSize: 9, color: "#555555" }, spaceAfter: 12 }));
 
-    blocks.push(heading("1) ÖZET"));
+    // 1) Özet
+    blocks.push(heading(num() + "ÖZET"));
     blocks.push(table(
       ["Toplam kayıt", "Arama", "SMS", "Veri", "Gece", "Uzun (> " + o.longSeconds + " sn)"],
       [[a.stats.total, a.stats.calls, a.stats.sms, a.stats.data, a.stats.night, a.stats.long]]
     ));
+    blocks.push(p("Gece: " + o.nightStart + "–" + o.nightEnd + " · Uzun: süre > " + o.longSeconds + " sn · Sıralama: karşı taraf aramasının adedi.", { marks: smallNote, spaceAfter: 4 }));
 
-    blocks.push(heading("2) EN ÇOK KONUŞULAN " + a.tops.length + " NUMARA"));
+    // 2) Gün × saat yoğunluğu (görsel)
+    const heatUrl = heatmapDataUrl(a);
+    if (heatUrl) {
+      blocks.push(heading(num() + "GÜN × SAAT YOĞUNLUĞU"));
+      blocks.push({
+        type: "image",
+        assetId: "heatmap",
+        alt: "Gün × saat kayıt yoğunluğu",
+        width: 500,
+        height: 160
+      });
+      blocks.push(p("Hücre içindeki sayı o gün/saatteki kayıt adedidir; koyu renk yoğunluğu gösterir.", { marks: smallNote, spaceAfter: 4 }));
+      assets.push({ id: "heatmap", mediaType: "image/png", data: heatUrl.slice(heatUrl.indexOf(",") + 1) });
+    }
+
+    // 3) En çok konuşulan
+    blocks.push(heading(num() + "EN ÇOK KONUŞULAN " + a.tops.length + " NUMARA"));
     if (a.tops.length) {
       blocks.push(table(
         ["#", "Numara (karşı taraf)", "Kayıt", "Toplam sn", "Gece", "Uzun", "İlk", "Son"],
@@ -84,8 +106,9 @@
       blocks.push(p("Numara bulunamadı.", { marks: { fontFamily: FONT, fontSize: 10 } }));
     }
 
+    // 4) Gece-diğer
     const other = root.CDRCore && root.CDRCore.groupByNumber ? root.CDRCore.groupByNumber(a.other) : [];
-    blocks.push(heading("3) İLK " + a.tops.length + " DIŞINDAKİ GECE GÖRÜŞMELERİ"));
+    blocks.push(heading(num() + "İLK " + a.tops.length + " DIŞINDAKİ GECE GÖRÜŞMELERİ"));
     if (other.length) {
       blocks.push(table(
         ["#", "Numara", "Gece görüşmesi", "Toplam sn"],
@@ -93,13 +116,56 @@
         [24, 140, 80, 70]
       ));
       if (other.length > 15) {
-        blocks.push(p("(" + other.length + " numaradan ilk 15'i gösterilmiştir.)", { marks: { fontFamily: FONT, fontSize: 8, color: "#666666" } }));
+        blocks.push(p("(" + other.length + " numaradan ilk 15'i gösterilmiştir.)", { marks: smallNote }));
       }
     } else {
       blocks.push(p("Kayıt yok.", { marks: { fontFamily: FONT, fontSize: 10 } }));
     }
 
-    blocks.push(heading("4) YÖNTEM VE SINIRLAR"));
+    // 5) En uzun görüşmeler
+    if (a.longest && a.longest.length) {
+      blocks.push(heading(num() + "EN UZUN " + a.longest.length + " GÖRÜŞME"));
+      blocks.push(table(
+        ["#", "Karşı", "Başlangıç", "Süre (sn)"],
+        a.longest.map((r, i) => [i + 1, r.contact || r.numKey || "-", fmtDate(r.dt) + " " + root.CDRCore.fmtTime(r.dt).slice(0, 5), r.sure]),
+        [24, 120, 120, 70]
+      ));
+    }
+
+    // 6) Baz & cihaz
+    const bases = (a.baseSummary || []).slice(0, 10);
+    const imeis = (a.imeiSummary || []).slice(0, 5);
+    if (bases.length || imeis.length) {
+      blocks.push(heading(num() + "BAZ İSTASYONU VE CİHAZ"));
+      if (bases.length) {
+        blocks.push(table(
+          ["#", "Baz / Hücre", "Kayıt", "Gece"],
+          bases.map((g, i) => [i + 1, g.key, g.count, g.night]),
+          [24, 220, 60, 50]
+        ));
+      }
+      if (imeis.length) {
+        blocks.push(p("IMEI / cihaz (ilk " + imeis.length + ")", { marks: { bold: true, fontFamily: FONT, fontSize: 9 }, spaceBefore: 6 }));
+        blocks.push(table(
+          ["#", "IMEI", "Kayıt"],
+          imeis.map((g, i) => [i + 1, g.key, g.count]),
+          [24, 180, 60]
+        ));
+      }
+      blocks.push(p("Baz/hücre kimliği konum vermez; bölge hakkında fikir verir.", { marks: smallNote }));
+    }
+
+    // 7) İki numara
+    if (a.pair) {
+      blocks.push(heading(num() + "İKİ NUMARA ARASI"));
+      blocks.push(p(
+        a.pair.a + " ↔ " + a.pair.b + " — " + a.pair.count + " kayıt, toplam " + a.pair.totalSec + " sn, gece " + a.pair.night,
+        { marks: { fontFamily: FONT, fontSize: 9 } }
+      ));
+    }
+
+    // 8) Yöntem ve sınırlar
+    blocks.push(heading(num() + "YÖNTEM VE SINIRLAR"));
     const lines = root.CDRCore && root.CDRCore.methodLines
       ? root.CDRCore.methodLines(a, meta)
       : ["Bu rapor CDR Analiz tarafından yerel olarak üretilmiştir."];
@@ -123,7 +189,7 @@
       footer: [],
       footerAttributes: {},
       styles: [],
-      assets: [],
+      assets: assets,
       extensions: []
     };
 
@@ -133,6 +199,52 @@
       savedAt: Date.now(),
       model: model
     };
+  }
+
+  const HEAT_DAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+
+  /** Gün × saat yoğunluğunu PNG data URL olarak çizer (rapora gömülür). */
+  function heatmapDataUrl(analysis) {
+    if (typeof document === "undefined") return null;
+    const grid = analysis && analysis.density && analysis.density.weekdayHours;
+    if (!grid || !grid.length) return null;
+    const scale = 2, cell = 24 * scale, gap = 2 * scale, pad = 8 * scale;
+    const dayW = 36 * scale, headH = 18 * scale;
+    const width = pad * 2 + dayW + 24 * (cell + gap);
+    const height = pad * 2 + headH + 7 * (cell + gap);
+    const canvas = document.createElement("canvas");
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+    let max = 1;
+    grid.forEach((row) => row.forEach((c) => { if (c > max) max = c; }));
+    ctx.font = (11 * scale) + "px Arial, Helvetica, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#5d6b7e";
+    for (let hh = 0; hh < 24; hh++) {
+      ctx.fillText(String(hh).padStart(2, "0"), pad + dayW + hh * (cell + gap) + cell / 2, pad + headH / 2);
+    }
+    grid.forEach((row, di) => {
+      const y = pad + headH + di * (cell + gap);
+      ctx.fillStyle = "#1c2536";
+      ctx.textAlign = "left";
+      ctx.fillText(HEAT_DAYS[di], pad, y + cell / 2);
+      ctx.textAlign = "center";
+      row.forEach((c, hh) => {
+        const x = pad + dayW + hh * (cell + gap);
+        const alpha = c ? 0.12 + 0.78 * (c / max) : 0;
+        ctx.fillStyle = c ? "rgba(46,108,164," + alpha.toFixed(3) + ")" : "#f2f5f9";
+        ctx.fillRect(x, y, cell, cell);
+        if (c) {
+          ctx.fillStyle = alpha > 0.55 ? "#ffffff" : "#1c2536";
+          ctx.fillText(String(c), x + cell / 2, y + cell / 2);
+        }
+      });
+    });
+    return canvas.toDataURL("image/png");
   }
 
   function base64Url(text) {
@@ -145,6 +257,14 @@
     return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
 
+  // noopener'lı window.open null döndürür; sekmeyi açıp opener'ı elle kesiyoruz.
+  function openBlank(url) {
+    const win = window.open(url, "_blank");
+    if (!win) return null;
+    try { win.opener = null; } catch (e) { /* çapraz kaynakta yazılamaz */ }
+    return win;
+  }
+
   /** Belgeyi UDF-JS düzenleyicisinde açar. Aynı kaynakta localStorage, değilse URL parçası kullanılır. */
   function openInEditor(draft) {
     const json = JSON.stringify(draft);
@@ -154,12 +274,12 @@
       const key = "udf-js:handoff:" + Date.now().toString(36);
       try {
         localStorage.setItem(key, json);
-        return window.open(base + "?import=" + encodeURIComponent(key), "_blank", "noopener");
+        return openBlank(base + "?import=" + encodeURIComponent(key));
       } catch (e) {
         /* kota/erişim hatasında URL parçasına düş */
       }
     }
-    return window.open(base + "#udf=" + base64Url(json), "_blank", "noopener");
+    return openBlank(base + "#udf=" + base64Url(json));
   }
 
   root.CDRUdf = { buildDraft: buildDraft, openInEditor: openInEditor, editorUrl: editorUrl };

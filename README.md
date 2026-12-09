@@ -159,9 +159,19 @@ Aynı analizi ve renkli Excel çıktısını üretir.
 
 ## UDF editöründe düzenleme
 
-Sonuç ekranındaki **Editörde düzenle** düğmesi raporu [UDF‑JS](https://azmisahin-gov.github.io/udf-js/editor/)
-editöründe açar: antet, tablolar ve yöntem notu düzenlenebilir belge olarak gelir; oradan **PDF**,
-**Word** veya **.udf** (UYAP) olarak kaydedilir.
+Sonuç ekranındaki **Editörde düzenle** düğmesi (mor, dışa devir oku) raporu
+[UDF‑JS](https://azmisahin-gov.github.io/udf-js/editor/) editöründe açar. Rapor şu bölümlerle gelir:
+
+1. Özet (kayıt/arama/SMS/veri/gece/uzun) + kurallar
+2. **Gün × Saat yoğunluğu — gömülü görsel** (ısı haritası PNG)
+3. En çok konuşulan N numara
+4. İlk N dışındaki gece görüşmeleri
+5. En uzun 10 görüşme
+6. Baz istasyonu ve IMEI (varsa)
+7. İki numara arası (seçildiyse)
+8. Yöntem ve sınırlar
+
+Editörden **PDF**, **Word** veya **.udf** (UYAP) olarak kaydedilir.
 
 - Aynı alan adında (`azmisahin-gov.github.io`) belge `localStorage` ile taşınır (`?import=…`).
 - Farklı alan adlarında URL parçası kullanılır (`#udf=…`); `?editor=<url>` ile başka bir editör
